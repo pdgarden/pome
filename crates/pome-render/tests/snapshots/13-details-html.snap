@@ -1,0 +1,47 @@
+---
+source: crates/pome-render/tests/corpus.rs
+expression: snapshot_text(&text)
+input_file: crates/pome-render/tests/corpus/13-details-html.md
+---
+<h1 id="raw-html" data-src-line="1" data-src-end="1"><a class="hlink" href="#raw-html" aria-label="Link to this section" rel="noopener noreferrer">#</a>Raw HTML</h1>
+
+<details data-src-line="3" data-src-end="11">
+<summary>Click to expand</summary>
+
+<p data-src-line="6" data-src-end="6">Markdown <em>inside</em> details.</p>
+
+<ul data-src-line="8" data-src-end="9">
+<li data-src-line="8" data-src-end="8">a list</li>
+<li data-src-line="9" data-src-end="9">too</li>
+</ul>
+
+</details>
+
+<p align="center" data-src-line="13" data-src-end="15">
+  <img src="logo.png" width="100" alt="Logo">
+</p>
+
+<div class="note" data-src-line="17" data-src-end="19">
+Block <b>html</b>
+</div>
+
+
+
+<p data-src-line="23" data-src-end="23"><kbd>Ctrl</kbd>+<kbd>C</kbd> inline html in a paragraph.</p>
+
+<div data-src-line="25" data-src-end="25"><img src="standalone.png"></div>
+
+<p data-src-line="27" data-src-end="27">Last paragraph.</p>
+----- metadata -----
+{
+  "frontMatter": null,
+  "headings": [
+    {
+      "level": 1,
+      "text": "Raw HTML",
+      "id": "raw-html",
+      "line": 1
+    }
+  ],
+  "footnotes": []
+}

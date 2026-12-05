@@ -1,0 +1,50 @@
+---
+source: crates/pome-render/tests/corpus.rs
+expression: snapshot_text(&text)
+input_file: crates/pome-render/tests/corpus/06-footnotes.md
+---
+<h1 id="footnotes" data-src-line="1" data-src-end="1"><a class="hlink" href="#footnotes" aria-label="Link to this section" rel="noopener noreferrer">#</a>Footnotes</h1>
+
+<p data-src-line="3" data-src-end="3">First reference<sup class="footnote-ref"><a href="#fn-a" id="fnref-a" data-footnote-ref="" rel="noopener noreferrer">1</a></sup>, second<sup class="footnote-ref"><a href="#fn-long" id="fnref-long" data-footnote-ref="" rel="noopener noreferrer">2</a></sup>, first again<sup class="footnote-ref"><a href="#fn-a" id="fnref-a-2" data-footnote-ref="" rel="noopener noreferrer">1</a></sup>.</p>
+
+<p data-src-line="5" data-src-end="5">Named note<sup class="footnote-ref"><a href="#fn-note-with-dash" id="fnref-note-with-dash" data-footnote-ref="" rel="noopener noreferrer">3</a></sup>.</p>
+<section class="footnotes" data-footnotes="" data-src-line="7" data-src-end="13">
+<ol>
+<li data-src-line="7" data-src-end="7" id="fn-a">
+<p data-src-line="7" data-src-end="7">Note A. <a href="#fnref-a" class="footnote-backref" data-footnote-backref="" data-footnote-backref-idx="1" aria-label="Back to reference 1" rel="noopener noreferrer">↩</a> <a href="#fnref-a-2" class="footnote-backref" data-footnote-backref="" data-footnote-backref-idx="1-2" aria-label="Back to reference 1-2" rel="noopener noreferrer">↩<sup class="footnote-ref">2</sup></a></p>
+</li>
+<li data-src-line="9" data-src-end="11" id="fn-long">
+<p data-src-line="9" data-src-end="9">A longer note</p>
+<p data-src-line="11" data-src-end="11">with a second paragraph and <code>code</code>. <a href="#fnref-long" class="footnote-backref" data-footnote-backref="" data-footnote-backref-idx="2" aria-label="Back to reference 2" rel="noopener noreferrer">↩</a></p>
+</li>
+<li data-src-line="13" data-src-end="13" id="fn-note-with-dash">
+<p data-src-line="13" data-src-end="13">Dashed. <a href="#fnref-note-with-dash" class="footnote-backref" data-footnote-backref="" data-footnote-backref-idx="3" aria-label="Back to reference 3" rel="noopener noreferrer">↩</a></p>
+</li>
+</ol>
+</section>
+----- metadata -----
+{
+  "frontMatter": null,
+  "headings": [
+    {
+      "level": 1,
+      "text": "Footnotes",
+      "id": "footnotes",
+      "line": 1
+    }
+  ],
+  "footnotes": [
+    {
+      "id": "fn-a",
+      "line": 7
+    },
+    {
+      "id": "fn-long",
+      "line": 9
+    },
+    {
+      "id": "fn-note-with-dash",
+      "line": 13
+    }
+  ]
+}

@@ -1,0 +1,99 @@
+---
+source: crates/pome-render/tests/corpus.rs
+expression: snapshot_text(&text)
+input_file: crates/pome-render/tests/corpus/08-duplicate-headings.md
+---
+<h1 id="intro" data-src-line="1" data-src-end="1"><a class="hlink" href="#intro" aria-label="Link to this section" rel="noopener noreferrer">#</a>Intro</h1>
+
+<h2 id="intro-1" data-src-line="3" data-src-end="3"><a class="hlink" href="#intro-1" aria-label="Link to this section" rel="noopener noreferrer">#</a>Intro</h2>
+
+<h2 id="intro-2" data-src-line="5" data-src-end="5"><a class="hlink" href="#intro-2" aria-label="Link to this section" rel="noopener noreferrer">#</a>Intro</h2>
+
+<h3 id="intro-1-1" data-src-line="7" data-src-end="7"><a class="hlink" href="#intro-1-1" aria-label="Link to this section" rel="noopener noreferrer">#</a>Intro-1</h3>
+
+<h2 id="ünïcödé--emphasis-code" data-src-line="9" data-src-end="9"><a class="hlink" href="#ünïcödé--emphasis-code" aria-label="Link to this section" rel="noopener noreferrer">#</a>Ünïcödé &amp; <em>emphasis</em> <code>code</code>!</h2>
+
+<h2 id="-1" data-src-line="11" data-src-end="11"><a class="hlink" href="#-1" aria-label="Link to this section" rel="noopener noreferrer">#</a></h2>
+
+<h2 id="emoji-tada-heading" data-src-line="13" data-src-end="13"><a class="hlink" href="#emoji-tada-heading" aria-label="Link to this section" rel="noopener noreferrer">#</a>Emoji 🎉 heading</h2>
+
+<h1 id="tada-heading" data-src-line="15" data-src-end="15"><a class="hlink" href="#tada-heading" aria-label="Link to this section" rel="noopener noreferrer">#</a>🎉 Heading</h1>
+
+<h2 id="tada-heading-1" data-src-line="17" data-src-end="17"><a class="hlink" href="#tada-heading-1" aria-label="Link to this section" rel="noopener noreferrer">#</a>🎉 Heading</h2>
+
+<h2 id="hello-world" data-src-line="19" data-src-end="19"><a class="hlink" href="#hello-world" aria-label="Link to this section" rel="noopener noreferrer">#</a>Hello, World!</h2>
+
+<h2 id="-typed-emoji" data-src-line="21" data-src-end="21"><a class="hlink" href="#-typed-emoji" aria-label="Link to this section" rel="noopener noreferrer">#</a>🎉 typed emoji</h2>
+----- metadata -----
+{
+  "frontMatter": null,
+  "headings": [
+    {
+      "level": 1,
+      "text": "Intro",
+      "id": "intro",
+      "line": 1
+    },
+    {
+      "level": 2,
+      "text": "Intro",
+      "id": "intro-1",
+      "line": 3
+    },
+    {
+      "level": 2,
+      "text": "Intro",
+      "id": "intro-2",
+      "line": 5
+    },
+    {
+      "level": 3,
+      "text": "Intro-1",
+      "id": "intro-1-1",
+      "line": 7
+    },
+    {
+      "level": 2,
+      "text": "Ünïcödé & emphasis code!",
+      "id": "ünïcödé--emphasis-code",
+      "line": 9
+    },
+    {
+      "level": 2,
+      "text": "",
+      "id": "-1",
+      "line": 11
+    },
+    {
+      "level": 2,
+      "text": "Emoji 🎉 heading",
+      "id": "emoji-tada-heading",
+      "line": 13
+    },
+    {
+      "level": 1,
+      "text": "🎉 Heading",
+      "id": "tada-heading",
+      "line": 15
+    },
+    {
+      "level": 2,
+      "text": "🎉 Heading",
+      "id": "tada-heading-1",
+      "line": 17
+    },
+    {
+      "level": 2,
+      "text": "Hello, World!",
+      "id": "hello-world",
+      "line": 19
+    },
+    {
+      "level": 2,
+      "text": "🎉 typed emoji",
+      "id": "-typed-emoji",
+      "line": 21
+    }
+  ],
+  "footnotes": []
+}

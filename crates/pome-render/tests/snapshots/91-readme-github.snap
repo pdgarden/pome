@@ -1,0 +1,104 @@
+---
+source: crates/pome-render/tests/corpus.rs
+expression: snapshot_text(&text)
+input_file: crates/pome-render/tests/corpus/91-readme-github.md
+---
+<h1 align="center" data-src-line="1" data-src-end="4">
+  <img src="docs/logo.svg" width="64"><br>
+  Project
+</h1>
+
+<p align="center" data-src-line="6" data-src-end="9">
+  <a href="https://ci.example.com" rel="noopener noreferrer"><img src="https://img.shields.io/badge/build-passing-green" alt="build"></a>
+  <a href="LICENSE" rel="noopener noreferrer"><img src="https://img.shields.io/badge/license-MIT-blue" alt="license"></a>
+</p>
+
+<p data-src-line="11" data-src-end="11">A fast tool. See <a href="#install" rel="noopener noreferrer">Install</a> and <a href="#usage" rel="noopener noreferrer">Usage</a>.</p>
+
+<h2 id="install" data-src-line="13" data-src-end="13"><a class="hlink" href="#install" aria-label="Link to this section" rel="noopener noreferrer">#</a>Install</h2>
+
+<div class="code" data-lines="1" data-src-line="15" data-src-end="17"><pre><code class="language-sh" data-lang="sh">brew install project
+</code></pre></div>
+
+<h2 id="usage" data-src-line="19" data-src-end="19"><a class="hlink" href="#usage" aria-label="Link to this section" rel="noopener noreferrer">#</a>Usage</h2>
+
+<div class="table" data-src-line="21" data-src-end="24"><div class="table-wrap"><table>
+<thead>
+<tr data-src-line="21" data-src-end="21">
+<th data-src-line="21" data-src-end="21" class="nowrap">Command</th>
+<th data-src-line="21" data-src-end="21" class="nowrap">Description</th>
+</tr>
+</thead>
+<tbody>
+<tr data-src-line="23" data-src-end="23">
+<td data-src-line="23" data-src-end="23" class="nowrap"><code>project run</code></td>
+<td data-src-line="23" data-src-end="23" class="nowrap">Run it</td>
+</tr>
+<tr data-src-line="24" data-src-end="24">
+<td data-src-line="24" data-src-end="24" class="nowrap"><code>project --help</code></td>
+<td data-src-line="24" data-src-end="24" class="nowrap">Help</td>
+</tr>
+</tbody>
+</table>
+</div></div>
+
+<div class="markdown-alert markdown-alert-tip" data-src-line="26" data-src-end="27">
+<p class="markdown-alert-title">Tip</p>
+<p data-src-line="27" data-src-end="27">Use <code>--verbose</code> for details.</p>
+</div>
+
+<h2 id="faq" data-src-line="29" data-src-end="29"><a class="hlink" href="#faq" aria-label="Link to this section" rel="noopener noreferrer">#</a>FAQ</h2>
+
+<details data-src-line="31" data-src-end="36">
+<summary><b>Does it work offline?</b></summary>
+
+<p data-src-line="34" data-src-end="34">Yes. Everything is local<sup class="footnote-ref"><a href="#fn-offline" id="fnref-offline" data-footnote-ref="" rel="noopener noreferrer">1</a></sup>.</p>
+
+</details>
+
+<h2 id="license" data-src-line="38" data-src-end="38"><a class="hlink" href="#license" aria-label="Link to this section" rel="noopener noreferrer">#</a>License</h2>
+
+<p data-src-line="40" data-src-end="40">MIT © Someone</p>
+<section class="footnotes" data-footnotes="" data-src-line="42" data-src-end="42">
+<ol>
+<li data-src-line="42" data-src-end="42" id="fn-offline">
+<p data-src-line="42" data-src-end="42">Except remote images. <a href="#fnref-offline" class="footnote-backref" data-footnote-backref="" data-footnote-backref-idx="1" aria-label="Back to reference 1" rel="noopener noreferrer">↩</a></p>
+</li>
+</ol>
+</section>
+----- metadata -----
+{
+  "frontMatter": null,
+  "headings": [
+    {
+      "level": 2,
+      "text": "Install",
+      "id": "install",
+      "line": 13
+    },
+    {
+      "level": 2,
+      "text": "Usage",
+      "id": "usage",
+      "line": 19
+    },
+    {
+      "level": 2,
+      "text": "FAQ",
+      "id": "faq",
+      "line": 29
+    },
+    {
+      "level": 2,
+      "text": "License",
+      "id": "license",
+      "line": 38
+    }
+  ],
+  "footnotes": [
+    {
+      "id": "fn-offline",
+      "line": 42
+    }
+  ]
+}

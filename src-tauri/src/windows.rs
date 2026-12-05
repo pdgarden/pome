@@ -1,0 +1,358 @@
+//! Windows (EDITOR_SPEC §3, §4.1): every window of the process, its root
+//! folder and the focus order, which documents it shows, the rules choosing
+//! the window a file opens in, and new windows' geometry (remembered, then
+//! cascaded so a new window never sits exactly over another).
+
+use crate::state::Geometry;
+use std::collections::HashMap;
+use std::path::{Path, PathBuf};
+use std::sync::{Mutex, MutexGuard, PoisonError};
+
+/// One window.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct WindowInfo {
+    pub label: String,
+    /// Root folder (§4.1): Quick Open, untitled documents' images, relative paths.
+    pub root: PathBuf,
+}
+
+#[derive(Default)]
+struct Inner {
+    /// Most recently focused first.
+    windows: Vec<WindowInfo>,
+    next: u64,
+    /// Document id → window label.
+    docs: HashMap<String, String>,
+    /// Root of the window closed last (keep running: the next new window's).
+    last_root: Option<PathBuf>,
+}
+
+/// The process's windows (Tauri-managed state).
+#[derive(Default)]
+pub struct Windows(Mutex<Inner>);
+
+impl Windows {
+    fn lock(&self) -> MutexGuard<'_, Inner> {
+        self.0.lock().unwrap_or_else(PoisonError::into_inner)
+    }
+
+    /// A label for a new window: `w-1`, `w-2`…
+    pub fn next_label(&self) -> String {
+        let mut i = self.lock();
+        i.next += 1;
+        format!("w-{}", i.next)
+    }
+
+    /// A new window: it is created focused, so it goes first.
+    pub fn add(&self, label: &str, root: PathBuf) {
+        let mut i = self.lock();
+        i.windows.retain(|w| w.label != label);
+        i.windows.insert(
+            0,
+            WindowInfo {
+                label: label.to_owned(),
+                root,
+            },
+        );
+    }
+
+    pub fn focused(&self, label: &str) {
+        let mut i = self.lock();
+        if let Some(at) = i.windows.iter().position(|w| w.label == label) {
+            let w = i.windows.remove(at);
+            i.windows.insert(0, w);
+        }
+    }
+
+    /// The window is gone: returns the ids of the documents it held.
+    pub fn remove(&self, label: &str) -> Vec<String> {
+        let mut i = self.lock();
+        if let Some(w) = i.windows.iter().find(|w| w.label == label) {
+            i.last_root = Some(w.root.clone());
+        }
+        i.windows.retain(|w| w.label != label);
+        let ids: Vec<String> = i
+            .docs
+            .iter()
+            .filter(|(_, l)| *l == label)
+            .map(|(id, _)| id.clone())
+            .collect();
+        for id in &ids {
+            i.docs.remove(id);
+        }
+        ids
+    }
+
+    /// Windows, most recently focused first.
+    pub fn order(&self) -> Vec<WindowInfo> {
+        self.lock().windows.clone()
+    }
+
+    pub fn root(&self, label: &str) -> Option<PathBuf> {
+        self.lock()
+            .windows
+            .iter()
+            .find(|w| w.label == label)
+            .map(|w| w.root.clone())
+    }
+
+    /// "Open Other Folder…" (§4.3).
+    pub fn set_root(&self, label: &str, root: PathBuf) {
+        if let Some(w) = self.lock().windows.iter_mut().find(|w| w.label == label) {
+            w.root = root;
+        }
+    }
+
+    pub fn last_focused(&self) -> Option<String> {
+        self.lock().windows.first().map(|w| w.label.clone())
+    }
+
+    /// Root of the last closed window (§13.1 keep running).
+    pub fn last_root(&self) -> Option<PathBuf> {
+        self.lock().last_root.clone()
+    }
+
+    pub fn is_empty(&self) -> bool {
+        self.lock().windows.is_empty()
+    }
+
+    /// Document `id` is shown by window `label` (opened, or moved there).
+    pub fn doc_in(&self, id: &str, label: &str) {
+        self.lock().docs.insert(id.to_owned(), label.to_owned());
+    }
+
+    pub fn doc_closed(&self, id: &str) {
+        self.lock().docs.remove(id);
+    }
+}
+
+/// Where a request's documents go.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Choice {
+    Window(String),
+    New,
+}
+
+/// What a request asks for, for `choose`.
+#[derive(Debug, Clone, Copy, Default)]
+pub struct Ask<'a> {
+    /// The first file of the request (several files go to one window).
+    pub path: Option<&'a Path>,
+    /// The window already showing that file, if any.
+    pub open_in: Option<&'a str>,
+    /// Stdin only (no file): an untitled tab.
+    pub untitled: bool,
+    pub new_window: bool,
+    pub reuse_window: bool,
+}
+
+/// The window rules of §3, on the windows in focus order: `-n` → new; a file
+/// already open → its window; `-r` → last focused; else the last focused
+/// window whose root contains the file; an untitled tab (stdin) → the last
+/// focused window; else (or nothing matches) a new one.
+pub fn choose(order: &[WindowInfo], ask: Ask<'_>) -> Choice {
+    if ask.new_window {
+        return Choice::New;
+    }
+    if let Some(l) = ask.open_in {
+        return Choice::Window(l.to_owned());
+    }
+    let last = || order.first().map(|w| Choice::Window(w.label.clone()));
+    if ask.reuse_window || (ask.untitled && ask.path.is_none()) {
+        return last().unwrap_or(Choice::New);
+    }
+    ask.path
+        .and_then(|p| order.iter().find(|w| p.starts_with(&w.root)))
+        .map_or(Choice::New, |w| Choice::Window(w.label.clone()))
+}
+
+/// Root folder of a window first opened on `file` (§4.1): the git repository
+/// containing it (a `.git` folder, or file for worktrees), else its folder.
+pub fn root_for(file: &Path, has_git: impl Fn(&Path) -> bool) -> PathBuf {
+    let folder = file.parent().unwrap_or(file);
+    folder
+        .ancestors()
+        .find(|d| has_git(d))
+        .unwrap_or(folder)
+        .to_path_buf()
+}
+
+/// `.git` exists in `dir`.
+pub fn git_marker(dir: &Path) -> bool {
+    dir.join(".git").exists()
+}
+
+/// Root of a window without a file: the command's folder; the home folder for
+/// an app launched from the Finder / Dock (cwd `/`).
+pub fn root_for_folder(cwd: &Path) -> PathBuf {
+    if (cwd == Path::new("/") || cwd.as_os_str().is_empty())
+        && let Some(home) = std::env::var_os("HOME")
+    {
+        return PathBuf::from(home);
+    }
+    cwd.to_path_buf()
+}
+
+/// Cascade step (logical px): a new window at the same place as another moves
+/// down-right by this much.
+pub const CASCADE: f64 = 22.0;
+
+/// `g` moved down-right until no window in `taken` (top-left corners) is at
+/// the same place (within 2 px).
+pub fn cascade(g: Geometry, taken: &[(f64, f64)]) -> Geometry {
+    let mut out = g;
+    for _ in 0..50 {
+        let clash = taken
+            .iter()
+            .any(|(x, y)| (x - out.x).abs() < 2.0 && (y - out.y).abs() < 2.0);
+        if !clash {
+            break;
+        }
+        out.x += CASCADE;
+        out.y += CASCADE;
+    }
+    out
+}
+
+/// A monitor's work area in logical px: x, y, width, height.
+pub type Screen = (f64, f64, f64, f64);
+
+/// The left part of the title bar of `g` is on one of the screens (a window
+/// remembered on a monitor that's gone is not moved there, decision 08).
+pub fn title_bar_on_screen(g: &Geometry, screens: &[Screen]) -> bool {
+    let (x, y) = (g.x + 40.0, g.y + 10.0);
+    screens
+        .iter()
+        .any(|(sx, sy, w, h)| x >= *sx && x < sx + w && y >= *sy && y < sy + h)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn w(label: &str, root: &str) -> WindowInfo {
+        WindowInfo {
+            label: label.into(),
+            root: root.into(),
+        }
+    }
+
+    fn ask(path: &str) -> Ask<'_> {
+        Ask {
+            path: Some(Path::new(path)),
+            ..Ask::default()
+        }
+    }
+
+    #[test]
+    fn last_focused_window_whose_root_contains_the_file() {
+        // Nested roots: the most recently focused one wins.
+        let order = [w("w-2", "/r/sub"), w("w-1", "/r"), w("w-3", "/other")];
+        assert_eq!(
+            choose(&order, ask("/r/sub/a.md")),
+            Choice::Window("w-2".into())
+        );
+        assert_eq!(choose(&order, ask("/r/b.md")), Choice::Window("w-1".into()));
+        let order = [w("w-1", "/r"), w("w-2", "/r/sub")];
+        assert_eq!(
+            choose(&order, ask("/r/sub/a.md")),
+            Choice::Window("w-1".into())
+        );
+        // `/r` doesn't contain `/rx/…` (components, not string prefix).
+        assert_eq!(choose(&order, ask("/rx/a.md")), Choice::New);
+        assert_eq!(choose(&[], ask("/r/a.md")), Choice::New);
+    }
+
+    #[test]
+    fn flags_and_open_files() {
+        let order = [w("w-1", "/r"), w("w-2", "/x")];
+        let n = Ask {
+            new_window: true,
+            open_in: Some("w-2"),
+            ..ask("/r/a.md")
+        };
+        assert_eq!(choose(&order, n), Choice::New);
+        let r = Ask {
+            reuse_window: true,
+            ..ask("/elsewhere/a.md")
+        };
+        assert_eq!(choose(&order, r), Choice::Window("w-1".into()));
+        assert_eq!(choose(&[], r), Choice::New);
+        // Already open in a tab: that window, whatever the roots.
+        let open = Ask {
+            open_in: Some("w-2"),
+            ..ask("/r/a.md")
+        };
+        assert_eq!(choose(&order, open), Choice::Window("w-2".into()));
+        // Stdin alone: the last focused window.
+        let stdin = Ask {
+            untitled: true,
+            ..Ask::default()
+        };
+        assert_eq!(choose(&order, stdin), Choice::Window("w-1".into()));
+        assert_eq!(choose(&[], stdin), Choice::New);
+    }
+
+    #[test]
+    fn roots() {
+        let git = |d: &Path| d == Path::new("/repo");
+        assert_eq!(
+            root_for(Path::new("/repo/docs/a.md"), git),
+            PathBuf::from("/repo")
+        );
+        assert_eq!(
+            root_for(Path::new("/repo/a.md"), git),
+            PathBuf::from("/repo")
+        );
+        assert_eq!(
+            root_for(Path::new("/plain/x/a.md"), git),
+            PathBuf::from("/plain/x")
+        );
+        let dir = tempfile::tempdir().unwrap();
+        std::fs::create_dir_all(dir.path().join("p/.git")).unwrap();
+        std::fs::create_dir_all(dir.path().join("p/d")).unwrap();
+        assert_eq!(
+            root_for(&dir.path().join("p/d/a.md"), git_marker),
+            dir.path().join("p")
+        );
+        assert_eq!(root_for_folder(Path::new("/w")), PathBuf::from("/w"));
+        assert_ne!(root_for_folder(Path::new("/")), PathBuf::from("/"));
+    }
+
+    #[test]
+    fn registry_focus_order_and_documents() {
+        let ws = Windows::default();
+        let a = ws.next_label();
+        let b = ws.next_label();
+        assert_eq!((a.as_str(), b.as_str()), ("w-1", "w-2"));
+        ws.add(&a, "/a".into());
+        ws.add(&b, "/b".into());
+        assert_eq!(ws.last_focused().as_deref(), Some("w-2"));
+        ws.focused(&a);
+        assert_eq!(ws.last_focused().as_deref(), Some("w-1"));
+        ws.doc_in("d1", &a);
+        ws.doc_in("d2", &b);
+        ws.doc_in("d3", &a);
+        ws.doc_closed("d3");
+        assert_eq!(ws.remove(&a), vec!["d1".to_owned()]);
+        assert_eq!(ws.order(), vec![w("w-2", "/b")]);
+        assert_eq!(ws.root("w-2"), Some(PathBuf::from("/b")));
+    }
+
+    #[test]
+    fn cascade_and_screens() {
+        let g = Geometry {
+            x: 100.0,
+            y: 50.0,
+            width: 800.0,
+            height: 600.0,
+        };
+        assert_eq!(cascade(g, &[]), g);
+        let c = cascade(g, &[(100.0, 50.0), (122.0, 72.0), (400.0, 400.0)]);
+        assert_eq!((c.x, c.y), (144.0, 94.0));
+        let screens = [(0.0, 0.0, 1440.0, 900.0)];
+        assert!(title_bar_on_screen(&g, &screens));
+        let gone = Geometry { x: 2000.0, ..g };
+        assert!(!title_bar_on_screen(&gone, &screens));
+    }
+}

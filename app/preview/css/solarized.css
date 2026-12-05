@@ -1,0 +1,96 @@
+/* Solarized palette (EDITOR_SPEC §10, RENDERING_SPEC §3): the preview's tokens
+   (mdv.css) and github-markdown.css's variables with Solarized values, under
+   <html data-palette="solarized" data-theme>, set by preview/theme.ts. Text and
+   muted text keep a contrast of 4.5:1 or more (color-palette.test.ts); accents are
+   Solarized's own. highlight.js colors: hljs-solarized.css. */
+:root[data-palette='solarized'][data-theme='light'] {
+  --page-bg: #fdf6e3;
+  --fg: #073642;
+  --muted: #586e75;
+  --accent: #268bd2;
+  --border: #ddd6c1;
+  --ui-bg: #eee8d5;
+  --hover-bg: rgba(147, 161, 161, 0.2);
+  --shadow: 0 6px 24px rgba(0, 43, 54, 0.14);
+  --ruler: rgba(7, 54, 66, 0.1);
+  --hit: rgba(181, 137, 0, 0.35);
+  --hit-cur: rgba(203, 75, 22, 0.45);
+  --mm-text: rgba(7, 54, 66, 0.3);
+  --mm-code-text: rgba(7, 54, 66, 0.42);
+  --mm-code-bg: rgba(7, 54, 66, 0.06);
+  --mm-block: rgba(7, 54, 66, 0.09);
+  --mm-hit: #b58900;
+  --slider: rgba(88, 110, 117, 0.14);
+  --slider-hover: rgba(88, 110, 117, 0.24);
+}
+:root[data-palette='solarized'][data-theme='dark'] {
+  --page-bg: #002b36;
+  --fg: #93a1a1;
+  --muted: #839496;
+  --accent: #268bd2;
+  --border: #1c4752;
+  --ui-bg: #073642;
+  --hover-bg: rgba(147, 161, 161, 0.12);
+  --shadow: 0 6px 24px rgba(0, 0, 0, 0.5);
+  --ruler: rgba(147, 161, 161, 0.12);
+  --hit: rgba(181, 137, 0, 0.45);
+  --hit-cur: rgba(203, 75, 22, 0.65);
+  --mm-text: rgba(147, 161, 161, 0.3);
+  --mm-code-text: rgba(147, 161, 161, 0.42);
+  --mm-code-bg: rgba(147, 161, 161, 0.07);
+  --mm-block: rgba(147, 161, 161, 0.1);
+  --mm-hit: #b58900;
+  --slider: rgba(147, 161, 161, 0.12);
+  --slider-hover: rgba(147, 161, 161, 0.22);
+}
+:root[data-palette='solarized'][data-theme='light'] .markdown-body {
+  color-scheme: light;
+  --bgColor-default: #fdf6e3;
+  --bgColor-muted: #eee8d5;
+  --bgColor-neutral-muted: rgba(147, 161, 161, 0.22);
+  --bgColor-attention-muted: rgba(181, 137, 0, 0.14);
+  --bgColor-danger-muted: rgba(220, 50, 47, 0.1);
+  --fgColor-default: #073642;
+  --fgColor-muted: #586e75;
+  --fgColor-accent: #268bd2;
+  --fgColor-attention: #b58900;
+  --fgColor-danger: #dc322f;
+  --fgColor-done: #6c71c4;
+  --fgColor-success: #859900;
+  --borderColor-default: #ddd6c1;
+  --borderColor-muted: rgba(221, 214, 193, 0.7);
+  --borderColor-neutral-muted: rgba(221, 214, 193, 0.7);
+  --borderColor-accent-emphasis: #268bd2;
+  --borderColor-attention-emphasis: #b58900;
+  --borderColor-danger-emphasis: #dc322f;
+  --borderColor-done-emphasis: #6c71c4;
+  --borderColor-success-emphasis: #859900;
+  --focus-outlineColor: #268bd2;
+}
+:root[data-palette='solarized'][data-theme='dark'] .markdown-body {
+  color-scheme: dark;
+  --bgColor-default: #002b36;
+  --bgColor-muted: #073642;
+  --bgColor-neutral-muted: rgba(147, 161, 161, 0.16);
+  --bgColor-attention-muted: rgba(181, 137, 0, 0.18);
+  --bgColor-danger-muted: rgba(220, 50, 47, 0.15);
+  --fgColor-default: #93a1a1;
+  --fgColor-muted: #839496;
+  --fgColor-accent: #268bd2;
+  --fgColor-attention: #b58900;
+  --fgColor-danger: #dc322f;
+  --fgColor-done: #6c71c4;
+  --fgColor-success: #859900;
+  --borderColor-default: #1c4752;
+  --borderColor-muted: rgba(28, 71, 82, 0.7);
+  --borderColor-neutral-muted: rgba(28, 71, 82, 0.7);
+  --borderColor-accent-emphasis: #268bd2;
+  --borderColor-attention-emphasis: #b58900;
+  --borderColor-danger-emphasis: #dc322f;
+  --borderColor-done-emphasis: #6c71c4;
+  --borderColor-success-emphasis: #859900;
+  --focus-outlineColor: #268bd2;
+}
+:root[data-palette='solarized'] .markdown-body ::selection {
+  background-color: rgba(38, 139, 210, 0.25);
+}

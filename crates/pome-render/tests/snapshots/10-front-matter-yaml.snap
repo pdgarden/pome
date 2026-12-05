@@ -1,0 +1,49 @@
+---
+source: crates/pome-render/tests/corpus.rs
+expression: snapshot_text(&text)
+input_file: crates/pome-render/tests/corpus/10-front-matter-yaml.md
+---
+<details class="front-matter" data-src-line="1" data-src-end="8"><summary>My document</summary>
+<table>
+<tbody>
+<tr><th>title</th><td>My document</td></tr>
+<tr><th>tags</th><td><code>["a","b"]</code></td></tr>
+<tr><th>author</th><td><code>{"name":"Ada","email":"ada@example.com"}</code></td></tr>
+<tr><th>draft</th><td>false</td></tr>
+</tbody>
+</table>
+</details>
+
+<h1 id="title-after-front-matter" data-src-line="9" data-src-end="9"><a class="hlink" href="#title-after-front-matter" aria-label="Link to this section" rel="noopener noreferrer">#</a>Title after front matter</h1>
+
+<p data-src-line="11" data-src-end="11">Paragraph on line 11.</p>
+----- metadata -----
+{
+  "frontMatter": {
+    "format": "yaml",
+    "raw": "title: My document\ntags: [a, b]\nauthor:\n  name: Ada\n  email: ada@example.com\ndraft: false\n",
+    "lineCount": 8,
+    "data": {
+      "title": "My document",
+      "tags": [
+        "a",
+        "b"
+      ],
+      "author": {
+        "name": "Ada",
+        "email": "ada@example.com"
+      },
+      "draft": false
+    },
+    "error": null
+  },
+  "headings": [
+    {
+      "level": 1,
+      "text": "Title after front matter",
+      "id": "title-after-front-matter",
+      "line": 9
+    }
+  ],
+  "footnotes": []
+}

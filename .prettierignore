@@ -1,0 +1,8 @@
+dist
+target
+dev/reference
+src-tauri/gen
+node_modules
+package-lock.json
+*.md
+app/preview/css

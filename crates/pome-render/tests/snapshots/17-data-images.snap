@@ -1,0 +1,33 @@
+---
+source: crates/pome-render/tests/corpus.rs
+expression: snapshot_text(&text)
+input_file: crates/pome-render/tests/corpus/17-data-images.md
+---
+<h1 id="data-urls" data-src-line="1" data-src-end="1"><a class="hlink" href="#data-urls" aria-label="Link to this section" rel="noopener noreferrer">#</a>Data URLs</h1>
+
+<p data-src-line="3" data-src-end="3">Inline PNG: <img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==" alt="dot"></p>
+
+<p data-src-line="5" data-src-end="5">JPEG: <img src="data:image/jpeg;base64,/9j/4AAQ" alt="j"></p>
+
+<p data-src-line="7" data-src-end="7">SVG is refused: <img alt="s"></p>
+
+<p data-src-line="9" data-src-end="9">Link is refused: <a rel="noopener noreferrer">l</a></p>
+
+<p data-src-line="11" data-src-end="11">HTML is refused: <a rel="noopener noreferrer">h</a></p>
+
+<div data-src-line="13" data-src-end="13"><img src="data:image/gif;base64,R0lGODlhAQABAAAAACw=" alt="raw gif"></div>
+
+<div data-src-line="15" data-src-end="15"><img alt="raw html"></div>
+----- metadata -----
+{
+  "frontMatter": null,
+  "headings": [
+    {
+      "level": 1,
+      "text": "Data URLs",
+      "id": "data-urls",
+      "line": 1
+    }
+  ],
+  "footnotes": []
+}

@@ -1,0 +1,253 @@
+/* pome additions to mdv.css. */
+
+/* Below the toolbar (#mdv-bar). */
+#pome-error {
+  position: fixed;
+  top: 52px;
+  right: calc(var(--map-w) + 12px);
+  z-index: 20;
+  padding: 2px 8px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--ui-bg);
+  color: #cf222e;
+  font: 12px/1.6 var(--ui-font);
+  box-shadow: var(--shadow);
+}
+
+/* Front matter (EDITOR_SPEC §7): collapsed one-line summary, compact key / value table. */
+.markdown-body details.front-matter {
+  margin-bottom: 16px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  font-size: 14px;
+  line-height: 1.5;
+}
+.markdown-body details.front-matter > summary {
+  padding: 4px 12px;
+  color: var(--muted);
+}
+.markdown-body details.front-matter > table {
+  display: table;
+  width: 100%;
+  margin: 0;
+  border-top: 1px solid var(--border);
+}
+.markdown-body details.front-matter :is(th, td) {
+  padding: 4px 12px;
+  border: 0;
+  vertical-align: top;
+  text-align: left;
+}
+.markdown-body details.front-matter th {
+  white-space: nowrap;
+  color: var(--muted);
+  font-weight: 600;
+}
+.markdown-body details.front-matter tr {
+  border: 0;
+  background: none;
+}
+.markdown-body pre.front-matter-raw {
+  margin-bottom: 16px;
+  color: var(--muted);
+}
+
+/* Toasts: same component and look as the app's (EDITOR_SPEC §10, shell.css), with the preview's tokens. */
+#toasts {
+  position: fixed;
+  left: 50%;
+  bottom: 24px;
+  transform: translateX(-50%);
+  z-index: 60;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  max-width: min(640px, calc(100vw - 32px));
+  pointer-events: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+#toasts .toast {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 12px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--ui-bg);
+  color: var(--fg);
+  box-shadow: var(--shadow);
+  font: 13px var(--ui-font);
+  pointer-events: auto;
+  cursor: default;
+}
+#toasts .toast .message {
+  overflow-wrap: anywhere;
+}
+
+/* Front matter summary is clickable (EDITOR_SPEC §7). */
+.markdown-body details.front-matter > summary {
+  cursor: pointer;
+}
+
+/* Math (RENDERING_SPEC §10): MathML drawn by Temml inside pome-render's wrappers. */
+.markdown-body div.math[data-drawn]:not(.math-error) {
+  white-space: normal;
+}
+.markdown-body .math.math-error {
+  color: var(--muted);
+  font: 0.85em/1.5 var(--fontStack-monospace);
+  text-decoration: underline wavy #cf222e;
+  text-decoration-skip-ink: none;
+  cursor: help;
+}
+.markdown-body div.math.math-error {
+  padding-left: 10px;
+  border-left: 2px solid #cf222e;
+  text-decoration: none;
+}
+
+/* Mermaid (RENDERING_SPEC §12): SVG drawn next to the hidden source. */
+.markdown-body .mermaid.drawn {
+  text-align: center;
+  cursor: zoom-in;
+}
+.markdown-body .mermaid.error {
+  padding-left: 10px;
+  border-left: 2px solid #cf222e;
+  cursor: help;
+}
+
+/* Footnote popover (RENDERING_SPEC §11): the note's typography, mdv's box. */
+#mdv-pop.markdown-body {
+  max-width: min(440px, 90vw);
+  margin: 0;
+  padding: 10px 14px;
+  background: var(--ui-bg);
+  font-size: 14px;
+  line-height: 1.55;
+}
+
+/* Help rows run their command (EDITOR_SPEC §7: with single keys off, the help is a way to reach them). */
+#mdv-help dd button.run {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+#mdv-help dd button.run:hover {
+  color: var(--accent);
+}
+
+/* Remote images blocked (EDITOR_SPEC §7): a banner at the top, placeholders keeping their size. */
+#mdv-remote {
+  position: fixed;
+  top: 12px;
+  left: 50%;
+  translate: -50% 0;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 4px 6px 4px 12px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--ui-bg);
+  color: var(--muted);
+  font: 13px/1.6 var(--ui-font);
+  box-shadow: var(--shadow);
+}
+#mdv-remote[hidden] {
+  display: none;
+}
+#mdv-remote button {
+  padding: 2px 10px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: transparent;
+  color: var(--accent);
+  font: inherit;
+  cursor: pointer;
+}
+.markdown-body img.remote-blocked {
+  display: inline-block;
+  min-width: 1em;
+  min-height: 1em;
+  outline: 1px dashed var(--border);
+  outline-offset: -1px;
+  color: var(--muted);
+  font-size: 12px;
+  vertical-align: middle;
+}
+
+/* Cursor marker (EDITOR_SPEC §9): faint bar left of the column, beside the cursor's element. */
+#pome-cursor {
+  position: absolute;
+  z-index: 1;
+  width: 3px;
+  border-radius: 2px;
+  background: var(--accent);
+  opacity: 0.45;
+  pointer-events: none;
+}
+#pome-cursor[hidden] {
+  display: none;
+}
+/* "Reveal in preview" (EDITOR_SPEC §9): the revealed element flashes once (reveal.ts: 600 ms). */
+.pome-flash {
+  border-radius: 4px;
+  animation: pome-flash 600ms ease-out;
+}
+@keyframes pome-flash {
+  from {
+    background-color: rgba(84, 145, 230, 0.28);
+    background-color: color-mix(in srgb, var(--accent) 28%, transparent);
+  }
+  to {
+    background-color: transparent;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pome-flash {
+    animation: none;
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+}
+/* Task list checkboxes (RENDERING_SPEC §1): a drawn rounded square in the theme's colors instead
+   of the native control (greyed out when disabled, different on each OS); still a real, disabled
+   `<input>` for accessibility. Checked: accent fill + white check. */
+.markdown-body .task-list-item-checkbox {
+  appearance: none;
+  -webkit-appearance: none;
+  box-sizing: border-box;
+  width: 1em;
+  height: 1em;
+  margin: 0 0.35em 0.2em -1.45em;
+  vertical-align: middle;
+  border: 1.5px solid var(--muted);
+  border-radius: 4px;
+  background: transparent center / 85% no-repeat;
+  opacity: 1;
+  cursor: default;
+}
+.markdown-body .task-list-item-checkbox:checked {
+  border-color: var(--accent);
+  background-color: var(--accent);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3.5 8.5l3 3 6-7' fill='none' stroke='white' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+}
+@media print {
+  #pome-cursor {
+    display: none;
+  }
+  /* Keep the checked box filled on paper / PDF (backgrounds are dropped by default). */
+  .markdown-body .task-list-item-checkbox:checked {
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+}

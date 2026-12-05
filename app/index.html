@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>pome</title>
+    <link rel="stylesheet" href="./src/shell.css" />
+  </head>
+  <body>
+    <main id="app">
+      <div id="tab-bar" hidden></div>
+      <div id="banners"></div>
+      <div id="workspace">
+        <div id="editor-pane" class="pane"></div>
+        <div id="preview-pane" class="pane" hidden></div>
+      </div>
+      <footer id="status-bar" role="status"></footer>
+      <div id="toasts" aria-live="polite"></div>
+    </main>
+    <script type="module" src="./src/main.ts"></script>
+  </body>
+</html>

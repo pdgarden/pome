@@ -1,0 +1,31 @@
+# Decisions
+
+*Why* something was decided or changed. Format, one line per entry (≤ ~200 characters, two lines at most):
+`date · step · decision · why · link to spec § if behavior changed`. Newest last.
+
+- **New entries go below**, under the current phase.
+- At each phase gate the section is moved to `dev/notes/decisions/phase-N.md`.
+- Earlier decisions are read only when a brief cites them by step: `grep "· 12 ·" dev/notes/decisions/*.md`.
+
+| File | Steps |
+|---|---|
+| `dev/notes/decisions/phase-0.md` | 01–05, gate 0 |
+| `dev/notes/decisions/phase-1.md` | 06–08 (M1) |
+| `dev/notes/decisions/phase-2.md` | 09–15 |
+| `dev/notes/decisions/phase-3.md` | 16–17 |
+| `dev/notes/decisions/phase-4.md` | 18–21, gate 4 |
+| `dev/notes/decisions/phase-5.md` | 22–24, gate 5 |
+| `dev/notes/decisions/phase-6.md` | 25–27, owner requests, gate 6 |
+
+## Current phase (Phase 6 gate → Phase 7)
+
+- 2026-12-05 · gate 6 · v1 = macOS only; Windows / Linux hardening, CI and packaging moved to Phase 8 (32–34) · owner: release for own use first · E §15 (edited in 31)
+- 2026-12-05 · gate 6 · Public GitHub repo; no Apple Developer account for v1 (ad hoc signature, first open via right-click) · owner's choice · E §15 (edited in 31)
+- 2026-12-05 · gate 6 · Agent workflow files move under `dev/`, `CLAUDE.md` → `AGENTS.md` (CLAUDE.md imports it); git: trunk-based `main` + short PR branches, Conventional Commits, SemVer, rc as tags · owner · step 28
+- 2026-12-05 · gate 6 · Release process in 31, not a step of its own (git conventions in 28) · it needs CI (29); keeps the phase at 4 steps
+- 2026-12-05 · gate 6 · The current icon (yellow apple, green background) is the final app icon · owner · replaces decision 01's "real icon before packaging"
+- 2026-12-05 · 28 · Layout: product at the root, agent workflow in `dev/` (`spec/`, `plan/`, `notes/`, `archive/`), `docs/` kept for user docs (31); frozen briefs 01–28 keep old paths (`dev/plan/README.md` maps them) · clean public root · step 28
+- 2026-12-05 · 28 · `AGENTS.md` holds the agent instructions (+ git conventions), `CLAUDE.md` is only `@AGENTS.md` · one file for every agent · step 28
+- 2026-12-05 · 28 · Step commits: `type(scope): <title> (step NN)` (Conventional Commits) instead of `step NN: …` · conventions section in `AGENTS.md` · step 28
+- 2026-12-05 · 28 · Public history starts at one squashed commit as `pdgarden` (old history kept locally on a backup branch) · owner · step 28
+- 2026-12-05 · 28 · README screenshot from the release app with a neutral demo document, `POME_INSTANCE` test instance (owner's pome untouched) · step 28

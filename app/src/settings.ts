@@ -1,0 +1,164 @@
+/**
+ * Settings as the frontend sees them (EDITOR_SPEC §11). The typed defaults,
+ * validation and schema live on the Rust side (`settings.rs`): every key
+ * arrives resolved, so this file only mirrors the types.
+ */
+import type { AutoSaveMode } from './autosave';
+import type { CodeMode, PreviewPrefs } from './bridge';
+import type { CursorBlinking, EditorDisplay, WhitespaceMode } from './editor-display';
+import type { IndentSettings } from './indentation';
+import { defaultView as autoView, type View } from './layout';
+import type { OnSaveOptions } from './on-save';
+import type { Palette, ThemeMode } from './theme';
+
+export interface Settings {
+  theme: ThemeMode;
+  'theme.light': Palette;
+  'theme.dark': Palette;
+  defaultView: 'auto' | View;
+  tabBar: 'auto' | 'always' | 'never';
+  'editor.fontFamily': string;
+  'editor.fontSize': number;
+  'editor.lineHeight': number;
+  'editor.softWrap': boolean;
+  'editor.wrapColumn': number;
+  'editor.headingSizes': boolean;
+  'editor.lineNumbers': boolean;
+  'editor.rulers': number[];
+  'editor.indentGuides': boolean;
+  'editor.renderWhitespace': WhitespaceMode;
+  'editor.insertSpaces': boolean;
+  'editor.tabSize': number;
+  'editor.detectIndentation': boolean;
+  'editor.scrollPastEnd': boolean;
+  'editor.cursorBlinking': CursorBlinking;
+  'editor.cursorWidth': number;
+  'editor.imagesFolder': string;
+  'editor.suggest': boolean;
+  'editor.insertTrigger': string;
+  'files.ensureFinalNewline': boolean;
+  'files.trimTrailingWhitespace': boolean;
+  'files.autoSave': AutoSaveMode;
+  'preview.toc': boolean;
+  'preview.justify': boolean;
+  'preview.language': string;
+  'preview.codeMode': CodeMode;
+  'preview.lineNumbers': boolean;
+  'preview.tablesWide': boolean;
+  'preview.minimap': boolean;
+  'preview.singleKeyShortcuts': boolean;
+  'preview.remoteImages': 'allow' | 'block';
+  'preview.cursorMarker': boolean;
+  'sync.scroll': boolean;
+  'zen.columnHint': boolean;
+  'debug.perf': boolean;
+}
+
+/** `settings-changed` payload and part of the first page (`Parsed` in Rust). */
+export interface SettingsPayload {
+  values: Settings;
+  /** Unknown keys, wrong types (the default was used). */
+  warnings: string[];
+  /** Unreadable / invalid file: all defaults. */
+  error: string | null;
+}
+
+/** The editor's display settings (§5.4) and Zen mode (§4.1). */
+export function editorDisplay(s: Settings, zen = false): EditorDisplay {
+  return {
+    fontFamily: s['editor.fontFamily'],
+    fontSize: s['editor.fontSize'],
+    lineHeight: s['editor.lineHeight'],
+    softWrap: s['editor.softWrap'],
+    wrapColumn: s['editor.wrapColumn'],
+    headingSizes: s['editor.headingSizes'],
+    lineNumbers: s['editor.lineNumbers'],
+    rulers: s['editor.rulers'],
+    indentGuides: s['editor.indentGuides'],
+    renderWhitespace: s['editor.renderWhitespace'],
+    scrollPastEnd: s['editor.scrollPastEnd'],
+    cursorBlinking: s['editor.cursorBlinking'],
+    cursorWidth: s['editor.cursorWidth'],
+    zen,
+    zenHint: s['zen.columnHint'],
+  };
+}
+
+/** The indentation settings (§5.4), below `.editorconfig` and detection. */
+export function indentSettings(s: Settings): IndentSettings {
+  return {
+    insertSpaces: s['editor.insertSpaces'],
+    tabSize: s['editor.tabSize'],
+    detectIndentation: s['editor.detectIndentation'],
+  };
+}
+
+/** The preview preferences (RENDERING_SPEC §17, EDITOR_SPEC §7), pushed to the iframe. */
+export function previewPrefs(s: Settings): PreviewPrefs {
+  return {
+    toc: s['preview.toc'],
+    justify: s['preview.justify'],
+    language: s['preview.language'],
+    codeMode: s['preview.codeMode'],
+    lineNumbers: s['preview.lineNumbers'],
+    tablesWide: s['preview.tablesWide'],
+    minimap: s['preview.minimap'],
+    remoteImages: s['preview.remoteImages'],
+  };
+}
+
+const CODE_MODES: readonly CodeMode[] = ['scroll', 'wrap', 'wide'];
+
+/** The next code block mode of `w`: scroll → wrap → wide (RENDERING_SPEC §7). */
+export function nextCodeMode(mode: CodeMode): CodeMode {
+  return CODE_MODES[(CODE_MODES.indexOf(mode) + 1) % CODE_MODES.length] ?? 'scroll';
+}
+
+/** A code block mode in a toast (mdv's wording). */
+export function codeModeLabel(mode: CodeMode): string {
+  return { scroll: 'scroll', wrap: 'wrap', wide: 'full width' }[mode];
+}
+
+export function onSaveOptions(s: Settings): OnSaveOptions {
+  return {
+    ensureFinalNewline: s['files.ensureFinalNewline'],
+    trimTrailingWhitespace: s['files.trimTrailingWhitespace'],
+  };
+}
+
+/** `defaultView` resolved for a window this wide (§6). */
+export function resolveDefaultView(setting: Settings['defaultView'], windowWidth: number): View {
+  return setting === 'auto' ? autoView(windowWidth) : setting;
+}
+
+/**
+ * The view of a new tab (§6): `--view` > the view of the tab a link was
+ * followed from > remembered for this file > JSON: Editor > `defaultView`.
+ */
+export function initialView(o: {
+  cli: View | null;
+  link?: View;
+  remembered?: View;
+  json: boolean;
+  setting: Settings['defaultView'];
+  windowWidth: number;
+}): View {
+  return (
+    o.cli ??
+    o.link ??
+    o.remembered ??
+    (o.json ? 'editor' : resolveDefaultView(o.setting, o.windowWidth))
+  );
+}
+
+/**
+ * The text of the settings problems toast, or `null` when there is none.
+ * Shown once per distinct set of problems (§11: reported once).
+ */
+export function problemsMessage(p: Pick<SettingsPayload, 'warnings' | 'error'>): string | null {
+  if (p.error) return p.error;
+  if (!p.warnings.length) return null;
+  const [first, ...rest] = p.warnings;
+  const more = rest.length ? ` (and ${rest.length} more)` : '';
+  return `settings.json: ${first}${more}`;
+}

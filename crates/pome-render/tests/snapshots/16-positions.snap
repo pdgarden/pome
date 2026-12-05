@@ -1,0 +1,38 @@
+---
+source: crates/pome-render/tests/corpus.rs
+expression: snapshot_text(&text)
+input_file: crates/pome-render/tests/corpus/16-positions.md
+---
+<p data-src-line="1" data-src-end="2">Paragraph line 1
+continues on line 2.</p>
+
+<div class="code" data-lines="4" data-src-line="4" data-src-end="9"><pre><code>fence line 5
+line 6
+
+line 8 (blank line above inside fence)
+</code></pre></div>
+
+<ul data-src-line="11" data-src-end="15">
+<li data-src-line="11" data-src-end="14">item 11
+<ul data-src-line="12" data-src-end="14">
+<li data-src-line="12" data-src-end="14">
+<p data-src-line="12" data-src-end="12">nested 12</p>
+<p data-src-line="14" data-src-end="14">paragraph in item 14</p>
+</li>
+</ul>
+</li>
+<li data-src-line="15" data-src-end="15">item 15</li>
+</ul>
+
+<blockquote data-src-line="17" data-src-end="19">
+<p data-src-line="17" data-src-end="17">quote 17</p>
+<p data-src-line="19" data-src-end="19">quote 19</p>
+</blockquote>
+
+<p data-src-line="21" data-src-end="21">Last line 21.</p>
+----- metadata -----
+{
+  "frontMatter": null,
+  "headings": [],
+  "footnotes": []
+}

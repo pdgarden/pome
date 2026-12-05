@@ -1,0 +1,45 @@
+---
+source: crates/pome-render/tests/corpus.rs
+expression: snapshot_text(&text)
+input_file: crates/pome-render/tests/corpus/14-sanitize.md
+---
+<h1 id="sanitizing" data-src-line="1" data-src-end="1"><a class="hlink" href="#sanitizing" aria-label="Link to this section" rel="noopener noreferrer">#</a>Sanitizing</h1>
+
+
+
+<div data-src-line="5" data-src-end="5"><img src="x.png"></div>
+
+
+
+<p data-src-line="9" data-src-end="9"></p>
+
+<p data-src-line="11" data-src-end="11"><a rel="noopener noreferrer">js link</a></p>
+
+<p data-src-line="13" data-src-end="13"><a rel="noopener noreferrer">raw js link</a></p>
+
+
+
+<div data-src-line="17" data-src-end="17"><input type="checkbox" disabled="">Go</div>
+
+<div data-src-line="19" data-src-end="19">spoofed position</div>
+
+<p data-src-line="21" data-src-end="21"><video src="clip.mp4" controls=""></video></p>
+
+<div class="code" data-lines="999" data-math="display" data-src-line="23" data-src-end="23"><pre><code data-lang="evil">forged code box</code></pre></div>
+
+<p data-src-line="25" data-src-end="25"><span class="math" data-math="inline">forged math</span></p>
+
+<p class="hlink" data-src-line="27" data-src-end="27">forged classes are only styling</p>
+----- metadata -----
+{
+  "frontMatter": null,
+  "headings": [
+    {
+      "level": 1,
+      "text": "Sanitizing",
+      "id": "sanitizing",
+      "line": 1
+    }
+  ],
+  "footnotes": []
+}

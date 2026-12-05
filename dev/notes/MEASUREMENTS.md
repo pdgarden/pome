@@ -1,0 +1,50 @@
+# Measurements
+
+Current numbers vs `EDITOR_SPEC.md` §13 targets. **Update the table in place**; append each raw measurement row (date, step, what, value, target, machine) to `dev/archive/measurements-history.md`, which is not read at session start.
+
+Machine: Apple M3 (2023, faster than the "2020-class laptop" of §13), macOS 26 (Darwin 25.6), release `.app` (LTO), unless noted.
+
+## macOS vs §13 (as of the Phase 4 gate)
+
+| §13 metric | Target | Latest | Trend | OK? |
+|---|---|---|---|---|
+| Cold start, `pome file.md` → editable (`mixed-2000.md`) | < 500 ms | **455 ms** median (gate 4, idle, 3 × 8–10 runs: 452 / 550 / 457); bimodal ~445 / ~550 (the editor's first paint sometimes landed with the preview's; fixed in 24: preview started after the editor's first paint) | 636 (05) → 606 (09) → 488 (08) → 442–536 (13, noisy) → 425 (15) → 455; A/B under load (22, 23, 24): ~730–920 for both builds, no regression; gate 5 (load 1.3–1.6): **~730** median (726 / 734 / 728), window shown ~640; 26 A/B (load 2.6): 746 / 749 / 722 vs 733 / 726 / 740 before, no regression | ✗ at gate 5, accepted by the owner (small regression OK) |
+| `pome file.md` with the app running | < 150 ms | **37 ms** median to the editable tab (max 44), command exits in 17 ms, preview painted 122 ms (`mixed-2000`, 10 runs, `forward` mode, 23) | 68 ms detached CLI, new process (08) → 37 ms forwarded | ✓ |
+| `pome file.md`, keep running, no window (new window) | < 150 ms | editor first paint **304 ms** median, command exits 18 ms, preview 511 ms (`warm` mode, 6 runs, 24) | 498 → 304 (preview after the editor's first paint, 24) | ✗ (a new window is a new webview; pre-warm is MAY, backlog) |
+| Quick Open (§4.3) | first results < 200 ms · filter < 16 ms | 50 000-file tree (capped from 60 000): first files **75 ms**, all 913 ms, cached root 135 ms; this repo 139 / 146 / 52 ms; filter 5–13 ms per key in the app (24) | — | ✓ |
+| Key press → screen | < 16 ms | p95 17 ms, p50 10 (`mixed-2000`, all display features on, step 21) | 36–41 (05) → 17 (09) → 19–22 (11–14) → 18 (15) → 19 (16) → 17 | ≈ (tail = next 60 Hz frame) |
+| Preview update after debounce, 2 000 lines | < 50 ms | render + ipc + apply p95 19–25 ms, apply p95 2–5 ms (step 15, Mermaid excluded) | 52–54 (05) → 22 (09) → 23–25 | ✓ |
+| Mermaid draw while typing in a diagram | — | 34–42 ms per draw after each debounced render (13) | — | — |
+| Scrolling, 5 000 top-level blocks | no long frames | p95 17 ms, 0 long frames (15) | — | ✓ |
+| Scroll sync (Split, 2 000 lines) | no long frames | follower set p95 3 ms; preview p95 18 ms, 0 long; panes within 0.1 line (16) | — | ✓ |
+| Open a 10 MB / 200 000-line file | editable < 1 s | editor first paint 440–483 ms, preview paused (08) | frozen 8–15 s (05) → 0.9–1.3 s dev (07) → 0.44–0.48 s | ✓ |
+| Memory, one window (macOS) | Editor < 250 · Split < 320 · rich < 450 MiB; no growth | **289 MiB** Split / 228 Editor (`mixed-2000`, 16). WebKit floor (tiny doc, Editor) 181: GPU 71 + WebContent 77 + pome 28. Split adds the iframe (~26) + its DOM (~20) + highlighted code (~33); `rich-2000` Split 400 (math + Mermaid) | 210 (05, 09) → 226–232 (08) → 288 (15) → 289 | ✓ (target revised in 16; leak check in 27) |
+| Installed size | < 20 MB | 10.36 MiB (22) | 4.93 (01) → 7.45 (05) → 8.47 (12) → 9.88 (13) → 9.92 (15) | ✓ |
+| Render, `render_2000_lines` (criterion) | — | 5.77 ms (10) | — | ✓ |
+| Fuzz, 60 s | no panic | 82 939 runs, clean (10) | — | ✓ |
+| Bundles | small first screen | main 752 KB (27) · preview entry 54 KB · engines, palette, quick pick, shortcut reference, find panel, go to, follow link, completion sources, fence grammars, tab bar, `Ctrl+Tab` list, context menu, Quick Open (5.7 KB), user keybindings (2.1 KB) lazy (24) | 634 (15) → 646 (17) → 658 (18) → 664 (19) → 688 (20) → 716 (21) → 734 (22) → 740 (23) → 744 → 747 (25) → 748 (26: Solarized CSS in the preview bundle) → 752 (27: insert picker trigger; list + snippets lazy, 5.8 KB) | — |
+| Tabs (§4.1, §13.1) | switch < 16 ms · released preview back < 100 ms · + < 10 MB per background tab | switch 6–10 ms Editor, 8–15 ms Split; re-created preview first paint 83–93 ms (`mixed-2000`); 6 vs 1 tab (Editor) +2–6 MiB; Split, 6 tabs visited (3 previews kept) 317 MiB (22) | — | ✓ |
+| Webview features (§2) | MathML, `:has()`, Custom Highlight API | all present (WKWebView, macOS 26) | — | ✓ |
+
+## Method
+
+`POME_DEBUG_PERF=1` log + `bench/measure-macos.mjs` (see its header). Times run from the script's `spawn()` of `pome.app/Contents/MacOS/pome <file>` to the logged phase. Webview timestamps are whole milliseconds (WebKit coarsens `performance.now()`). The first launch after a build is slow (≈ 1.2–1.5 s, signature scan), so it is excluded from medians.
+
+```sh
+node bench/gen-docs.mjs                       # mixed-2000, rich-2000, blocks-5000, large-200k
+node bench/measure-macos.mjs size
+node bench/measure-macos.mjs startup bench/docs/mixed-2000.md --runs 6
+node bench/measure-macos.mjs forward --runs 10            # pome file.md with the app running
+node bench/measure-macos.mjs typing "$PWD/bench/docs/mixed-2000.md:1000" --keys 500
+node bench/measure-macos.mjs scroll bench/docs/blocks-5000.md
+node bench/gen-tree.mjs && node bench/measure-macos.mjs quickopen   # bench/tree.noindex (Spotlight skips it)
+node bench/measure-macos.mjs warm                                    # keep running: close the last window, then pome file.md
+```
+
+`typing` needs the screen unlocked and the terminal allowed under Privacy & Security → Accessibility. It kills a dirty app, which leaves a crash backup: remove it before startup runs.
+
+Key-to-screen: the keydown's `timeStamp` → just after the next paint (`requestAnimationFrame` + a posted message). It doesn't include the OS input path, the compositor or the display. Keys come from System Events, one every ~60 ms.
+
+## Linux VM
+
+Skipped at the Phase 0 gate (`dev/notes/LINUX_VM.md`). WebKitGTK is measured in step 32 (Phase 8).

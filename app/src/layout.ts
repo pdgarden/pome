@@ -1,0 +1,131 @@
+/**
+ * Pane layout (EDITOR_SPEC §6, §14): the window is a small tree of panes.
+ * v1 builds three layouts from the view state (Editor / Split / Preview);
+ * the tree and `computeRects` take any number of panes, so a third pane can
+ * be added without a rewrite.
+ *
+ * Pure functions: `computeRects` gives each visible pane a rectangle; the
+ * DOM side positions panes absolutely and never moves them in the tree (an
+ * iframe that is moved reloads).
+ */
+
+export type PaneId = 'editor' | 'preview';
+export type View = 'editor' | 'split' | 'preview';
+/** `row` = side by side, `column` = stacked. */
+export type Orientation = 'row' | 'column';
+
+export type LayoutNode =
+  | { kind: 'pane'; pane: PaneId }
+  | { kind: 'split'; orientation: Orientation; ratio: number; children: [LayoutNode, LayoutNode] };
+
+export interface ViewState {
+  view: View;
+  orientation: Orientation;
+  /** Preview first (left / top) instead of the editor. */
+  swapped: boolean;
+  /** Share of the first child, 0–1. */
+  ratio: number;
+}
+
+export const VIEWS: readonly View[] = ['editor', 'split', 'preview'];
+/** Minimum pane size along the split axis (§6: 320 px wide; stacked: see DECISIONS). */
+export const MIN_PANE = { row: 320, column: 160 } as const;
+export const DIVIDER_HIT = 6;
+
+export function layoutTree(s: ViewState): LayoutNode {
+  if (s.view !== 'split') return { kind: 'pane', pane: s.view };
+  const editor: LayoutNode = { kind: 'pane', pane: 'editor' };
+  const preview: LayoutNode = { kind: 'pane', pane: 'preview' };
+  return {
+    kind: 'split',
+    orientation: s.orientation,
+    ratio: s.ratio,
+    children: s.swapped ? [preview, editor] : [editor, preview],
+  };
+}
+
+export interface Rect {
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+}
+
+export interface DividerRect extends Rect {
+  orientation: Orientation;
+  /** Path of the split node in the tree (child indexes), for dragging. */
+  path: number[];
+}
+
+export interface Rects {
+  panes: Partial<Record<PaneId, Rect>>;
+  dividers: DividerRect[];
+}
+
+/**
+ * First-child size of a split of `total` px: the ratio, clamped so both
+ * panes keep `min` when there is room for it (else halved).
+ */
+export function splitSize(total: number, ratio: number, min: number): number {
+  if (total < 2 * min) return Math.round(total / 2);
+  return Math.round(Math.min(Math.max(total * ratio, min), total - min));
+}
+
+export function computeRects(node: LayoutNode, area: Rect, path: number[] = []): Rects {
+  if (node.kind === 'pane') return { panes: { [node.pane]: area }, dividers: [] };
+  const row = node.orientation === 'row';
+  const total = row ? area.w : area.h;
+  const first = splitSize(total, node.ratio, MIN_PANE[node.orientation]);
+  const a: Rect = row ? { ...area, w: first } : { ...area, h: first };
+  const b: Rect = row
+    ? { ...area, x: area.x + first, w: area.w - first }
+    : { ...area, y: area.y + first, h: area.h - first };
+  const ra = computeRects(node.children[0], a, [...path, 0]);
+  const rb = computeRects(node.children[1], b, [...path, 1]);
+  const divider: DividerRect = row
+    ? { x: b.x - DIVIDER_HIT / 2, y: area.y, w: DIVIDER_HIT, h: area.h, orientation: 'row', path }
+    : {
+        x: area.x,
+        y: b.y - DIVIDER_HIT / 2,
+        w: area.w,
+        h: DIVIDER_HIT,
+        orientation: 'column',
+        path,
+      };
+  return {
+    panes: { ...ra.panes, ...rb.panes },
+    dividers: [...ra.dividers, divider, ...rb.dividers],
+  };
+}
+
+/** Panes in reading order (left to right, top to bottom), for `F6`. */
+export function paneOrder(node: LayoutNode): PaneId[] {
+  return node.kind === 'pane' ? [node.pane] : node.children.flatMap(paneOrder);
+}
+
+export type DragResult = { ratio: number } | { collapse: PaneId };
+
+/**
+ * Divider drag (§6): `offset` = pointer position from the start of the split
+ * along its axis. A pane dragged below its minimum collapses (the view
+ * switches to the other pane).
+ */
+export function dragDivider(s: ViewState, offset: number, total: number): DragResult {
+  const min = MIN_PANE[s.orientation];
+  const [first, second]: PaneId[] = s.swapped ? ['preview', 'editor'] : ['editor', 'preview'];
+  if (total >= 2 * min) {
+    if (offset < min) return { collapse: first as PaneId };
+    if (total - offset < min) return { collapse: second as PaneId };
+  }
+  return { ratio: Math.min(Math.max(offset / total, 0), 1) };
+}
+
+/** The view left when `pane` collapses: the other pane alone. */
+export function viewWithout(pane: PaneId): View {
+  return pane === 'editor' ? 'preview' : 'editor';
+}
+
+/** §6 default view: `split` if the window is at least 1100 px wide, else `editor`. */
+export function defaultView(windowWidth: number): View {
+  return windowWidth >= 1100 ? 'split' : 'editor';
+}

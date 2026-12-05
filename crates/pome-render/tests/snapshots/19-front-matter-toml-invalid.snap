@@ -1,0 +1,22 @@
+---
+source: crates/pome-render/tests/corpus.rs
+expression: snapshot_text(&text)
+input_file: crates/pome-render/tests/corpus/19-front-matter-toml-invalid.md
+---
+<pre class="front-matter-raw" data-src-line="1" data-src-end="3"><code>+++
+title = "unterminated
++++</code></pre>
+
+<p data-src-line="4" data-src-end="4">Body.</p>
+----- metadata -----
+{
+  "frontMatter": {
+    "format": "toml",
+    "raw": "title = \"unterminated\n",
+    "lineCount": 3,
+    "data": null,
+    "error": "TOML parse error at line 1, column 22\n  |\n1 | title = \"unterminated\n  |                      ^\ninvalid basic string, expected `\"`"
+  },
+  "headings": [],
+  "footnotes": []
+}

@@ -1,0 +1,20 @@
+# Rust
+/target/
+
+# Frontend
+node_modules/
+/dist/
+
+# Tauri generated
+/src-tauri/gen/
+
+# Editors / OS
+.DS_Store
+.idea/
+.vscode/
+*.swp
+
+# Local Claude settings
+.claude/settings.local.json
+/bench/docs/large-200k.md
+/bench/tree.noindex/

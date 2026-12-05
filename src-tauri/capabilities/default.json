@@ -1,0 +1,23 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "default",
+  "description": "Permissions of the app windows (w-1, w-2\u2026)",
+  "windows": ["*"],
+  "permissions": [
+    "core:default",
+    "core:window:allow-show",
+    "core:window:allow-set-focus",
+    "core:window:allow-set-theme",
+    "core:window:allow-destroy",
+    "core:window:allow-close",
+    "core:webview:allow-print",
+    "core:webview:allow-set-webview-zoom",
+    "core:window:allow-maximize",
+    "core:window:allow-unminimize",
+    "core:window:allow-outer-position",
+    "core:window:allow-scale-factor",
+    "dialog:allow-open",
+    "dialog:allow-save",
+    "dialog:allow-message"
+  ]
+}

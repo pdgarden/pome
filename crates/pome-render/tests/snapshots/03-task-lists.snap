@@ -1,0 +1,56 @@
+---
+source: crates/pome-render/tests/corpus.rs
+expression: snapshot_text(&text)
+input_file: crates/pome-render/tests/corpus/03-task-lists.md
+---
+<h1 id="task-lists" data-src-line="1" data-src-end="1"><a class="hlink" href="#task-lists" aria-label="Link to this section" rel="noopener noreferrer">#</a>Task lists</h1>
+
+<ul class="contains-task-list" data-src-line="3" data-src-end="7">
+<li class="task-list-item" data-src-line="3" data-src-end="3"><input type="checkbox" class="task-list-item-checkbox" disabled=""> todo</li>
+<li class="task-list-item" data-src-line="4" data-src-end="4"><input type="checkbox" class="task-list-item-checkbox" checked="" disabled=""> done</li>
+<li class="task-list-item" data-src-line="5" data-src-end="6"><input type="checkbox" class="task-list-item-checkbox" checked="" disabled=""> done uppercase
+<ul class="contains-task-list" data-src-line="6" data-src-end="6">
+<li class="task-list-item" data-src-line="6" data-src-end="6"><input type="checkbox" class="task-list-item-checkbox" disabled=""> nested task</li>
+</ul>
+</li>
+<li data-src-line="7" data-src-end="7">not a task</li>
+</ul>
+
+<ol class="contains-task-list" data-src-line="9" data-src-end="10">
+<li class="task-list-item" data-src-line="9" data-src-end="9"><input type="checkbox" class="task-list-item-checkbox" disabled=""> ordered task</li>
+<li class="task-list-item" data-src-line="10" data-src-end="10"><input type="checkbox" class="task-list-item-checkbox" checked="" disabled=""> ordered done</li>
+</ol>
+
+<h2 id="loose-task-list" data-src-line="12" data-src-end="12"><a class="hlink" href="#loose-task-list" aria-label="Link to this section" rel="noopener noreferrer">#</a>Loose task list</h2>
+
+<ul class="contains-task-list" data-src-line="14" data-src-end="19">
+<li class="task-list-item" data-src-line="14" data-src-end="14">
+<p data-src-line="14" data-src-end="14"><input type="checkbox" class="task-list-item-checkbox" disabled=""> loose todo</p>
+</li>
+<li class="task-list-item" data-src-line="15" data-src-end="15">
+<p data-src-line="15" data-src-end="15"><input type="checkbox" class="task-list-item-checkbox" checked="" disabled=""> loose done</p>
+</li>
+<li class="task-list-item" data-src-line="17" data-src-end="19">
+<p data-src-line="17" data-src-end="17"><input type="checkbox" class="task-list-item-checkbox" disabled=""> after a blank line</p>
+<p data-src-line="19" data-src-end="19">second paragraph</p>
+</li>
+</ul>
+----- metadata -----
+{
+  "frontMatter": null,
+  "headings": [
+    {
+      "level": 1,
+      "text": "Task lists",
+      "id": "task-lists",
+      "line": 1
+    },
+    {
+      "level": 2,
+      "text": "Loose task list",
+      "id": "loose-task-list",
+      "line": 12
+    }
+  ],
+  "footnotes": []
+}

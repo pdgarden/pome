@@ -1,0 +1,24 @@
+[package]
+name = "pome-render"
+description = "Pure markdown → HTML render pipeline for pome (no UI, editor or file-system dependency, EDITOR_SPEC §14)"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+ammonia = "4.2"
+comrak = { version = "1.2", default-features = false, features = ["shortcodes"] }
+serde.workspace = true
+serde_json = { workspace = true, features = ["preserve_order"] }
+toml = { version = "1.2", features = ["preserve_order"] }
+yaml_serde = "0.10"
+
+[dev-dependencies]
+insta.workspace = true
+proptest.workspace = true
+criterion.workspace = true
+
+[[bench]]
+name = "render"
+harness = false

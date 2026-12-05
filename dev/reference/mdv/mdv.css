@@ -1,0 +1,171 @@
+/* mdv page style, on top of github-markdown.css */
+
+/* Theme tokens. The theme switch (header.html) rewrites these prefers-color-scheme rules to force light or dark */
+:root{
+  --page-bg:#fff;--fg:#1f2328;--muted:#59636e;--accent:#0969da;--border:#d1d9e0;
+  --ui-bg:#fff;--hover-bg:rgba(129,139,152,.15);--shadow:0 6px 24px rgba(31,35,40,.12);
+  --ruler:rgba(31,35,40,.09);--hit:rgba(255,212,0,.5);--hit-cur:rgba(255,140,0,.65);
+  --mm-text:rgba(31,35,40,.3);--mm-code-text:rgba(31,35,40,.42);--mm-code-bg:rgba(31,35,40,.06);
+  --mm-block:rgba(31,35,40,.09);--mm-hit:#d4a72c;--slider:rgba(100,110,120,.14);--slider-hover:rgba(100,110,120,.24);
+  --ui-font:-apple-system,BlinkMacSystemFont,"Segoe UI","Noto Sans",Helvetica,Arial,sans-serif;
+}
+@media (prefers-color-scheme: dark){:root{
+  --page-bg:#0d1117;--fg:#f0f6fc;--muted:#9198a1;--accent:#4493f8;--border:#3d444d;
+  --ui-bg:#151b23;--hover-bg:rgba(101,108,118,.3);--shadow:0 6px 24px rgba(1,4,9,.6);
+  --ruler:rgba(240,246,252,.09);--hit:rgba(187,128,9,.55);--hit-cur:rgba(255,166,87,.75);
+  --mm-text:rgba(240,246,252,.26);--mm-code-text:rgba(240,246,252,.38);--mm-code-bg:rgba(240,246,252,.06);
+  --mm-block:rgba(240,246,252,.09);--mm-hit:#e3b341;--slider:rgba(200,210,220,.1);--slider-hover:rgba(200,210,220,.18);
+}}
+[hidden]{display:none!important}
+
+/* Layout: TOC sidebar on the left (>=1300px), minimap on the right (>=1000px), `t` / `m` hide them */
+:root{--toc-w:0px;--map-w:0px}
+@media (min-width:1000px){:root:not(.no-map){--map-w:110px}}
+@media (min-width:1300px){:root:not(.no-toc):has(#TOC){--toc-w:300px}}
+html{scroll-behavior:smooth}
+html,body{margin:0;background:var(--page-bg)}
+body{padding:0 var(--map-w) 0 var(--toc-w);overflow-x:clip}
+
+/* Reading width: --measure keeps prose around 100 characters a line */
+.markdown-body{--measure:52em;box-sizing:border-box;max-width:calc(var(--measure) + 80px);margin:0 auto;padding:56px 40px 120px;font-size:17px;line-height:1.7}
+@media (max-width:700px){.markdown-body{padding:32px 16px 80px}}
+.markdown-body :is(p,li,blockquote,dd){hyphens:auto;-webkit-hyphens:auto}
+.markdown-body.justify :is(p,li,blockquote,dd){text-align:justify}
+.markdown-body :is(h1,h2,h3,h4,h5,h6){position:relative;scroll-margin-top:24px}
+.markdown-body math[display=block]{overflow-x:auto;overflow-y:hidden}
+
+/* Code blocks and tables set to `wide` may grow wider than the text, centered on it, up to the free width */
+.markdown-body > :is(.code,.table).wide{position:relative;left:50%;translate:-50% 0;box-sizing:border-box;width:max-content;min-width:100%;max-width:min(1400px, 100vw - var(--toc-w) - var(--map-w) - 48px)}
+
+/* Heading anchors: `#` on hover, click copies the link */
+.markdown-body .hlink{position:absolute;right:100%;padding-right:.25em;color:var(--muted);font-weight:400;text-decoration:none;opacity:0;transition:opacity .15s}
+.markdown-body :is(h1,h2,h3,h4,h5,h6):hover .hlink,.markdown-body .hlink:focus-visible{opacity:1}
+
+/* Code blocks: text width with horizontal scroll by default, or `wrap` / `wide` (per block, or for all with `w`);
+   toolbar (wrap, expand, copy, language), line numbers, rulers at columns 80 and 120 */
+.markdown-body .code{position:relative;margin-bottom:16px}
+.markdown-body .code > pre{display:flex;margin:0;font-size:14px;line-height:1.5}
+.markdown-body .code pre code{flex:1;display:block;padding:0;overflow:visible;white-space:pre;background-color:transparent}
+/* A ruler only shows on blocks with lines past it */
+.markdown-body .code.r80 pre code{background-image:linear-gradient(90deg,transparent calc(80ch - 1px),var(--ruler) 0 80ch,transparent 0)}
+.markdown-body .code.r80.r120 pre code{background-image:linear-gradient(90deg,transparent calc(80ch - 1px),var(--ruler) 0 80ch,transparent 0),linear-gradient(90deg,transparent calc(120ch - 1px),var(--ruler) 0 120ch,transparent 0)}
+.markdown-body .code .lnums{display:none;flex:none;margin-right:14px;padding-right:12px;border-right:1px solid var(--border);color:var(--muted);text-align:right;user-select:none;-webkit-user-select:none}
+:root.ln .markdown-body .code:not(.wrap) .lnums{display:block}
+.markdown-body .code.wrap pre code{white-space:pre-wrap;overflow-wrap:anywhere}
+/* An invisible copy of the language label floats at the top right, so the first line ends before the label */
+.markdown-body .code pre code[data-lang]::before{content:attr(data-lang);float:right;visibility:hidden;margin-left:16px;padding:0 6px;font:12px/1.5 var(--ui-font)}
+.markdown-body :is(.code,.table) .bar{position:absolute;z-index:2;top:6px;right:6px;display:flex;align-items:center;gap:4px;font:12px/1 var(--ui-font)}
+.markdown-body :is(.code,.table) .bar .lang{padding:0 6px;color:var(--muted);background:var(--bgColor-muted);border-radius:4px;user-select:none;-webkit-user-select:none}
+.markdown-body :is(.code,.table) .bar button{opacity:0;background:var(--ui-bg);border:1px solid var(--border)}
+.markdown-body :is(.code,.table):hover .bar button,.markdown-body :is(.code,.table) .bar button:focus-visible{opacity:1}
+.markdown-body .code:not(.overflows,.wrap,.wide) .bar :is(.wrap-btn,.wide-btn),.markdown-body .code:not(.markdown-body > .code) .wide-btn{display:none}
+.markdown-body :is(.code,.table) .bar button[aria-pressed=true]{color:var(--accent)}
+
+/* Tables scroll inside their own box (both ways) so the header row can stay visible; Expand shows only on tables that don't fit */
+.markdown-body .table{position:relative;margin-bottom:16px}
+.markdown-body .table-wrap{overflow:auto;max-height:85vh}
+.markdown-body .table:is(:not(.overflows,.wide),:not(.markdown-body > .table)) .bar{display:none}
+.markdown-body .table-wrap table{display:table;width:auto;max-width:none;margin:0;overflow:visible}
+.markdown-body .table-wrap thead th{position:sticky;top:0;z-index:1;background:var(--bgColor-default);box-shadow:inset 0 -2px var(--borderColor-default)}
+/* Cells: denser than prose, read from the top of the row, headers aligned with their column unless the markdown sets it */
+.markdown-body .table-wrap table{font-size:15px;line-height:1.5}
+.markdown-body .table-wrap :is(th,td){vertical-align:top}
+.markdown-body .table-wrap td{hyphens:auto;-webkit-hyphens:auto}
+.markdown-body .table-wrap th:not([style*=text-align],[align]){text-align:left}
+.markdown-body .table-wrap td code{hyphens:manual;-webkit-hyphens:manual;overflow-wrap:break-word;box-decoration-break:clone;-webkit-box-decoration-break:clone}
+.markdown-body .table-wrap tbody tr:hover{background-color:var(--hover-bg)}
+/* Set by mdv.js from the longest cell of each column: short columns stay on one line, longer ones get a readable width */
+.markdown-body .table-wrap :is(.nowrap,.nowrap *){white-space:nowrap}
+.markdown-body .table-wrap th.mid{min-width:10em}
+.markdown-body .table-wrap th.prose{min-width:18em}
+
+/* Diagrams and images open in a zoomable viewer */
+.markdown-body .mermaid{margin-bottom:16px;text-align:center;cursor:zoom-in}
+.markdown-body .mermaid.failed{white-space:pre;text-align:left;font:13px/1.5 var(--fontStack-monospace);color:var(--muted);cursor:auto}
+.markdown-body img{cursor:zoom-in}
+.markdown-body a img{cursor:pointer}
+
+/* Buttons of the page UI */
+#mdv-bar button,#mdv-find button,#mdv-zoom button,.markdown-body :is(.code,.table) .bar button{display:inline-flex;align-items:center;justify-content:center;min-width:26px;height:26px;padding:0 7px;color:var(--muted);background:transparent;border:0;border-radius:6px;font:500 12px/1 var(--ui-font);cursor:pointer}
+#mdv-bar button:hover,#mdv-find button:hover,.markdown-body :is(.code,.table) .bar button:hover{color:var(--fg);background:var(--hover-bg)}
+#mdv-bar svg{width:16px;height:16px}
+
+/* Toolbar (find, theme, help) and find panel, top right */
+#mdv-bar,#mdv-find{position:fixed;right:calc(var(--map-w) + 12px);z-index:20;display:flex;align-items:center;gap:2px;padding:3px;background:var(--ui-bg);border:1px solid var(--border);border-radius:8px;box-shadow:var(--shadow)}
+#mdv-bar{top:10px}
+#mdv-find{top:52px;font:13px var(--ui-font)}
+#mdv-find input{width:200px;padding:4px 8px;color:var(--fg);background:transparent;border:0;outline:0;font:inherit}
+#mdv-find .count{min-width:48px;color:var(--muted);text-align:right;font-variant-numeric:tabular-nums}
+::highlight(mdv-hit){background:var(--hit)}
+::highlight(mdv-cur){background:var(--hit-cur)}
+
+/* Reading progress */
+#mdv-progress{position:fixed;top:0;left:0;z-index:30;width:100%;height:2px;background:var(--accent);transform:scaleX(0);transform-origin:0 0}
+
+/* Minimap: page drawn on a canvas, the slider shows the visible part */
+#mdv-map{position:fixed;top:0;right:0;bottom:0;z-index:10;display:none;box-sizing:border-box;width:var(--map-w);overflow:hidden;background:var(--page-bg);border-left:1px solid var(--border);cursor:pointer;user-select:none;-webkit-user-select:none;touch-action:none}
+@media (min-width:1000px){:root:not(.no-map) #mdv-map{display:block}}
+#mdv-map .layer{position:absolute;top:0;left:0;right:0}
+#mdv-map canvas{display:block}
+#mdv-map .slider{position:absolute;left:0;right:0;background:var(--slider)}
+#mdv-map:hover .slider,#mdv-map.dragging .slider{background:var(--slider-hover)}
+
+/* Footnote preview on hover */
+#mdv-pop{position:absolute;z-index:25;box-sizing:border-box;max-width:min(440px,90vw);padding:10px 14px;background:var(--ui-bg);border:1px solid var(--border);border-radius:8px;box-shadow:var(--shadow);font-size:14px;line-height:1.55}
+#mdv-pop > :last-child{margin-bottom:0}
+
+/* Zoom viewer */
+#mdv-zoom{position:fixed;inset:0;z-index:50;overflow:hidden;background:rgba(1,4,9,.82);cursor:grab;touch-action:none}
+#mdv-zoom:active{cursor:grabbing}
+#mdv-zoom .stage{position:absolute;top:0;left:0;transform-origin:0 0;background:var(--page-bg);border-radius:4px;box-shadow:0 10px 40px rgba(0,0,0,.5)}
+#mdv-zoom .stage > *{display:block;width:100%!important;height:100%!important;max-width:none!important}
+#mdv-zoom > button{position:absolute;top:14px;right:18px;color:#fff;font-size:24px}
+#mdv-zoom .hint{position:absolute;bottom:14px;left:50%;translate:-50% 0;color:rgba(255,255,255,.7);font:12px var(--ui-font);pointer-events:none}
+
+/* Help */
+#mdv-help{position:fixed;inset:0;z-index:40;display:grid;place-items:center;background:rgba(1,4,9,.45)}
+#mdv-help .box{min-width:320px;padding:18px 24px;color:var(--fg);background:var(--ui-bg);border:1px solid var(--border);border-radius:10px;box-shadow:var(--shadow);font:14px/1.5 var(--ui-font)}
+#mdv-help h3{margin:0 0 12px;font-size:15px}
+#mdv-help dl{display:grid;grid-template-columns:auto 1fr;gap:6px 18px;margin:0}
+#mdv-help dt{text-align:right}
+#mdv-help dd{margin:0;color:var(--muted)}
+#mdv-help kbd{padding:1px 6px;border:1px solid var(--border);border-bottom-width:2px;border-radius:5px;font:12px var(--ui-font)}
+
+#mdv-toast{position:fixed;bottom:24px;left:50%;z-index:60;translate:-50% 0;padding:6px 14px;color:var(--page-bg);background:var(--fg);border-radius:6px;font:13px var(--ui-font);opacity:0;transition:opacity .2s;pointer-events:none}
+#mdv-toast.on{opacity:1}
+
+/* Table of contents */
+#TOC{font-size:14px;line-height:1.45;margin-bottom:32px;padding-bottom:16px;border-bottom:1px solid var(--border)}
+#TOC h2{font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);border:0;margin:0 0 10px;padding:0}
+#TOC ul{list-style:none;padding-left:0;margin:0}
+#TOC ul ul{margin-left:12px}
+#TOC ul ul ul{margin-left:15px}
+#TOC li{margin:0}
+#TOC > ul > li + li{margin-top:6px}
+#TOC a{display:block;padding:3px 10px;color:var(--muted);text-decoration:none;border-left:2px solid transparent}
+#TOC > ul > li > a{font-weight:500;color:var(--fg)}
+#TOC ul ul li{position:relative;font-size:13.5px}
+#TOC ul ul ul li{font-size:13px}
+#TOC ul ul a{margin-left:-1px;padding-left:14px}
+#TOC ul ul li::before{content:"";position:absolute;left:0;top:0;bottom:0;border-left:1px solid var(--border)}
+#TOC ul ul li:last-child::before{bottom:auto;height:calc(3px + .725em)}
+#TOC ul ul li::after{content:"";position:absolute;left:0;top:calc(3px + .725em);width:9px;border-top:1px solid var(--border)}
+#TOC a:hover{color:var(--fg)}
+#TOC a.active{position:relative;z-index:1;color:var(--accent);border-left-color:var(--accent);font-weight:600}
+:root.no-toc #TOC{display:none}
+@media (min-width:1300px){
+  #TOC{position:fixed;top:0;left:0;width:300px;height:100vh;box-sizing:border-box;overflow-y:auto;margin:0;padding:48px 16px 48px 24px;border:0;border-right:1px solid var(--border)}
+}
+
+@media print{
+  #TOC,#mdv-map,#mdv-bar,#mdv-find,#mdv-progress,#mdv-pop,#mdv-toast,.markdown-body :is(.code,.table) .bar,.markdown-body .hlink{display:none!important}
+  body{padding:0}
+  .markdown-body{max-width:none;padding:0;font-size:11pt}
+  .markdown-body > :is(.code,.table).wide{left:0;translate:none;width:auto;max-width:none}
+  .markdown-body .code pre code{white-space:pre-wrap;overflow-wrap:anywhere;background-image:none}
+  .markdown-body .code pre code::before{display:none}
+  :root.ln .markdown-body .code .lnums{display:none}
+  .markdown-body .table-wrap{max-height:none;overflow:visible}
+  .markdown-body :is(.code,.table,.mermaid,img,blockquote,.markdown-alert){break-inside:avoid}
+  .markdown-body :is(h1,h2,h3,h4,h5,h6){break-after:avoid}
+}

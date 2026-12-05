@@ -1,0 +1,23 @@
+[package]
+name = "pome-render-fuzz"
+version = "0.0.0"
+publish = false
+edition = "2024"
+
+[package.metadata]
+cargo-fuzz = true
+
+[dependencies]
+libfuzzer-sys = "0.4"
+pome-render = { path = ".." }
+
+# Own workspace: needs nightly, kept out of the main build.
+[workspace]
+members = ["."]
+
+[[bin]]
+name = "render"
+path = "fuzz_targets/render.rs"
+test = false
+doc = false
+bench = false

@@ -1,0 +1,320 @@
+//! App-level services and their commands: live settings (§11), notices
+//! (toasts for errors the frontend didn't cause: settings, state, panics),
+//! per-file and layout state, logs (§13.6), the `pome` command install (§3)
+//! and the settings window.
+
+use crate::files::save::write_file;
+use crate::files::watch::FileWatcher;
+use crate::settings::{self, Parsed};
+use crate::state::StateStore;
+use crate::{jsonc, logs, perf};
+use serde::Serialize;
+use serde_json::Value;
+use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
+use std::sync::{Mutex, PoisonError};
+use tauri::{AppHandle, Emitter, Manager};
+
+/// A toast for every window (§10 "Notifications").
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Notice {
+    /// `error` stays until dismissed; `info` fades.
+    pub kind: &'static str,
+    pub message: String,
+    /// Offer "Open log folder".
+    pub log_action: bool,
+}
+
+/// Notices raised before any page is up are kept for `initial_document`.
+#[derive(Default)]
+pub struct Notices {
+    queue: Mutex<Vec<Notice>>,
+    ready: AtomicBool,
+    last_panic_ms: AtomicU64,
+}
+
+impl Notices {
+    pub fn notify(&self, app: &AppHandle, notice: Notice) {
+        if self.ready.load(Ordering::Acquire) {
+            let _ = app.emit("app-notice", notice);
+        } else {
+            self.queue
+                .lock()
+                .unwrap_or_else(PoisonError::into_inner)
+                .push(notice);
+        }
+    }
+
+    /// Notices so far; later ones are sent as events.
+    pub fn take(&self) -> Vec<Notice> {
+        self.ready.store(true, Ordering::Release);
+        std::mem::take(&mut *self.queue.lock().unwrap_or_else(PoisonError::into_inner))
+    }
+
+    /// A Rust panic (§13.6), at most one toast per 10 s.
+    pub fn panicked(&self, app: &AppHandle) {
+        let now = logs::epoch_ms() as u64;
+        let last = self.last_panic_ms.swap(now, Ordering::Relaxed);
+        if now.saturating_sub(last) < 10_000 {
+            return;
+        }
+        self.notify(
+            app,
+            Notice {
+                kind: "error",
+                message: "pome hit an internal error. Your text is safe; details are in the log."
+                    .into(),
+                log_action: true,
+            },
+        );
+    }
+}
+
+/// Logs and shows an error once.
+pub fn report(app: &AppHandle, message: String) {
+    logs::warn(&message);
+    app.state::<Notices>().notify(
+        app,
+        Notice {
+            kind: "error",
+            message,
+            log_action: false,
+        },
+    );
+}
+
+/// `settings.json`, parsed, watched, and pushed to every window on change.
+pub struct SettingsService {
+    pub dir: PathBuf,
+    pub path: PathBuf,
+    current: Mutex<Parsed>,
+    watcher: Mutex<Option<FileWatcher>>,
+}
+
+impl SettingsService {
+    pub fn load(dir: PathBuf) -> Self {
+        let path = dir.join(settings::FILE_NAME);
+        let (parsed, _) = settings::load(&path);
+        Self {
+            dir,
+            path,
+            current: Mutex::new(parsed),
+            watcher: Mutex::new(None),
+        }
+    }
+
+    pub fn current(&self) -> Parsed {
+        self.current
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .clone()
+    }
+
+    /// Watches the file (its folder is created so it can be watched before
+    /// the file exists): every change is parsed and sent as `settings-changed`.
+    pub fn watch(&self, app: &AppHandle) {
+        if let Err(e) = std::fs::create_dir_all(&self.dir) {
+            logs::warn(&format!("settings folder: {e}"));
+            return;
+        }
+        let known = settings::load(&self.path).1;
+        let app2 = app.clone();
+        let watcher = FileWatcher::new(&self.path, known, move |_| {
+            let service = app2.state::<SettingsService>();
+            let (parsed, _) = settings::load(&service.path);
+            apply_perf(&parsed);
+            logs::info("settings changed");
+            *service
+                .current
+                .lock()
+                .unwrap_or_else(PoisonError::into_inner) = parsed.clone();
+            let _ = app2.emit("settings-changed", parsed);
+        });
+        match watcher {
+            Ok(w) => *self.watcher.lock().unwrap_or_else(PoisonError::into_inner) = Some(w),
+            Err(e) => logs::warn(&format!("can't watch settings.json: {e}")),
+        }
+    }
+
+    /// Writes the schema next to the settings and creates `settings.json`
+    /// from the template if missing.
+    fn prepare_files(&self) -> Result<(), String> {
+        std::fs::create_dir_all(&self.dir).map_err(|e| e.to_string())?;
+        let schema = serde_json::to_vec_pretty(&settings::schema()).map_err(|e| e.to_string())?;
+        let schema_path = self.dir.join(settings::SCHEMA_FILE_NAME);
+        if std::fs::read(&schema_path).ok().as_deref() != Some(&schema[..]) {
+            write_file(&schema_path, &schema).map_err(|e| e.to_string())?;
+        }
+        if !self.path.exists() {
+            write_file(&self.path, settings::template().as_bytes()).map_err(|e| e.to_string())?;
+        }
+        Ok(())
+    }
+}
+
+/// `debug.perf`: the setting, or forced by the environment / command line.
+pub fn apply_perf(parsed: &Parsed) {
+    logs::set_perf(perf::forced() || parsed.bool("debug.perf"));
+}
+
+/// Changes one setting in `settings.json`, keeping the rest of the file
+/// (comments included). The watcher then tells every window.
+#[tauri::command]
+pub async fn update_setting(
+    service: tauri::State<'_, SettingsService>,
+    key: String,
+    value: Value,
+) -> Result<(), String> {
+    if settings::def(&key).is_none() {
+        return Err(format!("unknown setting {key}"));
+    }
+    service.prepare_files()?;
+    let text = std::fs::read_to_string(&service.path).map_err(|e| e.to_string())?;
+    let out = jsonc::set_key(&text, &key, &value.to_string())?;
+    write_file(&service.path, out.as_bytes())
+        .map(|_| ())
+        .map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+pub fn settings_schema() -> Value {
+    settings::schema()
+}
+
+/// `settings.open` (`Mod+,`): the path of `settings.json`, created from the
+/// template the first time; the window opens it as a tab (§11).
+#[tauri::command]
+pub fn open_settings(service: tauri::State<'_, SettingsService>) -> Result<String, String> {
+    service.prepare_files()?;
+    Ok(service.path.to_string_lossy().into_owned())
+}
+
+/// Per-file state (view, selections, scroll, folds, preview scroll), LRU 500.
+#[tauri::command]
+pub fn save_file_state(store: tauri::State<'_, StateStore>, path: String, state: Value) {
+    store.touch_file(&path, state);
+}
+
+/// The window's file tabs as it closes, under its root folder: `pome dir/`
+/// reopens them (§3). `active` = the active tab's path.
+#[tauri::command]
+pub fn save_folder_tabs(
+    window: tauri::WebviewWindow,
+    store: tauri::State<'_, StateStore>,
+    windows: tauri::State<'_, crate::windows::Windows>,
+    tabs: Vec<String>,
+    active: Option<String>,
+) {
+    let Some(root) = windows.root(window.label()) else {
+        return;
+    };
+    let active = active.filter(|a| tabs.contains(a));
+    store.set_folder(crate::state::FolderTabs {
+        root: root.to_string_lossy().into_owned(),
+        tabs,
+        active,
+    });
+}
+
+/// Split ratio, orientation, sides (global).
+#[tauri::command]
+pub fn save_layout(store: tauri::State<'_, StateStore>, layout: Value) {
+    store.set_layout(layout);
+}
+
+/// UI zoom factor (§13.5, global), clamped to 50–300 %.
+#[tauri::command]
+pub fn save_zoom(store: tauri::State<'_, StateStore>, zoom: f64) {
+    if zoom.is_finite() {
+        store.set_zoom(zoom.clamp(0.5, 3.0));
+    }
+}
+
+/// A command run from the palette (recently used first, EDITOR_SPEC §10).
+/// A tab was closed (§11 "recently closed tabs").
+#[tauri::command]
+pub fn add_closed_tab(store: tauri::State<'_, StateStore>, path: String) {
+    store.add_closed_tab(&path);
+}
+
+#[tauri::command]
+pub fn add_recent_command(store: tauri::State<'_, StateStore>, id: String) {
+    store.add_recent_command(&id);
+}
+
+/// A query searched in the editor or preview find (EDITOR_SPEC §5.5).
+#[tauri::command]
+pub fn add_find_query(store: tauri::State<'_, StateStore>, query: String) {
+    store.add_find_query(&query);
+}
+
+/// Frontend errors and warnings (never document content).
+#[tauri::command]
+pub fn log_message(level: String, message: String) {
+    let message: String = message.chars().take(2000).collect();
+    match level.as_str() {
+        "error" => logs::error(&format!("[ui] {message}")),
+        "warn" => logs::warn(&format!("[ui] {message}")),
+        _ => logs::info(&format!("[ui] {message}")),
+    }
+}
+
+/// Opens `dir` in the system file manager.
+fn reveal(dir: &Path) -> Result<(), String> {
+    let opener = if cfg!(target_os = "macos") {
+        "open"
+    } else if cfg!(windows) {
+        "explorer"
+    } else {
+        "xdg-open"
+    };
+    std::process::Command::new(opener)
+        .arg(dir)
+        .spawn()
+        .map(|_| ())
+        .map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+pub fn open_log_folder() -> Result<(), String> {
+    let dir = logs::dir().ok_or("the log isn't open")?;
+    reveal(&dir)
+}
+
+#[tauri::command]
+pub async fn install_cli() -> Result<Value, String> {
+    #[cfg(target_os = "macos")]
+    {
+        let exe = std::env::current_exe().map_err(|e| e.to_string())?;
+        let exe = exe.canonicalize().unwrap_or(exe);
+        let done = crate::install::install(&exe)?;
+        logs::info(&format!("pome command installed in {}", done.path));
+        serde_json::to_value(done).map_err(|e| e.to_string())
+    }
+    #[cfg(not(target_os = "macos"))]
+    Err("Linux and Windows packages put pome on the PATH".into())
+}
+
+#[tauri::command]
+pub async fn uninstall_cli() -> Result<Vec<String>, String> {
+    #[cfg(target_os = "macos")]
+    {
+        crate::install::uninstall()
+    }
+    #[cfg(not(target_os = "macos"))]
+    Err("Linux and Windows packages put pome on the PATH".into())
+}
+
+/// Open Recent (§4.2): the recent files still on disk, most recent first.
+#[tauri::command]
+pub fn recent_files(store: tauri::State<'_, StateStore>) -> Vec<String> {
+    crate::menu::recent_files(&store)
+}
+
+/// "Clear Recently Opened" (palette; the menu item does the same).
+#[tauri::command]
+pub fn clear_recent(app: AppHandle, store: tauri::State<'_, StateStore>) {
+    store.clear_recent();
+    crate::menu::refresh_recent(&app);
+}

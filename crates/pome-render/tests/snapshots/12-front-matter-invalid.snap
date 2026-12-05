@@ -1,0 +1,31 @@
+---
+source: crates/pome-render/tests/corpus.rs
+expression: snapshot_text(&text)
+input_file: crates/pome-render/tests/corpus/12-front-matter-invalid.md
+---
+<pre class="front-matter-raw" data-src-line="1" data-src-end="3"><code>---
+title: [unclosed
+---</code></pre>
+
+<h1 id="still-rendered" data-src-line="4" data-src-end="4"><a class="hlink" href="#still-rendered" aria-label="Link to this section" rel="noopener noreferrer">#</a>Still rendered</h1>
+
+<p data-src-line="6" data-src-end="6">Body.</p>
+----- metadata -----
+{
+  "frontMatter": {
+    "format": "yaml",
+    "raw": "title: [unclosed\n",
+    "lineCount": 3,
+    "data": null,
+    "error": "did not find expected ',' or ']' at line 2 column 1, while parsing a flow sequence at line 1 column 8"
+  },
+  "headings": [
+    {
+      "level": 1,
+      "text": "Still rendered",
+      "id": "still-rendered",
+      "line": 4
+    }
+  ],
+  "footnotes": []
+}

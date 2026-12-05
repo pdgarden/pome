@@ -1,0 +1,768 @@
+//! Settings (EDITOR_SPEC §11): `settings.json` (JSON with comments) in the
+//! OS config folder. **The typed defaults live here, in `DEFS`**: the app is
+//! right with no file, the JSON schema is generated from them, and the
+//! frontend receives every key resolved (file value or default).
+//!
+//! Keys are flat and dotted, like VS Code (`"editor.fontSize": 14`); nested
+//! objects (`"editor": { "fontSize": 14 }`) are accepted too.
+
+use crate::jsonc;
+use serde::Serialize;
+use serde_json::{Map, Value, json};
+use std::path::{Path, PathBuf};
+
+pub const FILE_NAME: &str = "settings.json";
+pub const SCHEMA_FILE_NAME: &str = "settings.schema.json";
+
+#[derive(Debug, Clone, Copy)]
+pub enum Kind {
+    Bool(bool),
+    Enum(&'static [&'static str], &'static str),
+    Number {
+        min: f64,
+        max: f64,
+        default: f64,
+    },
+    Text(&'static str),
+    /// A list of text columns (rulers), each from 1 to 1000; default `[]`.
+    Columns,
+    /// A typed trigger: 2–3 characters without spaces, or `""` (off).
+    Trigger(&'static str),
+}
+
+#[derive(Debug, Clone, Copy)]
+pub struct Def {
+    pub key: &'static str,
+    pub kind: Kind,
+    pub description: &'static str,
+}
+
+const MONOSPACE: &str =
+    r#"ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace"#;
+
+/// Every setting, its type, default and documentation.
+pub const DEFS: &[Def] = &[
+    Def {
+        key: "theme",
+        kind: Kind::Enum(&["auto", "light", "dark"], "auto"),
+        description: "App-wide theme (window, editor, preview). `auto` follows the OS.",
+    },
+    Def {
+        key: "theme.light",
+        kind: Kind::Enum(&["github", "solarized"], "github"),
+        description: "Color palette of the light appearance (window, editor, preview).",
+    },
+    Def {
+        key: "theme.dark",
+        kind: Kind::Enum(&["github", "solarized"], "github"),
+        description: "Color palette of the dark appearance (window, editor, preview).",
+    },
+    Def {
+        key: "defaultView",
+        kind: Kind::Enum(&["auto", "editor", "split", "preview"], "auto"),
+        description: "View of a file opened for the first time (`--view` and the view remembered \
+                      for the file win). `auto`: Split if the window is at least 1100 px wide, \
+                      else Editor.",
+    },
+    Def {
+        key: "tabBar",
+        kind: Kind::Enum(&["auto", "always", "never"], "auto"),
+        description: "Tab bar at the top of the window. `auto`: hidden while the window has a \
+                      single tab.",
+    },
+    Def {
+        key: "editor.fontFamily",
+        kind: Kind::Text(MONOSPACE),
+        description: "Editor font (CSS `font-family`). Any font works, proportional ones \
+                      included, but tables and list indentation only line up with a monospace \
+                      font. \"Duospace\" fonts (iA Writer Duo / Quattro) are a good middle ground.",
+    },
+    Def {
+        key: "editor.fontSize",
+        kind: Kind::Number {
+            min: 6.0,
+            max: 72.0,
+            default: 14.0,
+        },
+        description: "Editor font size, in px.",
+    },
+    Def {
+        key: "editor.lineHeight",
+        kind: Kind::Number {
+            min: 1.0,
+            max: 3.0,
+            default: 1.6,
+        },
+        description: "Editor line height, relative to the font size.",
+    },
+    Def {
+        key: "editor.softWrap",
+        kind: Kind::Bool(true),
+        description: "Wrap long lines at the window width, or at `editor.wrapColumn` if that is \
+                      narrower. `Alt+Z` toggles it.",
+    },
+    Def {
+        key: "editor.wrapColumn",
+        kind: Kind::Number {
+            min: 0.0,
+            max: 1000.0,
+            default: 100.0,
+        },
+        description: "With soft wrap, lines wrap at this column when the window is wider. `0`: \
+                      at the window width only. Also the width of the text column in Zen mode.",
+    },
+    Def {
+        key: "editor.headingSizes",
+        kind: Kind::Bool(false),
+        description: "Show headings slightly larger in the editor. Off: every line in the same \
+                      font size.",
+    },
+    Def {
+        key: "editor.lineNumbers",
+        kind: Kind::Bool(true),
+        description: "Show line numbers in the editor's gutter.",
+    },
+    Def {
+        key: "editor.rulers",
+        kind: Kind::Columns,
+        description: "Vertical rulers at these columns, e.g. `[80, 100]`.",
+    },
+    Def {
+        key: "editor.indentGuides",
+        kind: Kind::Bool(true),
+        description: "Show thin vertical lines at each indentation level.",
+    },
+    Def {
+        key: "editor.renderWhitespace",
+        kind: Kind::Enum(&["none", "boundary", "trailing", "all"], "trailing"),
+        description: "Show spaces and tabs as faint marks: never, except single spaces between \
+                      words (`boundary`), only at the end of lines (`trailing`: the two spaces of \
+                      a hard line break), or everywhere.",
+    },
+    Def {
+        key: "editor.insertSpaces",
+        kind: Kind::Bool(true),
+        description: "Indent with spaces (else tabs), unless the file's own indentation is \
+                      detected (`editor.detectIndentation`) or an `.editorconfig` says otherwise.",
+    },
+    Def {
+        key: "editor.tabSize",
+        kind: Kind::Number {
+            min: 1.0,
+            max: 16.0,
+            default: 2.0,
+        },
+        description: "Width of a tab and of one indentation step, in columns (same precedence as \
+                      `editor.insertSpaces`).",
+    },
+    Def {
+        key: "editor.detectIndentation",
+        kind: Kind::Bool(true),
+        description: "Use the indentation found in the file (tabs or spaces, and the step) over \
+                      `editor.insertSpaces` / `editor.tabSize`. An `.editorconfig` wins over both.",
+    },
+    Def {
+        key: "editor.scrollPastEnd",
+        kind: Kind::Bool(true),
+        description: "Let the editor scroll half a screen past the last line.",
+    },
+    Def {
+        key: "editor.cursorBlinking",
+        kind: Kind::Enum(&["blink", "smooth", "solid"], "blink"),
+        description: "Cursor animation. With the OS's reduced motion on, the cursor is solid.",
+    },
+    Def {
+        key: "editor.cursorWidth",
+        kind: Kind::Number {
+            min: 1.0,
+            max: 10.0,
+            default: 2.0,
+        },
+        description: "Cursor width, in px.",
+    },
+    Def {
+        key: "editor.imagesFolder",
+        kind: Kind::Text("images"),
+        description: "Folder where pasted and dropped images are saved, relative to the \
+                      document (created when needed). An absolute path, or one leading out of \
+                      the document's folder with `..`, is used as written.",
+    },
+    Def {
+        key: "editor.suggest",
+        kind: Kind::Bool(true),
+        description: "Suggestions while typing: heading anchors after `](#`, relative paths \
+                      after `](`, footnote ids after `[^`, languages after a code fence. \
+                      `Ctrl+Space` asks for them at any time.",
+    },
+    Def {
+        key: "editor.insertTrigger",
+        kind: Kind::Trigger(";;"),
+        description: "Characters that open the insert picker (link, table, code block, \
+                      alert, footnote…) when typed outside code, math and front matter: 2 or 3 \
+                      characters, `\"\"` turns it off. The palette's \"Insert…\" works either way.",
+    },
+    Def {
+        key: "files.ensureFinalNewline",
+        kind: Kind::Bool(true),
+        description: "On save, end the file with a newline.",
+    },
+    Def {
+        key: "files.trimTrailingWhitespace",
+        kind: Kind::Bool(false),
+        description: "On save, trim trailing whitespace. Two or more spaces after text are kept \
+                      (a markdown hard line break).",
+    },
+    Def {
+        key: "files.autoSave",
+        kind: Kind::Enum(&["off", "onFocusChange", "afterDelay"], "off"),
+        description: "Save automatically: never, when the window loses focus, or 1 s after the \
+                      last change.",
+    },
+    Def {
+        key: "preview.toc",
+        kind: Kind::Bool(true),
+        description: "Show the table of contents in the preview: a sidebar when the preview is at \
+                      least 1300 px wide, else at the top of the document (Preview view only). \
+                      `t` in the preview toggles it.",
+    },
+    Def {
+        key: "preview.justify",
+        kind: Kind::Bool(true),
+        description: "Justify paragraphs, list items, quotes and definitions in the preview.",
+    },
+    Def {
+        key: "preview.language",
+        kind: Kind::Text("en"),
+        description: "Language of the documents (BCP 47 tag, e.g. `en`, `fr`, `de-CH`), used for \
+                      automatic hyphenation in the preview.",
+    },
+    Def {
+        key: "preview.codeMode",
+        kind: Kind::Enum(&["scroll", "wrap", "wide"], "scroll"),
+        description: "Code blocks in the preview: long lines scroll inside the block, wrap, or \
+                      the block grows to the free width. `w` in the preview cycles it.",
+    },
+    Def {
+        key: "preview.lineNumbers",
+        kind: Kind::Bool(false),
+        description: "Show line numbers in the preview's code blocks. `l` in the preview \
+                      toggles it.",
+    },
+    Def {
+        key: "preview.tablesWide",
+        kind: Kind::Bool(false),
+        description: "Tables in the preview grow to the free width when they don't fit the \
+                      text. `e` in the preview toggles it.",
+    },
+    Def {
+        key: "preview.minimap",
+        kind: Kind::Bool(true),
+        description: "Show the minimap on the right of the preview when it is at least 1000 px \
+                      wide. `m` in the preview toggles it.",
+    },
+    Def {
+        key: "preview.cursorMarker",
+        kind: Kind::Bool(true),
+        description: "In Split view, a faint bar in the preview beside the block (list item, \
+                      table row…) holding the editor cursor.",
+    },
+    Def {
+        key: "preview.singleKeyShortcuts",
+        kind: Kind::Bool(true),
+        description: "Single-key shortcuts in the preview (`j`, `t`, `/`…), active only while the \
+                      preview has keyboard focus. Turn off for screen-reader browse mode: the \
+                      commands stay in the preview toolbar and help.",
+    },
+    Def {
+        key: "preview.remoteImages",
+        kind: Kind::Enum(&["allow", "block"], "allow"),
+        description: "Remote images in the preview (badges, screenshots): `allow` loads them, \
+                      `block` shows placeholders and a banner to load them for this document. \
+                      They are the only network requests pome makes.",
+    },
+    Def {
+        key: "sync.scroll",
+        kind: Kind::Bool(true),
+        description: "In Split view, scroll the editor and the preview together, and bring the \
+                      cursor's block into view in the preview. Also toggled from the status bar.",
+    },
+    Def {
+        key: "zen.columnHint",
+        kind: Kind::Bool(true),
+        description: "In Zen mode, a very faint background outside the text column, so its \
+                      edges show.",
+    },
+    Def {
+        key: "app.restoreFolderTabs",
+        kind: Kind::Bool(true),
+        description: "`pome folder` (and `pome` alone, for the current folder) reopens the \
+                      tabs its window had when it last closed, each with its view and cursor.",
+    },
+    Def {
+        key: "app.keepRunning",
+        kind: Kind::Bool(cfg!(target_os = "macos")),
+        description: "Keep pome running when its last window closes (the macOS norm): the next \
+                      `pome file.md` opens at once, the Dock icon and the menu bar open a new \
+                      window. Quit (`Cmd+Q`) ends it.",
+    },
+    Def {
+        key: "debug.perf",
+        kind: Kind::Bool(false),
+        description: "Write startup phases and render timings to the log (Open Log Folder).",
+    },
+];
+
+pub fn def(key: &str) -> Option<&'static Def> {
+    DEFS.iter().find(|d| d.key == key)
+}
+
+impl Kind {
+    pub fn default_value(&self) -> Value {
+        match *self {
+            Kind::Bool(b) => json!(b),
+            Kind::Enum(_, d) | Kind::Text(d) | Kind::Trigger(d) => json!(d),
+            Kind::Number { default, .. } => json!(default),
+            Kind::Columns => json!([]),
+        }
+    }
+
+    fn accepts(&self, v: &Value) -> bool {
+        match *self {
+            Kind::Bool(_) => v.is_boolean(),
+            Kind::Enum(values, _) => v.as_str().is_some_and(|s| values.contains(&s)),
+            Kind::Number { min, max, .. } => v.as_f64().is_some_and(|n| n >= min && n <= max),
+            Kind::Text(_) => v.as_str().is_some_and(|s| !s.trim().is_empty()),
+            Kind::Trigger(_) => v.as_str().is_some_and(|s| {
+                let n = s.chars().count();
+                n == 0 || ((2..=3).contains(&n) && !s.chars().any(char::is_whitespace))
+            }),
+            Kind::Columns => v.as_array().is_some_and(|a| {
+                a.iter().all(|c| {
+                    c.as_f64()
+                        .is_some_and(|n| n.fract() == 0.0 && (1.0..=1000.0).contains(&n))
+                })
+            }),
+        }
+    }
+
+    fn expected(&self) -> String {
+        match *self {
+            Kind::Bool(_) => "true or false".into(),
+            Kind::Enum(values, _) => format!("one of {}", quoted_list(values)),
+            Kind::Number { min, max, .. } => format!("a number from {min} to {max}"),
+            Kind::Text(_) => "a non-empty string".into(),
+            Kind::Trigger(_) => "2 or 3 characters without spaces, or \"\" (off)".into(),
+            Kind::Columns => "a list of columns from 1 to 1000, e.g. [80, 100]".into(),
+        }
+    }
+}
+
+fn quoted_list(values: &[&str]) -> String {
+    values
+        .iter()
+        .map(|v| format!("\"{v}\""))
+        .collect::<Vec<_>>()
+        .join(", ")
+}
+
+/// Every key with its default.
+pub fn defaults() -> Map<String, Value> {
+    DEFS.iter()
+        .map(|d| (d.key.to_owned(), d.kind.default_value()))
+        .collect()
+}
+
+/// The settings as the app uses them, plus what was wrong with the file.
+#[derive(Debug, Clone, Serialize, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct Parsed {
+    /// Every key of `DEFS`, from the file or its default.
+    pub values: Map<String, Value>,
+    /// Unknown keys, wrong types (the default is used instead).
+    pub warnings: Vec<String>,
+    /// The file couldn't be read or parsed: all defaults.
+    pub error: Option<String>,
+}
+
+impl Parsed {
+    pub fn defaults() -> Self {
+        Self {
+            values: defaults(),
+            warnings: Vec::new(),
+            error: None,
+        }
+    }
+
+    pub fn text(&self, key: &str) -> String {
+        self.values
+            .get(key)
+            .and_then(Value::as_str)
+            .unwrap_or_default()
+            .to_string()
+    }
+
+    pub fn bool(&self, key: &str) -> bool {
+        self.values
+            .get(key)
+            .and_then(Value::as_bool)
+            .unwrap_or(false)
+    }
+}
+
+/// Parses the text of `settings.json`. Never fails: problems become
+/// `warnings` / `error` and the defaults are used for what's wrong.
+pub fn parse(text: &str) -> Parsed {
+    let mut parsed = Parsed::defaults();
+    if text.trim().is_empty() {
+        return parsed;
+    }
+    let root: Value = match serde_json::from_str(&jsonc::strip(text)) {
+        Ok(v) => v,
+        Err(e) => {
+            parsed.error = Some(format!(
+                "syntax error line {}, column {}: {}",
+                e.line(),
+                e.column(),
+                strip_position(&e.to_string())
+            ));
+            return parsed;
+        }
+    };
+    let Value::Object(root) = root else {
+        parsed.error = Some("the file must hold a JSON object `{ … }`".into());
+        return parsed;
+    };
+    let mut flat = Vec::new();
+    flatten("", root, &mut flat);
+    for (key, value) in flat {
+        match def(&key) {
+            Some(d) if d.kind.accepts(&value) => {
+                parsed.values.insert(key, value);
+            }
+            Some(d) => parsed.warnings.push(format!(
+                "\"{key}\": expected {}, got {value}; using {}",
+                d.kind.expected(),
+                d.kind.default_value()
+            )),
+            None => parsed.warnings.push(format!("unknown setting \"{key}\"")),
+        }
+    }
+    parsed
+}
+
+/// `serde_json`'s message without its own " at line X column Y".
+fn strip_position(msg: &str) -> &str {
+    msg.find(" at line ").map_or(msg, |i| &msg[..i])
+}
+
+/// `{"editor": {"fontSize": 14}}` → `editor.fontSize`; a known key whose
+/// value is an object stays as is; `$schema` is skipped.
+fn flatten(prefix: &str, obj: Map<String, Value>, out: &mut Vec<(String, Value)>) {
+    for (k, v) in obj {
+        let key = if prefix.is_empty() {
+            k
+        } else {
+            format!("{prefix}.{k}")
+        };
+        if key == "$schema" {
+            continue;
+        }
+        match v {
+            Value::Object(inner) if def(&key).is_none() && !inner.is_empty() => {
+                flatten(&key, inner, out);
+            }
+            v => out.push((key, v)),
+        }
+    }
+}
+
+/// JSON schema of `settings.json`, generated from `DEFS` (completion in
+/// pome's editor; other editors through `"$schema"`).
+pub fn schema() -> Value {
+    let mut props = Map::new();
+    props.insert("$schema".into(), json!({ "type": "string" }));
+    for d in DEFS {
+        let mut p = Map::new();
+        match d.kind {
+            Kind::Bool(_) => {
+                p.insert("type".into(), json!("boolean"));
+            }
+            Kind::Enum(values, _) => {
+                p.insert("type".into(), json!("string"));
+                p.insert("enum".into(), json!(values));
+            }
+            Kind::Number { min, max, .. } => {
+                p.insert("type".into(), json!("number"));
+                p.insert("minimum".into(), json!(min));
+                p.insert("maximum".into(), json!(max));
+            }
+            Kind::Text(_) => {
+                p.insert("type".into(), json!("string"));
+                p.insert("minLength".into(), json!(1));
+            }
+            Kind::Trigger(_) => {
+                p.insert("type".into(), json!("string"));
+                p.insert("pattern".into(), json!(r"^(?:\S{2,3})?$"));
+            }
+            Kind::Columns => {
+                p.insert("type".into(), json!("array"));
+                p.insert(
+                    "items".into(),
+                    json!({ "type": "integer", "minimum": 1, "maximum": 1000 }),
+                );
+            }
+        }
+        p.insert("default".into(), d.kind.default_value());
+        p.insert("description".into(), json!(d.description));
+        props.insert(d.key.into(), Value::Object(p));
+    }
+    json!({
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "title": "pome settings",
+        "type": "object",
+        "properties": props,
+    })
+}
+
+/// A new `settings.json`: the schema link and every setting commented out
+/// with its default, ready to be uncommented.
+pub fn template() -> String {
+    let mut s = String::from(
+        "// pome settings: JSON with comments. Changes apply as soon as the file is saved.\n\
+         // Uncomment a line to change a setting; the defaults are shown.\n{\n  \"$schema\": \"./settings.schema.json\",\n",
+    );
+    for d in DEFS {
+        s.push_str(&format!(
+            "  // \"{}\": {},\n",
+            d.key,
+            d.kind.default_value()
+        ));
+    }
+    s.push_str("}\n");
+    s
+}
+
+/// `<config dir>/pome/` (`~/Library/Application Support/pome/` on macOS).
+pub fn dir(config_dir: &Path) -> PathBuf {
+    config_dir.join("pome")
+}
+
+/// Reads and parses the file; missing = all defaults, no warning.
+pub fn load(path: &Path) -> (Parsed, Option<u64>) {
+    match std::fs::read(path) {
+        Ok(bytes) => {
+            let hash = crate::files::content_hash(&bytes);
+            let mut parsed = match String::from_utf8(bytes) {
+                Ok(text) => parse(&text),
+                Err(_) => Parsed {
+                    error: Some("the file isn't valid UTF-8".into()),
+                    ..Parsed::defaults()
+                },
+            };
+            if let Some(e) = &mut parsed.error {
+                *e = format!("{FILE_NAME}: {e}. Using the defaults.");
+            }
+            (parsed, Some(hash))
+        }
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => (Parsed::defaults(), None),
+        Err(e) => (
+            Parsed {
+                error: Some(format!("Can't read {FILE_NAME}: {e}. Using the defaults.")),
+                ..Parsed::defaults()
+            },
+            None,
+        ),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn no_file_or_empty_is_defaults() {
+        assert_eq!(parse(""), Parsed::defaults());
+        assert_eq!(parse("{}"), Parsed::defaults());
+        assert_eq!(parse("{}")["theme"], "auto");
+        assert_eq!(parse("{}")["editor.fontSize"], 14.0);
+    }
+
+    impl std::ops::Index<&str> for Parsed {
+        type Output = Value;
+        fn index(&self, key: &str) -> &Value {
+            &self.values[key]
+        }
+    }
+
+    #[test]
+    fn comments_and_trailing_commas() {
+        let p = parse(
+            "// mine\n{\n  \"theme\": \"dark\", // forced\n  /* big */ \"editor.fontSize\": 16,\n}\n",
+        );
+        assert_eq!(p.warnings, Vec::<String>::new());
+        assert_eq!(p["theme"], "dark");
+        assert_eq!(p["editor.fontSize"], 16);
+    }
+
+    #[test]
+    fn nested_objects_are_flattened() {
+        let p = parse(r#"{"editor": {"fontSize": 18, "softWrap": false}, "$schema": "x"}"#);
+        assert!(p.warnings.is_empty());
+        assert_eq!(p["editor.fontSize"], 18);
+        assert_eq!(p["editor.softWrap"], false);
+    }
+
+    #[test]
+    fn unknown_keys_warn() {
+        let p = parse(r#"{"editor.fontSiz": 18}"#);
+        assert_eq!(p.warnings, vec!["unknown setting \"editor.fontSiz\""]);
+        assert_eq!(p["editor.fontSize"], 14.0);
+    }
+
+    #[test]
+    fn wrong_types_fall_back_to_the_default_with_a_warning() {
+        let p = parse(
+            r#"{"theme": "blue", "editor.fontSize": "big", "editor.softWrap": 1,
+                "editor.lineHeight": 9, "editor.fontFamily": " "}"#,
+        );
+        assert_eq!(p.warnings.len(), 5, "{:?}", p.warnings);
+        assert!(p.warnings[0].starts_with("\"theme\": expected one of \"auto\""));
+        assert!(p.warnings[1].contains("a number from 6 to 72"));
+        assert_eq!(p["theme"], "auto");
+        assert_eq!(p["editor.fontSize"], 14.0);
+        assert_eq!(p["editor.softWrap"], true);
+        assert_eq!(p["editor.lineHeight"], 1.6);
+        assert!(p.error.is_none());
+    }
+
+    #[test]
+    fn syntax_error_gives_defaults_and_a_position() {
+        let p = parse("{\n  \"theme\": \"dark\"\n  \"x\": 1\n}");
+        let e = p.error.unwrap();
+        assert!(e.starts_with("syntax error line 3"), "{e}");
+        assert_eq!(p.values, defaults());
+        assert!(parse("[1]").error.is_some());
+    }
+
+    #[test]
+    fn palettes_and_zen_hint() {
+        let p = parse("{}");
+        assert_eq!(p["theme.light"], "github");
+        assert_eq!(p["theme.dark"], "github");
+        assert_eq!(p["zen.columnHint"], true);
+        let p = parse(
+            r#"{"theme": "dark", "theme.dark": "solarized", "theme.light": "pink", "zen": {"columnHint": false}}"#,
+        );
+        assert_eq!(p["theme"], "dark");
+        assert_eq!(p["theme.dark"], "solarized");
+        assert_eq!(p["theme.light"], "github");
+        assert_eq!(p["zen.columnHint"], false);
+        assert_eq!(p.warnings.len(), 1, "{:?}", p.warnings);
+        let s = schema();
+        assert_eq!(
+            s["properties"]["theme.light"]["enum"],
+            json!(["github", "solarized"])
+        );
+        assert_eq!(s["properties"]["theme.dark"]["default"], "github");
+        assert_eq!(s["properties"]["zen.columnHint"]["type"], "boolean");
+    }
+
+    #[test]
+    fn sync_settings() {
+        let p = parse("{}");
+        assert_eq!(p["sync.scroll"], true);
+        assert_eq!(p["preview.cursorMarker"], true);
+        let p = parse(r#"{"sync": {"scroll": false}, "preview.cursorMarker": false}"#);
+        assert_eq!(p["sync.scroll"], false);
+        assert_eq!(p["preview.cursorMarker"], false);
+        let s = schema();
+        assert_eq!(s["properties"]["sync.scroll"]["type"], "boolean");
+        assert_eq!(s["properties"]["preview.cursorMarker"]["default"], true);
+    }
+
+    #[test]
+    fn preview_settings() {
+        let p = parse("{}");
+        assert_eq!(p["preview.toc"], true);
+        assert_eq!(p["preview.justify"], true);
+        assert_eq!(p["preview.language"], "en");
+        assert_eq!(p["preview.minimap"], true);
+        assert_eq!(p["preview.singleKeyShortcuts"], true);
+        let p = parse(r#"{"preview": {"toc": false, "language": "fr"}, "preview.justify": "yes"}"#);
+        assert_eq!(p["preview.toc"], false);
+        assert_eq!(p["preview.language"], "fr");
+        assert_eq!(p["preview.justify"], true);
+        assert_eq!(p.warnings.len(), 1, "{:?}", p.warnings);
+        assert_eq!(
+            parse(r#"{"preview.language": ""}"#)["preview.language"],
+            "en"
+        );
+    }
+
+    #[test]
+    fn editor_display_settings() {
+        let p = parse("{}");
+        assert_eq!(p["editor.wrapColumn"], 100.0);
+        assert_eq!(p["editor.rulers"], json!([]));
+        assert_eq!(p["editor.renderWhitespace"], "trailing");
+        assert_eq!(p["editor.tabSize"], 2.0);
+        assert_eq!(p["editor.insertSpaces"], true);
+        assert_eq!(p["editor.headingSizes"], false);
+        assert_eq!(p["editor.cursorBlinking"], "blink");
+        let p = parse(
+            r#"{"editor": {"rulers": [80, 100], "wrapColumn": 0, "renderWhitespace": "all"}}"#,
+        );
+        assert!(p.warnings.is_empty(), "{:?}", p.warnings);
+        assert_eq!(p["editor.rulers"], json!([80, 100]));
+        assert_eq!(p["editor.wrapColumn"], 0);
+        let p = parse(r#"{"editor.rulers": [80.5], "editor.tabSize": 0}"#);
+        assert_eq!(p.warnings.len(), 2, "{:?}", p.warnings);
+        assert!(p.warnings[0].contains("a list of columns"));
+        assert_eq!(p["editor.rulers"], json!([]));
+        let s = schema();
+        assert_eq!(s["properties"]["editor.rulers"]["items"]["type"], "integer");
+    }
+
+    #[test]
+    fn insert_trigger_is_two_or_three_characters_or_off() {
+        assert_eq!(parse("{}")["editor.insertTrigger"], ";;");
+        for ok in ["", "//", ";;;", "éé"] {
+            let p = parse(&format!(r#"{{"editor.insertTrigger": "{ok}"}}"#));
+            assert!(p.warnings.is_empty(), "{ok}: {:?}", p.warnings);
+            assert_eq!(p["editor.insertTrigger"], ok);
+        }
+        for bad in [";", ";;;;", "; "] {
+            let p = parse(&format!(r#"{{"editor.insertTrigger": "{bad}"}}"#));
+            assert_eq!(p.warnings.len(), 1, "{bad}: {:?}", p.warnings);
+            assert_eq!(p["editor.insertTrigger"], ";;");
+        }
+    }
+
+    #[test]
+    fn template_parses_to_defaults() {
+        assert_eq!(parse(&template()), Parsed::defaults());
+    }
+
+    #[test]
+    fn schema_lists_every_setting() {
+        let s = schema();
+        for d in DEFS {
+            assert_eq!(s["properties"][d.key]["default"], d.kind.default_value());
+        }
+        assert_eq!(
+            s["properties"]["theme"]["enum"],
+            json!(["auto", "light", "dark"])
+        );
+    }
+
+    #[test]
+    fn load_missing_and_broken_files() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join(FILE_NAME);
+        assert_eq!(load(&path), (Parsed::defaults(), None));
+        std::fs::write(&path, "{ nope").unwrap();
+        let (p, hash) = load(&path);
+        assert!(p.error.unwrap().starts_with("settings.json: syntax error"));
+        assert!(hash.is_some());
+    }
+}

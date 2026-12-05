@@ -1,0 +1,49 @@
+---
+source: crates/pome-render/tests/corpus.rs
+expression: snapshot_text(&text)
+input_file: crates/pome-render/tests/corpus/04-alerts.md
+---
+<h1 id="alerts" data-src-line="1" data-src-end="1"><a class="hlink" href="#alerts" aria-label="Link to this section" rel="noopener noreferrer">#</a>Alerts</h1>
+
+<div class="markdown-alert markdown-alert-note" data-src-line="3" data-src-end="4">
+<p class="markdown-alert-title">Note</p>
+<p data-src-line="4" data-src-end="4">Useful information.</p>
+</div>
+
+<div class="markdown-alert markdown-alert-tip" data-src-line="6" data-src-end="7">
+<p class="markdown-alert-title">Tip</p>
+<p data-src-line="7" data-src-end="7">Helpful advice.</p>
+</div>
+
+<div class="markdown-alert markdown-alert-important" data-src-line="9" data-src-end="10">
+<p class="markdown-alert-title">Important</p>
+<p data-src-line="10" data-src-end="10">Key information.</p>
+</div>
+
+<div class="markdown-alert markdown-alert-warning" data-src-line="12" data-src-end="13">
+<p class="markdown-alert-title">Warning</p>
+<p data-src-line="13" data-src-end="13">Urgent info.</p>
+</div>
+
+<div class="markdown-alert markdown-alert-caution" data-src-line="15" data-src-end="18">
+<p class="markdown-alert-title">Caution</p>
+<p data-src-line="16" data-src-end="16">Risks.</p>
+<p data-src-line="18" data-src-end="18">Second paragraph with <code>code</code>.</p>
+</div>
+
+<blockquote data-src-line="20" data-src-end="20">
+<p data-src-line="20" data-src-end="20">Plain quote, not an alert.</p>
+</blockquote>
+----- metadata -----
+{
+  "frontMatter": null,
+  "headings": [
+    {
+      "level": 1,
+      "text": "Alerts",
+      "id": "alerts",
+      "line": 1
+    }
+  ],
+  "footnotes": []
+}

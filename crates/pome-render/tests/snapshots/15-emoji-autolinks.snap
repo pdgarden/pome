@@ -1,0 +1,25 @@
+---
+source: crates/pome-render/tests/corpus.rs
+expression: snapshot_text(&text)
+input_file: crates/pome-render/tests/corpus/15-emoji-autolinks.md
+---
+<h1 id="emoji-and-autolinks" data-src-line="1" data-src-end="1"><a class="hlink" href="#emoji-and-autolinks" aria-label="Link to this section" rel="noopener noreferrer">#</a>Emoji and autolinks</h1>
+
+<p data-src-line="3" data-src-end="3">Shortcodes: 🎉 👍 🚀 :not_an_emoji:</p>
+
+<p data-src-line="5" data-src-end="5">Autolinks: <a href="https://example.com" rel="noopener noreferrer">https://example.com</a>, <a href="http://www.example.org" rel="noopener noreferrer">www.example.org</a>, <a href="https://angle.example" rel="noopener noreferrer">https://angle.example</a>, <a href="mailto:mail@example.com" rel="noopener noreferrer">mail@example.com</a>.</p>
+
+<p data-src-line="7" data-src-end="7">Escapes: *not emphasis*, :tada:.</p>
+----- metadata -----
+{
+  "frontMatter": null,
+  "headings": [
+    {
+      "level": 1,
+      "text": "Emoji and autolinks",
+      "id": "emoji-and-autolinks",
+      "line": 1
+    }
+  ],
+  "footnotes": []
+}

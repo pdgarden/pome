@@ -1,0 +1,67 @@
+---
+source: crates/pome-render/tests/corpus.rs
+expression: snapshot_text(&text)
+input_file: crates/pome-render/tests/corpus/07-mermaid-code.md
+---
+<h1 id="code-blocks" data-src-line="1" data-src-end="1"><a class="hlink" href="#code-blocks" aria-label="Link to this section" rel="noopener noreferrer">#</a>Code blocks</h1>
+
+<div class="code" data-lines="3" data-src-line="3" data-src-end="7"><pre><code class="language-rust" data-lang="rust">fn main() {
+    println!("hi");
+}
+</code></pre></div>
+
+<div class="code" data-lines="1" data-src-line="9" data-src-end="11"><pre><code>no language
+</code></pre></div>
+
+<div class="code" data-lines="1" data-src-line="13" data-src-end="15"><pre><code class="language-python" data-lang="python">print("tilde fence with info string")
+</code></pre></div>
+
+<div class="code" data-lines="2" data-src-line="17" data-src-end="18"><pre><code>indented code
+block
+</code></pre></div>
+
+<div class="mermaid" data-src-line="20" data-src-end="23"><pre class="mermaid-src">graph TD
+  A --&gt; B
+</pre></div>
+
+<div class="code" data-lines="1" data-src-line="25" data-src-end="27"><pre><code class="language-md" data-lang="md">```nested fence```
+</code></pre></div>
+
+<p data-src-line="29" data-src-end="29">Rulers:</p>
+
+<div class="code r80" data-lines="1" data-src-line="31" data-src-end="33"><pre><code>xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+</code></pre></div>
+
+<div class="code r80 r120" data-lines="2" data-src-line="35" data-src-end="38"><pre><code class="language-text" data-lang="text">short
+yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy
+</code></pre></div>
+
+<ul data-src-line="40" data-src-end="51">
+<li data-src-line="40" data-src-end="45">
+<p data-src-line="40" data-src-end="40">Mermaid nested in a list:</p>
+<div class="mermaid" data-src-line="42" data-src-end="45"><pre class="mermaid-src">graph LR
+  X --&gt; Y
+</pre></div>
+</li>
+<li data-src-line="47" data-src-end="51">
+<p data-src-line="47" data-src-end="47">Code nested in a list:</p>
+<div class="code" data-lines="1" data-src-line="49" data-src-end="51"><pre><code class="language-js" data-lang="js">let a = "&lt;b&gt;";
+</code></pre></div>
+</li>
+</ul>
+
+<div class="mermaid" data-src-line="53" data-src-end="55"><pre class="mermaid-src">sequenceDiagram
+</pre></div>
+----- metadata -----
+{
+  "frontMatter": null,
+  "headings": [
+    {
+      "level": 1,
+      "text": "Code blocks",
+      "id": "code-blocks",
+      "line": 1
+    }
+  ],
+  "footnotes": []
+}

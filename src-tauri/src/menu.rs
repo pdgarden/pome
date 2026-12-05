@@ -1,0 +1,584 @@
+//! Native menus (EDITOR_SPEC §10, macOS): App, File, Edit, Selection, View,
+//! Go, Window, Help. Items are command ids of the frontend's registry with a
+//! menu label (a static list here); a click emits `run-command` to the
+//! focused window, which runs it if its `when` holds there (else nothing: the
+//! items stay enabled, decision 23).
+//!
+//! Shortcuts: the frontend sends its effective keymap (`set_menu_keys`) and
+//! the items get them as accelerators (in place). The page sees a key first
+//! (WebKit hands key equivalents to the web content before the menu), so the
+//! keybinding dispatcher still decides; the menu only fires for keys the
+//! page left alone. Check items (the views and Zen, §6) show the focused
+//! window's state, which it sends with `set_menu_checks`. Clipboard items stay native (`copy:`…), so they work in
+//! the editor, the preview and dialogs alike.
+
+use crate::state::StateStore;
+use std::collections::HashMap;
+use std::sync::{Mutex, PoisonError};
+use tauri::menu::{CheckMenuItem, Menu, MenuItem, PredefinedMenuItem, Submenu};
+use tauri::{AppHandle, Emitter, Manager, Wry};
+
+/// A menu entry.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Entry {
+    /// A command id and its menu label.
+    Cmd(&'static str, &'static str),
+    /// A command with a checkmark (the focused window's view, Zen).
+    Check(&'static str, &'static str),
+    Sep,
+    /// An AppKit item (About, Services, Hide, Copy…).
+    Native(Native),
+    /// File → Open Recent: the recent files and "Clear Recently Opened".
+    Recent,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Native {
+    About,
+    Services,
+    Hide,
+    HideOthers,
+    ShowAll,
+    Cut,
+    Copy,
+    Paste,
+    Minimize,
+    Zoom,
+    Fullscreen,
+    BringAllToFront,
+}
+
+use Entry::{Check, Cmd, Native as N, Recent, Sep};
+
+/// Our Quit (asks once for every window, `quit.rs`).
+pub const QUIT_ID: &str = "app.quit";
+/// Open Recent items: this prefix + the file's path.
+const RECENT_PREFIX: &str = "recent:";
+/// "Clear Recently Opened" (done here: it works with no window too).
+const CLEAR_RECENT_ID: &str = "recent-clear";
+
+/// Commands that make sense with no window (keep running, §13.1): chosen
+/// then, they open a window (running the command in it, unless opening the
+/// window was the point).
+const WINDOWLESS: &[(&str, bool)] = &[
+    ("file.new", false),
+    ("window.new", false),
+    ("file.open", true),
+    ("file.quickOpen", true),
+    ("file.openRecent", true),
+    ("settings.open", true),
+    ("settings.openKeybindings", true),
+    ("help.shortcuts", true),
+    ("palette.open", true),
+];
+
+/// The menu bar, menus in order.
+pub fn model() -> Vec<(&'static str, Vec<Entry>)> {
+    vec![
+        (
+            "pome",
+            vec![
+                N(Native::About),
+                Sep,
+                Cmd("settings.open", "Settings…"),
+                Cmd("settings.openKeybindings", "Keyboard Shortcuts (JSON)"),
+                Sep,
+                Cmd("app.installCli", "Install ‘pome’ Command in PATH"),
+                Cmd("app.uninstallCli", "Uninstall ‘pome’ Command"),
+                Sep,
+                N(Native::Services),
+                Sep,
+                N(Native::Hide),
+                N(Native::HideOthers),
+                N(Native::ShowAll),
+                Sep,
+                Cmd(QUIT_ID, "Quit pome"),
+            ],
+        ),
+        (
+            "File",
+            vec![
+                Cmd("file.new", "New File"),
+                Cmd("window.new", "New Window"),
+                Sep,
+                Cmd("file.open", "Open…"),
+                Cmd("file.quickOpen", "Quick Open…"),
+                Recent,
+                Cmd("tab.reopenClosed", "Reopen Closed Tab"),
+                Cmd("window.openFolder", "Open Other Folder…"),
+                Sep,
+                Cmd("file.save", "Save"),
+                Cmd("file.saveAs", "Save As…"),
+                Sep,
+                Cmd("file.reveal", "Reveal in Finder"),
+                Cmd("file.copyPath", "Copy Path"),
+                Cmd("file.copyRelativePath", "Copy Relative Path"),
+                Sep,
+                Cmd("file.reopenWithEncoding", "Reopen with Encoding…"),
+                Cmd("file.toggleEol", "Toggle Line Endings LF / CRLF"),
+                Sep,
+                Cmd("preview.print", "Print…"),
+                Sep,
+                Cmd("file.close", "Close Tab"),
+                Cmd("window.close", "Close Window"),
+            ],
+        ),
+        (
+            "Edit",
+            vec![
+                Cmd("edit.undo", "Undo"),
+                Cmd("edit.redo", "Redo"),
+                Sep,
+                N(Native::Cut),
+                N(Native::Copy),
+                N(Native::Paste),
+                Sep,
+                Cmd("edit.find", "Find"),
+                Cmd("edit.replace", "Replace"),
+                Cmd("edit.findNext", "Find Next"),
+                Cmd("edit.findPrevious", "Find Previous"),
+                Sep,
+                Cmd("edit.toggleComment", "Toggle Comment"),
+                Cmd("editor.changeIndentation", "Indentation…"),
+                Sep,
+                Cmd("preview.find", "Find in Preview"),
+            ],
+        ),
+        (
+            "Selection",
+            vec![
+                Cmd("edit.selectAll", "Select All"),
+                Cmd("selection.expand", "Expand Selection"),
+                Cmd("selection.shrink", "Shrink Selection"),
+                Cmd("selection.selectLine", "Select Line"),
+                Sep,
+                Cmd("edit.duplicateLineUp", "Copy Line Up"),
+                Cmd("edit.duplicateLineDown", "Copy Line Down"),
+                Cmd("edit.moveLineUp", "Move Line Up"),
+                Cmd("edit.moveLineDown", "Move Line Down"),
+                Sep,
+                Cmd("selection.addCursorAbove", "Add Cursor Above"),
+                Cmd("selection.addCursorBelow", "Add Cursor Below"),
+                Cmd("selection.splitIntoLines", "Add Cursors to Line Ends"),
+                Cmd("selection.addNextOccurrence", "Add Next Occurrence"),
+                Cmd("selection.selectAllOccurrences", "Select All Occurrences"),
+            ],
+        ),
+        (
+            "View",
+            vec![
+                Cmd("palette.open", "Command Palette…"),
+                Sep,
+                Check("view.toggleZen", "Zen"),
+                Check("view.editor", "Editor"),
+                Check("view.split", "Split"),
+                Check("view.preview", "Preview"),
+                Cmd("view.swapSides", "Swap Editor and Preview"),
+                Cmd("view.toggleOrientation", "Toggle Split Orientation"),
+                Sep,
+                Cmd("view.toggleScrollSync", "Toggle Scroll Sync"),
+                Cmd("view.toggleWordWrap", "Toggle Word Wrap"),
+                Cmd("view.toggleStatusBar", "Toggle Status Bar"),
+                Sep,
+                Cmd("view.zoomIn", "Zoom In"),
+                Cmd("view.zoomOut", "Zoom Out"),
+                Cmd("view.zoomReset", "Reset Zoom"),
+                Sep,
+                Cmd("theme.cycle", "Cycle Theme"),
+                Sep,
+                Cmd("preview.toggleToc", "Preview Table of Contents"),
+                Cmd("preview.toggleMinimap", "Preview Minimap"),
+                Cmd("preview.reload", "Reload Preview"),
+                Sep,
+                N(Native::Fullscreen),
+            ],
+        ),
+        (
+            "Go",
+            vec![
+                Cmd("go.back", "Back"),
+                Cmd("go.forward", "Forward"),
+                Sep,
+                Cmd("edit.goToLine", "Go to Line…"),
+                Cmd("edit.goToHeading", "Go to Heading…"),
+                Cmd("go.nextHeading", "Next Heading"),
+                Cmd("go.previousHeading", "Previous Heading"),
+                Cmd("edit.followLink", "Follow Link"),
+                Cmd("edit.jumpToBracket", "Go to Matching Bracket"),
+                Cmd("preview.reveal", "Reveal in Preview"),
+                Sep,
+                Cmd("tab.next", "Next Tab"),
+                Cmd("tab.previous", "Previous Tab"),
+                Cmd("tab.showAll", "Show All Tabs…"),
+            ],
+        ),
+        (
+            "Window",
+            vec![
+                N(Native::Minimize),
+                N(Native::Zoom),
+                Sep,
+                Cmd("window.switch", "Switch Window…"),
+                Sep,
+                Cmd("tab.moveLeft", "Move Tab Left"),
+                Cmd("tab.moveRight", "Move Tab Right"),
+                Sep,
+                N(Native::BringAllToFront),
+            ],
+        ),
+        (
+            "Help",
+            vec![
+                Cmd("help.shortcuts", "Keyboard Shortcuts"),
+                Sep,
+                Cmd("app.copyDiagnostics", "Copy Diagnostics"),
+                Cmd("app.openLogFolder", "Open Log Folder"),
+            ],
+        ),
+    ]
+}
+
+/// Accelerators by command id (Tauri format), as last sent by a window, and
+/// the menu's command items (updated in place: a rebuilt menu bar would lose
+/// the window list AppKit keeps in the Window menu).
+#[derive(Default)]
+pub struct MenuKeys(Mutex<Keys>);
+
+#[derive(Default)]
+struct Keys {
+    accels: HashMap<String, String>,
+    items: Vec<MenuItem<Wry>>,
+    checks: Vec<CheckMenuItem<Wry>>,
+    /// The focused window's check states (`set_menu_checks`).
+    checked: HashMap<String, bool>,
+    /// File → Open Recent (refilled by `refresh_recent`).
+    recent: Option<Submenu<Wry>>,
+}
+
+struct Built {
+    menu: Menu<Wry>,
+    items: Vec<MenuItem<Wry>>,
+    checks: Vec<CheckMenuItem<Wry>>,
+    recent: Option<Submenu<Wry>>,
+    /// The Window and Help submenus.
+    special: Vec<Submenu<Wry>>,
+}
+
+/// The menu bar, its command items, and the Window / Help submenus.
+fn build(app: &AppHandle) -> tauri::Result<Built> {
+    let menu = Menu::new(app)?;
+    let mut items = Vec::new();
+    let mut checks = Vec::new();
+    let mut special = Vec::new();
+    let mut recent = None;
+    for (title, entries) in model() {
+        let sub = Submenu::new(app, title, true)?;
+        for e in entries {
+            match e {
+                Cmd(id, label) => {
+                    let accel = (id == QUIT_ID).then_some("CmdOrCtrl+Q");
+                    let item = MenuItem::with_id(app, id, label, true, accel)?;
+                    sub.append(&item)?;
+                    items.push(item);
+                }
+                Check(id, label) => {
+                    let item = CheckMenuItem::with_id(app, id, label, true, false, None::<&str>)?;
+                    sub.append(&item)?;
+                    checks.push(item);
+                }
+                Sep => sub.append(&PredefinedMenuItem::separator(app)?)?,
+                N(n) => sub.append(&native(app, n)?)?,
+                Recent => {
+                    let r = Submenu::new(app, "Open Recent", true)?;
+                    sub.append(&r)?;
+                    recent = Some(r);
+                }
+            }
+        }
+        menu.append(&sub)?;
+        if title == "Window" || title == "Help" {
+            special.push(sub);
+        }
+    }
+    Ok(Built {
+        menu,
+        items,
+        checks,
+        recent,
+        special,
+    })
+}
+
+fn native(app: &AppHandle, n: Native) -> tauri::Result<PredefinedMenuItem<Wry>> {
+    match n {
+        Native::About => PredefinedMenuItem::about(app, Some("About pome"), None),
+        Native::Services => PredefinedMenuItem::services(app, None),
+        Native::Hide => PredefinedMenuItem::hide(app, None),
+        Native::HideOthers => PredefinedMenuItem::hide_others(app, None),
+        Native::ShowAll => PredefinedMenuItem::show_all(app, None),
+        Native::Cut => PredefinedMenuItem::cut(app, None),
+        Native::Copy => PredefinedMenuItem::copy(app, None),
+        Native::Paste => PredefinedMenuItem::paste(app, None),
+        Native::Minimize => PredefinedMenuItem::minimize(app, None),
+        Native::Zoom => PredefinedMenuItem::maximize(app, Some("Zoom")),
+        Native::Fullscreen => PredefinedMenuItem::fullscreen(app, None),
+        Native::BringAllToFront => PredefinedMenuItem::bring_all_to_front(app, None),
+    }
+}
+
+/// The menu bar (macOS), without accelerators until a window sends its keys.
+pub fn install(app: &AppHandle) -> tauri::Result<()> {
+    if !cfg!(target_os = "macos") {
+        return Ok(());
+    }
+    let Built {
+        menu,
+        items,
+        checks,
+        recent,
+        special,
+    } = build(app)?;
+    app.set_menu(menu)?;
+    // Once in the menu bar: AppKit lists the windows in the Window menu.
+    #[cfg(target_os = "macos")]
+    for sub in &special {
+        if sub.text()? == "Window" {
+            sub.set_as_windows_menu_for_nsapp()?;
+        } else {
+            sub.set_as_help_menu_for_nsapp()?;
+        }
+    }
+    #[cfg(not(target_os = "macos"))]
+    let _ = special;
+    {
+        let state = app.state::<MenuKeys>();
+        let mut keys = state.0.lock().unwrap_or_else(PoisonError::into_inner);
+        keys.items = items;
+        keys.checks = checks;
+        keys.recent = recent;
+    }
+    refresh_recent(app);
+    app.on_menu_event(|app, event| {
+        let id = event.id().as_ref();
+        if id == QUIT_ID {
+            crate::quit::request_quit(app);
+        } else if let Some(path) = id.strip_prefix(RECENT_PREFIX) {
+            crate::requests::open_recent(app, path);
+        } else if id == CLEAR_RECENT_ID {
+            app.state::<StateStore>().clear_recent();
+            refresh_recent(app);
+        } else if id.contains('.') {
+            run_in_focused(app, id);
+            // AppKit toggled the checkmark on the click: the window's state
+            // decides (it sends it again if the command changed it).
+            restore_check(app, id);
+        }
+    });
+    Ok(())
+}
+
+/// The recent files that still exist, most recent first (§4.2: the last 30).
+pub fn recent_files(store: &StateStore) -> Vec<String> {
+    store
+        .snapshot()
+        .recent
+        .into_iter()
+        .filter(|p| std::path::Path::new(p).is_file())
+        .collect()
+}
+
+/// `~/x/a.md` for a path under the home folder.
+fn tilde(path: &str) -> String {
+    match std::env::var("HOME") {
+        Ok(home) if !home.is_empty() && path.starts_with(&format!("{home}/")) => {
+            format!("~{}", &path[home.len()..])
+        }
+        _ => path.to_owned(),
+    }
+}
+
+/// Refills File → Open Recent (after a file is opened or saved, or the list
+/// is cleared).
+pub fn refresh_recent(app: &AppHandle) {
+    if !cfg!(target_os = "macos") {
+        return;
+    }
+    let state = app.state::<MenuKeys>();
+    let recent = state
+        .0
+        .lock()
+        .unwrap_or_else(PoisonError::into_inner)
+        .recent
+        .clone();
+    let Some(sub) = recent else {
+        return;
+    };
+    let files = recent_files(&app.state::<StateStore>());
+    let fill = || -> tauri::Result<()> {
+        for item in sub.items()? {
+            sub.remove(&item)?;
+        }
+        for p in &files {
+            let id = format!("{RECENT_PREFIX}{p}");
+            sub.append(&MenuItem::with_id(app, id, tilde(p), true, None::<&str>)?)?;
+        }
+        if !files.is_empty() {
+            sub.append(&PredefinedMenuItem::separator(app)?)?;
+        }
+        sub.append(&MenuItem::with_id(
+            app,
+            CLEAR_RECENT_ID,
+            "Clear Recently Opened",
+            !files.is_empty(),
+            None::<&str>,
+        )?)?;
+        Ok(())
+    };
+    if let Err(e) = fill() {
+        crate::logs::warn(&format!("open recent menu: {e}"));
+    }
+}
+
+/// §10: menus call commands, in the focused window (else the last focused).
+fn run_in_focused(app: &AppHandle, id: &str) {
+    let windows = app.webview_windows();
+    let target = windows
+        .values()
+        .find(|w| w.is_focused().unwrap_or(false))
+        .map(|w| w.label().to_owned())
+        .or_else(|| app.state::<crate::windows::Windows>().last_focused());
+    if let Some(label) = target {
+        let _ = app.emit_to(
+            tauri::EventTarget::webview_window(&label),
+            "run-command",
+            id,
+        );
+    } else if let Some((_, run)) = WINDOWLESS.iter().find(|(c, _)| *c == id) {
+        crate::requests::windowless(app, run.then_some(id));
+    }
+}
+
+/// The effective shortcuts of the menu's commands (Tauri accelerator
+/// strings): the items' accelerators are updated when they change.
+#[tauri::command]
+pub fn set_menu_keys(
+    app: AppHandle,
+    state: tauri::State<'_, MenuKeys>,
+    keys: HashMap<String, String>,
+) -> Result<(), String> {
+    if !cfg!(target_os = "macos") {
+        return Ok(());
+    }
+    let _ = app;
+    let mut current = state.0.lock().unwrap_or_else(PoisonError::into_inner);
+    if current.accels == keys {
+        return Ok(());
+    }
+    for item in &current.items {
+        let id = item.id().as_ref();
+        if id == QUIT_ID {
+            continue;
+        }
+        let accel = keys.get(id).map(String::as_str);
+        // A key the menu can't show is left off (the keymap still has it).
+        if item.set_accelerator(accel).is_err() {
+            let _ = item.set_accelerator(None::<&str>);
+        }
+    }
+    for item in &current.checks {
+        let accel = keys.get(item.id().as_ref()).map(String::as_str);
+        if item.set_accelerator(accel).is_err() {
+            let _ = item.set_accelerator(None::<&str>);
+        }
+    }
+    current.accels = keys;
+    Ok(())
+}
+
+/// The checkmarks of the focused window (§6): its view and Zen, sent when
+/// they change and when it gains focus.
+#[tauri::command]
+pub fn set_menu_checks(
+    state: tauri::State<'_, MenuKeys>,
+    checks: HashMap<String, bool>,
+) -> Result<(), String> {
+    if !cfg!(target_os = "macos") {
+        return Ok(());
+    }
+    let mut current = state.0.lock().unwrap_or_else(PoisonError::into_inner);
+    for item in &current.checks {
+        if let Some(&on) = checks.get(item.id().as_ref()) {
+            let _ = item.set_checked(on);
+        }
+    }
+    current.checked = checks;
+    Ok(())
+}
+
+/// Puts back the stored state of a check item AppKit just toggled.
+fn restore_check(app: &AppHandle, id: &str) {
+    let state = app.state::<MenuKeys>();
+    let keys = state.0.lock().unwrap_or_else(PoisonError::into_inner);
+    if let Some(item) = keys.checks.iter().find(|i| i.id().as_ref() == id) {
+        let _ = item.set_checked(keys.checked.get(id).copied().unwrap_or(false));
+    }
+}
+
+/// Every command id of the menus (tests check they are registered).
+#[cfg(test)]
+fn command_ids() -> Vec<&'static str> {
+    model()
+        .into_iter()
+        .flat_map(|(_, es)| es)
+        .filter_map(|e| match e {
+            Cmd(id, _) | Check(id, _) if id != QUIT_ID => Some(id),
+            _ => None,
+        })
+        .collect()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn menus_of_the_spec_in_order_without_duplicates() {
+        let titles: Vec<_> = model().into_iter().map(|(t, _)| t).collect();
+        assert_eq!(
+            titles,
+            [
+                "pome",
+                "File",
+                "Edit",
+                "Selection",
+                "View",
+                "Go",
+                "Window",
+                "Help"
+            ]
+        );
+        let ids = command_ids();
+        let mut seen = std::collections::HashSet::new();
+        for id in &ids {
+            assert!(seen.insert(*id), "{id} twice");
+            assert!(id.contains('.'), "{id}: menu ids are commands");
+        }
+        assert!(ids.contains(&"window.new"));
+    }
+
+    #[test]
+    fn menu_ids_are_registered_commands() {
+        // Every id must be registered by the frontend (main.ts / edit-commands.ts).
+        let sources = [
+            include_str!("../../app/src/main.ts"),
+            include_str!("../../app/src/edit-commands.ts"),
+        ]
+        .concat();
+        for id in command_ids() {
+            assert!(
+                sources.contains(&format!("'{id}'")),
+                "menu command {id} isn't registered"
+            );
+        }
+    }
+}

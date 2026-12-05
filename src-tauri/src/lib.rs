@@ -1,0 +1,469 @@
+//! pome app shell (Tauri 2): a window with the editor and the live preview,
+//! the file from the command line passed with the first IPC call, safe files
+//! (§4.2), settings and state read in parallel with webview startup (§13.1).
+
+mod app_commands;
+mod assets;
+mod cli;
+mod diagnostics;
+mod document;
+mod file_commands;
+mod files;
+#[cfg(target_os = "macos")]
+mod install;
+mod instance;
+mod jsonc;
+mod keybindings;
+mod links;
+mod logs;
+mod menu;
+mod open;
+mod perf;
+mod preview;
+mod quick_open;
+mod quit;
+mod requests;
+mod resources;
+mod settings;
+mod state;
+mod window;
+#[cfg(target_os = "macos")]
+mod window_cycle;
+mod windows;
+
+use app_commands::{Notice, Notices, SettingsService};
+use cli::{Action, Cli};
+use file_commands::FileState;
+use files::backup::Backups;
+use instance::Request;
+use open::Opened;
+use requests::{Initial, Waits};
+use serde::Serialize;
+use serde_json::Value;
+use state::StateStore;
+use std::path::Path;
+use std::sync::atomic::Ordering;
+use std::sync::{Mutex, PoisonError};
+use tauri::Manager;
+use windows::Windows;
+
+/// What a window opens with (`initial_document`).
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+struct OpenRequest {
+    /// One tab each, in order; `active` (an index), else the last one, is active.
+    documents: Vec<Opened>,
+    active: Option<usize>,
+    /// Root folder of the window (§4.1).
+    root: String,
+    /// Run once the window is up (`file.quickOpen` for `pome dir/`, a menu
+    /// command chosen with no window open).
+    command: Option<String>,
+    /// Open maximized (the last closed window was, §4.1).
+    maximized: bool,
+    /// `debug.perf` on: the frontend sends its timings to the log.
+    debug_perf: bool,
+    settings: settings::Parsed,
+    settings_path: String,
+    /// `keybindings.json` entries (checked and merged by the frontend).
+    keybindings: keybindings::Parsed,
+    /// Split ratio, orientation, sides.
+    layout: Option<Value>,
+    /// Palette commands, most recently used first.
+    recent_commands: Vec<String>,
+    /// Find queries, most recent first.
+    find_history: Vec<String>,
+    /// UI zoom factor (§13.5), 1 when never changed.
+    zoom: f64,
+    /// Toasts raised before the page was up (state / settings errors).
+    notices: Vec<Notice>,
+    /// macOS: "Install `pome` command" is available.
+    can_install_cli: bool,
+}
+
+#[tauri::command]
+fn initial_document(
+    window: tauri::WebviewWindow,
+    settings: tauri::State<'_, SettingsService>,
+    keys: tauri::State<'_, keybindings::KeybindingsService>,
+    store: tauri::State<'_, StateStore>,
+    notices: tauri::State<'_, Notices>,
+) -> Result<OpenRequest, String> {
+    logs::info(&format!("initial_document served ({})", window.label()));
+    let initial = requests::initial_for(window.app_handle(), window.label())
+        .ok_or_else(|| format!("no document for window {}", window.label()))?;
+    let snapshot = store.snapshot();
+    Ok(OpenRequest {
+        documents: initial.docs,
+        active: initial.active,
+        root: initial.root.to_string_lossy().into_owned(),
+        command: initial.command,
+        maximized: initial.maximized,
+        layout: snapshot.layout,
+        recent_commands: snapshot.recent_commands,
+        find_history: snapshot.find_history,
+        zoom: snapshot.zoom.unwrap_or(1.0),
+        debug_perf: perf::enabled(),
+        settings: settings.current(),
+        settings_path: settings.path.to_string_lossy().into_owned(),
+        keybindings: keys.current(),
+        notices: notices.take(),
+        can_install_cli: cfg!(target_os = "macos"),
+    })
+}
+
+/// Timings line from the frontend, written to the `debug.perf` log; `at` =
+/// when it happened (epoch ms).
+#[tauri::command]
+fn perf_log(line: String, at: Option<f64>) {
+    perf::log_at(at, &line);
+}
+
+/// Parses the command line; `--help` / `--version` / bad arguments end the
+/// process here.
+fn command_line(args: &[String], cwd: &Path) -> Option<Cli> {
+    match cli::parse(args.to_vec(), cwd, cli::kind_on_disk) {
+        Ok(Action::Open(cli)) => Some(cli),
+        Ok(Action::Help) => {
+            print!("{}", cli::USAGE);
+            None
+        }
+        Ok(Action::Version) => {
+            println!("pome {}", env!("CARGO_PKG_VERSION"));
+            None
+        }
+        Err(e) => {
+            eprintln!("pome: {e}\n\n{}", cli::USAGE);
+            std::process::exit(2);
+        }
+    }
+}
+
+/// The command side (§3): forward to the running app, or start one in the
+/// background and forward to it. `None` = this process becomes the app
+/// (foreground: dev builds, no terminal), with its own request.
+fn forward_or_become_app(cli: &Cli, args: Vec<String>, cwd: std::path::PathBuf) -> Option<Request> {
+    let (stdin, stdin_lossy) = if cli.stdin {
+        match instance::read_stdin(std::io::stdin().lock()) {
+            Ok((s, lossy)) => (Some(s), lossy),
+            Err(e) => {
+                eprintln!("pome: {e}");
+                std::process::exit(1);
+            }
+        }
+    } else {
+        (None, false)
+    };
+    let req = Request {
+        cwd,
+        args,
+        stdin,
+        stdin_lossy,
+    };
+    if let Some(stream) = instance::connect() {
+        std::process::exit(instance::forward(stream, &req, cli.wait));
+    }
+    let foreground = !cli::should_detach() && !cli.wait && req.stdin.is_none();
+    if foreground {
+        return Some(req);
+    }
+    if let Err(e) = cli::launch_background(cli.debug_perf || perf::forced()) {
+        eprintln!("pome: couldn't start the app ({e})");
+        std::process::exit(1);
+    }
+    match instance::connect_retry(std::time::Duration::from_secs(20)) {
+        Some(stream) => std::process::exit(instance::forward(stream, &req, cli.wait)),
+        None => {
+            eprintln!("pome: the app didn't start");
+            std::process::exit(1);
+        }
+    }
+}
+
+/// The geometry of the window used last (§4.1): size and position while
+/// normal, and whether it is maximized. Not while quitting: each closing
+/// window hands the focus to the next one, which would win.
+fn record_geometry(window: &tauri::Window) {
+    if requests::QUITTING.load(Ordering::Acquire)
+        || !window.is_visible().unwrap_or(false)
+        || window.is_minimized().unwrap_or(true)
+        || window.is_fullscreen().unwrap_or(true)
+    {
+        return;
+    }
+    let maximized = window.is_maximized().unwrap_or(false);
+    window.state::<StateStore>().set_window_maximized(maximized);
+    if maximized {
+        return;
+    }
+    let (Ok(scale), Ok(pos), Ok(size)) = (
+        window.scale_factor(),
+        window.outer_position(),
+        window.inner_size(),
+    ) else {
+        return;
+    };
+    let p = pos.to_logical::<f64>(scale);
+    let z = size.to_logical::<f64>(scale);
+    window.state::<StateStore>().set_window(state::Geometry {
+        x: p.x,
+        y: p.y,
+        width: z.width,
+        height: z.height,
+    });
+}
+
+/// The socket claimed by this app (removed at exit).
+static SOCKET: Mutex<Option<std::path::PathBuf>> = Mutex::new(None);
+
+#[cfg_attr(mobile, tauri::mobile_entry_point)]
+pub fn run() {
+    logs::init(perf::forced());
+    let args: Vec<String> = std::env::args().skip(1).collect();
+    let cwd = std::env::current_dir().unwrap_or_default();
+    let Some(cli) = command_line(&args, &cwd) else {
+        return;
+    };
+    let request = if cli.background {
+        None
+    } else {
+        match forward_or_become_app(&cli, args, cwd) {
+            Some(r) => Some(r),
+            None => return,
+        }
+    };
+    // This process is the app: claim the socket before anything slow, so a
+    // `pome` typed meanwhile waits for it instead of starting another one.
+    let listener = match instance::bind() {
+        Ok(Some(l)) => Some(l),
+        Ok(None) => {
+            // Another app won the race: hand it the request.
+            if let (Some(req), Some(stream)) = (&request, instance::connect()) {
+                std::process::exit(instance::forward(stream, req, false));
+            }
+            return;
+        }
+        Err(e) => {
+            logs::warn(&format!("single instance unavailable: {e}"));
+            None
+        }
+    };
+    if let Some(l) = &listener {
+        *SOCKET.lock().unwrap_or_else(PoisonError::into_inner) = Some(l.path().to_path_buf());
+    }
+    logs::info(&format!("main (pome {})", env!("CARGO_PKG_VERSION")));
+    run_app(request, listener);
+}
+
+fn run_app(request: Option<Request>, listener: Option<instance::Listener>) {
+    let listener = Mutex::new(listener);
+    let app = tauri::Builder::default()
+        .plugin(tauri_plugin_dialog::init())
+        .manage(preview::RenderService::markdown())
+        .manage(resources::ResourceRoots::default())
+        .manage(Notices::default())
+        .manage(Initial::default())
+        .manage(Windows::default())
+        .manage(Waits::default())
+        .manage(quit::DirtyDocs::default())
+        .manage(menu::MenuKeys::default())
+        .manage(quick_open::FileIndex::default())
+        .register_asynchronous_uri_scheme_protocol(resources::SCHEME, |ctx, request, responder| {
+            let app = ctx.app_handle().clone();
+            let label = ctx.webview_label().to_owned();
+            tauri::async_runtime::spawn_blocking(move || {
+                let roots_of = |doc: &str| app.state::<resources::ResourceRoots>().get(&label, doc);
+                responder.respond(resources::respond(roots_of, &request));
+            });
+        })
+        .on_page_load(|webview, payload| {
+            let event = match payload.event() {
+                tauri::webview::PageLoadEvent::Started => "started",
+                tauri::webview::PageLoadEvent::Finished => "finished",
+            };
+            logs::info(&format!("page load {event} ({})", webview.label()));
+        })
+        .on_window_event(|window, event| match event {
+            tauri::WindowEvent::Moved(_) | tauri::WindowEvent::Resized(_) => {
+                record_geometry(window);
+            }
+            tauri::WindowEvent::Focused(true) => {
+                window.state::<Windows>().focused(window.label());
+                record_geometry(window);
+            }
+            tauri::WindowEvent::Destroyed => window_destroyed(window),
+            _ => {}
+        })
+        .setup(move |app| {
+            let handle = app.handle().clone();
+            logs::install_panic_hook(move || handle.state::<Notices>().panicked(&handle));
+            let data = app.path().app_data_dir()?;
+            #[cfg(target_os = "macos")]
+            if let Ok(home) = app.path().home_dir() {
+                window_cycle::install(app.handle(), &home);
+            }
+            // Settings first: `debug.perf` decides what the log keeps.
+            let service = SettingsService::load(settings::dir(&app.path().config_dir()?));
+            app_commands::apply_perf(&service.current());
+            logs::open(&data.join("logs"));
+            logs::info("setup");
+            if let Some(e) = &service.current().error {
+                app_commands::report(app.handle(), e.clone());
+            }
+            service.watch(app.handle());
+            let keys = keybindings::KeybindingsService::load(&service.dir);
+            keys.watch(app.handle());
+            app.manage(keys);
+            app.manage(service);
+            let handle = app.handle().clone();
+            let store = StateStore::open(data.join(state::FILE_NAME), move |m| {
+                app_commands::report(&handle, m);
+            });
+            app.manage(store);
+            logs::info("settings and state read");
+            app.manage(FileState::new(Backups::new(data.join("backups"))));
+            menu::install(app.handle())?;
+            if let Some(req) = request {
+                requests::handle(app.handle(), req, None);
+                logs::info("document read");
+            }
+            if let Some(l) = listener
+                .lock()
+                .unwrap_or_else(PoisonError::into_inner)
+                .take()
+            {
+                let handle = app.handle().clone();
+                l.serve(move |req, conn| requests::handle(&handle, req, Some(conn)));
+            }
+            if app.handle().state::<Windows>().is_empty() {
+                // `--background`: the command that started us forwards its
+                // request now; give up if it never comes (it was killed).
+                let handle = app.handle().clone();
+                std::thread::spawn(move || {
+                    std::thread::sleep(std::time::Duration::from_secs(30));
+                    if handle.state::<Windows>().is_empty() {
+                        logs::warn("no request after a background start: exiting");
+                        handle.exit(0);
+                    }
+                });
+            }
+            Ok(())
+        })
+        .invoke_handler(tauri::generate_handler![
+            initial_document,
+            perf_log,
+            open::open_documents,
+            open::close_document,
+            open::open_disk_version,
+            requests::open_paths,
+            requests::request_opened,
+            requests::new_window,
+            requests::detach_tab,
+            quit::set_dirty_documents,
+            quit::quit_cancelled,
+            menu::set_menu_keys,
+            menu::set_menu_checks,
+            quick_open::quick_open_files,
+            quick_open::quick_open_stop,
+            quick_open::set_window_root,
+            requests::open_in_new_window,
+            keybindings::open_keybindings,
+            diagnostics::copy_diagnostics,
+            app_commands::recent_files,
+            app_commands::clear_recent,
+            file_commands::save_document,
+            file_commands::read_document,
+            file_commands::write_backup,
+            file_commands::remove_backup,
+            preview::render_preview,
+            window::set_document_state,
+            window::list_windows,
+            window::focus_window,
+            app_commands::update_setting,
+            app_commands::settings_schema,
+            app_commands::open_settings,
+            app_commands::save_file_state,
+            app_commands::save_layout,
+            app_commands::save_folder_tabs,
+            app_commands::save_zoom,
+            file_commands::editorconfig_for,
+            app_commands::add_recent_command,
+            app_commands::add_closed_tab,
+            app_commands::add_find_query,
+            preview::document_headings,
+            app_commands::log_message,
+            app_commands::open_log_folder,
+            app_commands::install_cli,
+            app_commands::uninstall_cli,
+            links::open_url,
+            links::reveal_path,
+            assets::save_pasted_image,
+            assets::import_dropped_files,
+            assets::list_folder,
+            assets::markdown_file_headings,
+            assets::clipboard_text,
+            assets::copy_text,
+        ])
+        .build(tauri::generate_context!());
+    let app = match app {
+        Ok(app) => app,
+        Err(e) => {
+            logs::error(&format!("startup failed: {e}"));
+            panic!("error while starting pome: {e}");
+        }
+    };
+    app.run(|app, event| match event {
+        tauri::RunEvent::Ready => quit::install_terminate_hook(app),
+        // The last window closed (no exit code): keep running (§13.1).
+        tauri::RunEvent::ExitRequested {
+            code: None, api, ..
+        } if keep_running(app) => {
+            logs::info("last window closed: keep running");
+            api.prevent_exit();
+        }
+        // The Dock icon clicked with no window: a new one.
+        #[cfg(target_os = "macos")]
+        tauri::RunEvent::Reopen { .. } if app.state::<Windows>().is_empty() => {
+            requests::windowless(app, None);
+        }
+        tauri::RunEvent::Exit => {
+            app.state::<Waits>().quit_all();
+            app.state::<StateStore>().flush();
+            if let Some(p) = SOCKET.lock().unwrap_or_else(PoisonError::into_inner).take() {
+                instance::remove_socket(&p);
+            }
+            logs::info("exit");
+        }
+        _ => {}
+    });
+}
+
+/// `app.keepRunning` (§13.1), unless the app is quitting.
+fn keep_running(app: &tauri::AppHandle) -> bool {
+    !requests::QUITTING.load(Ordering::Acquire)
+        && app
+            .state::<SettingsService>()
+            .current()
+            .bool("app.keepRunning")
+}
+
+/// A window is gone: its documents are no longer watched or served; the
+/// `--wait` callers of its tabs are released (2 if the app is quitting).
+fn window_destroyed(window: &tauri::Window) {
+    let label = window.label();
+    window.state::<FileState>().unwatch_window(label);
+    window
+        .state::<resources::ResourceRoots>()
+        .remove_window(label);
+    window.state::<Initial>().remove(label);
+    window.state::<quick_open::FileIndex>().release(label);
+    window.state::<quit::DirtyDocs>().remove(label);
+    let ids = window.state::<Windows>().remove(label);
+    window::emit_count(window.app_handle());
+    let code = if requests::QUITTING.load(Ordering::Acquire) {
+        2
+    } else {
+        0
+    };
+    window.state::<Waits>().closed(&ids, code);
+}

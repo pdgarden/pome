@@ -1,0 +1,71 @@
+# pome — notes for coding agents
+
+pome is a fast, offline desktop markdown editor: CodeMirror 6 source editor + live preview (a port of the `mdv` viewer in a same-origin iframe), Tauri 2 shell, and a pure Rust renderer (`pome-render`, comrak + ammonia). macOS first (v1); Windows / Linux hardening comes in Phase 8.
+
+`CLAUDE.md` only imports this file (`@AGENTS.md`): edit this one.
+
+## Start here
+
+**Entry point: `dev/PROGRESS.md`.** A session starts with *"Read `dev/PROGRESS.md` and do the next step"* and follows its **"Procedure for each session"** (one step per session, brief in `dev/plan/NN-*.md`, update `dev/PROGRESS.md`, commit per **Git conventions** below).
+
+Sources of truth: **the specs (`dev/spec/EDITOR_SPEC.md`, `dev/spec/RENDERING_SPEC.md`) win for behavior** and are edited whenever a behavior decision changes them (plus one line in `dev/notes/DECISIONS.md`). **Status lives only in `dev/PROGRESS.md`.**
+
+## Commands
+
+Rust needs `~/.cargo/env` in the shell (`source ~/.cargo/env` if `cargo` isn't found).
+
+| Task | Command |
+|---|---|
+| Run the app | `npm run tauri dev` · with a file: `npm run tauri dev -- -- -- "$PWD/README.md:10:3"` (three `--`: past npm, past tauri's runner args, to the app; absolute path: relative ones resolve against the dev binary's cwd) |
+| Release build (`.app`) | `npm run tauri build` |
+| Frontend tests | `npm test` (vitest) |
+| Rust tests | `cargo test --workspace` |
+| Lint | `npm run lint` (ESLint + Prettier) · `cargo clippy --workspace --all-targets -- -D warnings` · `cargo fmt --all --check` |
+| Typecheck | `npm run typecheck` |
+| Benchmarks | `npm run bench` (criterion, `pome-render`) |
+| Render snapshots | `INSTA_UPDATE=always cargo test -p pome-render --test corpus`, then review the `.snap` diff in git (corpus in `crates/pome-render/tests/corpus/`) |
+| Render a file (debug) | `cargo run -p pome-render --example render -- file.md` (JSON) |
+| Fuzz | `cd crates/pome-render && cargo +nightly fuzz run render -- -max_total_time=60` (nightly + `cargo-fuzz` installed) |
+
+## Layout
+
+```
+Cargo.toml              workspace (release: LTO; pome-render at opt-level 3)
+crates/pome-render/     pure render pipeline: render(text, opts) → {html, headings, footnotes, frontMatter}
+src-tauri/              Tauri 2 app (binary `pome`), tauri.conf.json, capabilities/
+app/                    frontend (Vite root): TypeScript strict, no UI framework
+  index.html, src/      app shell (editor, panes, commands)
+  preview.html, preview/ preview iframe (mdv port)
+bench/                  measurement scripts + generated test documents
+assets/                 app icon, README screenshot
+dev/                    agent workflow: PROGRESS.md, PLAN.md
+  spec/                 EDITOR_SPEC.md, RENDERING_SPEC.md (target behavior)
+  plan/                 step briefs (frozen once done; briefs 01–28 use pre-28 paths)
+  notes/                DECISIONS (current phase) + decisions/ (by phase), MEASUREMENTS, FEEDBACK, LINUX_VM
+  reference/mdv/        mdv, the viewer the preview is ported from (behavior reference, never edit)
+  archive/              old logs, step tables, measurement history (not read)
+docs/                   user documentation (from step 31)
+```
+
+## Rules
+
+- **Read the spec sections listed in the brief before coding.**
+- **Don't build features of later steps**: the brief's scope wins.
+- **Every user action is a registered command** (from step 06): palette, menus, keybindings and CLI go through the command registry.
+- **Record deviations and technical choices in `dev/notes/DECISIONS.md`** (one line each); behavior changes also edit the spec.
+- **Keep the session files short** (they're read every session): log entries 1–2 lines, manual checks in the brief, numbers in `MEASUREMENTS.md`, history in `dev/archive/`.
+- **No network / CDN at runtime**: every library is bundled locally (only remote images in documents, §7).
+- `pome-render` stays pure: no dependency on Tauri, the UI or the file system.
+- Keep the frontend entry tiny; load features on first use (code splitting, §13.1).
+- **Tests, lint and typecheck green before every commit.**
+
+## Git conventions
+
+- **Trunk-based**: `main` is always green and releasable. Work on short-lived branches `feat/…`, `fix/…`, `docs/…`, `chore/…`, merged by PR (squash) so CI runs before `main`. Tiny doc / status fixes may go straight to `main`.
+- **Conventional Commits**: `type(scope): summary` (imperative, lower case, no final period).
+  - Types: `feat` `fix` `perf` `refactor` `docs` `test` `build` `ci` `chore`.
+  - Scopes (optional): `editor`, `preview`, `render`, `files`, `cli`, `app`, `settings`, `bench`, `dev`.
+  - Breaking change (settings / `keybindings.json` format, CLI flags): `type(scope)!: …` and a `BREAKING CHANGE: …` footer.
+  - A plan step ends with one commit naming it: `feat(editor): insert picker (step 27)`; a squash-merged PR takes the same form as its title.
+- **Versions**: SemVer, `0.x` until v1. Release candidates are tags `vX.Y.Z-rc.N` on `main` (no release branches); the release process itself is in step 31.
+- Commit / push identity: the personal account `pdgarden` (remote `git@github-pdgarden:pdgarden/pome.git`).

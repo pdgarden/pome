@@ -1,0 +1,121 @@
+---
+source: crates/pome-render/tests/corpus.rs
+expression: snapshot_text(&text)
+input_file: crates/pome-render/tests/corpus/02-tables.md
+---
+<h1 id="tables" data-src-line="1" data-src-end="1"><a class="hlink" href="#tables" aria-label="Link to this section" rel="noopener noreferrer">#</a>Tables</h1>
+
+<div class="table" data-src-line="3" data-src-end="6"><div class="table-wrap"><table>
+<thead>
+<tr data-src-line="3" data-src-end="3">
+<th data-src-line="3" data-src-end="3" class="nowrap" align="left">Left</th>
+<th data-src-line="3" data-src-end="3" class="nowrap" align="center">Center</th>
+<th data-src-line="3" data-src-end="3" class="nowrap" align="right">Right</th>
+<th data-src-line="3" data-src-end="3" class="nowrap">Default</th>
+</tr>
+</thead>
+<tbody>
+<tr data-src-line="5" data-src-end="5">
+<td data-src-line="5" data-src-end="5" class="nowrap" align="left">a</td>
+<td data-src-line="5" data-src-end="5" class="nowrap" align="center">b</td>
+<td data-src-line="5" data-src-end="5" class="nowrap" align="right">c</td>
+<td data-src-line="5" data-src-end="5" class="nowrap">d</td>
+</tr>
+<tr data-src-line="6" data-src-end="6">
+<td data-src-line="6" data-src-end="6" class="nowrap" align="left"><code>code</code></td>
+<td data-src-line="6" data-src-end="6" class="nowrap" align="center"><strong>bold</strong></td>
+<td data-src-line="6" data-src-end="6" class="nowrap" align="right"><a href="#x" rel="noopener noreferrer">link</a></td>
+<td data-src-line="6" data-src-end="6" class="nowrap">a | pipe</td>
+</tr>
+</tbody>
+</table>
+</div></div>
+
+<p data-src-line="8" data-src-end="8">Table without body:</p>
+
+<div class="table" data-src-line="10" data-src-end="11"><div class="table-wrap"><table>
+<thead>
+<tr data-src-line="10" data-src-end="10">
+<th data-src-line="10" data-src-end="10" class="nowrap">only</th>
+<th data-src-line="10" data-src-end="10" class="nowrap">header</th>
+</tr>
+</thead>
+</table>
+</div></div>
+
+<p data-src-line="13" data-src-end="13">A wide table:</p>
+
+<div class="table" data-src-line="15" data-src-end="17"><div class="table-wrap"><table>
+<thead>
+<tr data-src-line="15" data-src-end="15">
+<th data-src-line="15" data-src-end="15" class="mid">c1</th>
+<th data-src-line="15" data-src-end="15" class="nowrap">c2</th>
+<th data-src-line="15" data-src-end="15" class="nowrap">c3</th>
+<th data-src-line="15" data-src-end="15" class="nowrap">c4</th>
+<th data-src-line="15" data-src-end="15" class="nowrap">c5</th>
+<th data-src-line="15" data-src-end="15" class="nowrap">c6</th>
+<th data-src-line="15" data-src-end="15" class="nowrap">c7</th>
+<th data-src-line="15" data-src-end="15" class="nowrap">c8</th>
+<th data-src-line="15" data-src-end="15" class="nowrap">c9</th>
+<th data-src-line="15" data-src-end="15" class="nowrap">c10</th>
+</tr>
+</thead>
+<tbody>
+<tr data-src-line="17" data-src-end="17">
+<td data-src-line="17" data-src-end="17">some longer content here</td>
+<td data-src-line="17" data-src-end="17" class="nowrap">x</td>
+<td data-src-line="17" data-src-end="17" class="nowrap">x</td>
+<td data-src-line="17" data-src-end="17" class="nowrap">x</td>
+<td data-src-line="17" data-src-end="17" class="nowrap">x</td>
+<td data-src-line="17" data-src-end="17" class="nowrap">x</td>
+<td data-src-line="17" data-src-end="17" class="nowrap">x</td>
+<td data-src-line="17" data-src-end="17" class="nowrap">x</td>
+<td data-src-line="17" data-src-end="17" class="nowrap">x</td>
+<td data-src-line="17" data-src-end="17" class="nowrap">x</td>
+</tr>
+</tbody>
+</table>
+</div></div>
+
+<p data-src-line="19" data-src-end="19">Column widths from content (nowrap ≤ 20, mid 21–80, prose &gt; 80) and paths:</p>
+
+<div class="table" data-src-line="21" data-src-end="25"><div class="table-wrap"><table>
+<thead>
+<tr data-src-line="21" data-src-end="21">
+<th data-src-line="21" data-src-end="21" class="nowrap">Key</th>
+<th data-src-line="21" data-src-end="21" class="mid">Description</th>
+<th data-src-line="21" data-src-end="21" class="prose">Long notes</th>
+</tr>
+</thead>
+<tbody>
+<tr data-src-line="23" data-src-end="23">
+<td data-src-line="23" data-src-end="23" class="nowrap"><code>a/<wbr>b/<wbr>c.md</code></td>
+<td data-src-line="23" data-src-end="23">a description of twenty-five chars</td>
+<td data-src-line="23" data-src-end="23">short</td>
+</tr>
+<tr data-src-line="24" data-src-end="24">
+<td data-src-line="24" data-src-end="24" class="nowrap">k2</td>
+<td data-src-line="24" data-src-end="24">x</td>
+<td data-src-line="24" data-src-end="24">This column holds real prose, a sentence long enough to pass eighty characters easily.</td>
+</tr>
+<tr data-src-line="25" data-src-end="25">
+<td data-src-line="25" data-src-end="25" class="nowrap"><code>src/<wbr>main.rs</code></td>
+<td data-src-line="25" data-src-end="25">math <span class="math" data-math="inline">x^2</span> in a cell</td>
+<td data-src-line="25" data-src-end="25">🎉</td>
+</tr>
+</tbody>
+</table>
+</div></div>
+----- metadata -----
+{
+  "frontMatter": null,
+  "headings": [
+    {
+      "level": 1,
+      "text": "Tables",
+      "id": "tables",
+      "line": 1
+    }
+  ],
+  "footnotes": []
+}

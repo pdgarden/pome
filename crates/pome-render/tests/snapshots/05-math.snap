@@ -1,0 +1,69 @@
+---
+source: crates/pome-render/tests/corpus.rs
+expression: snapshot_text(&text)
+input_file: crates/pome-render/tests/corpus/05-math.md
+---
+<h1 id="math" data-src-line="1" data-src-end="1"><a class="hlink" href="#math" aria-label="Link to this section" rel="noopener noreferrer">#</a>Math</h1>
+
+<p data-src-line="3" data-src-end="3">Inline <span class="math" data-math="inline">a^2 + b^2 = c^2</span> and with backticks <span class="math" data-math="inline">\sqrt{x}</span>.</p>
+
+<p data-src-line="5" data-src-end="5">Display:</p>
+
+<div class="math" data-math="display" data-src-line="7" data-src-end="9">\int_0^1 x\,dx = \frac{1}{2}
+</div>
+
+<p data-src-line="11" data-src-end="11">Fence:</p>
+
+<div class="math" data-math="display" data-src-line="13" data-src-end="15">E = mc^2
+</div>
+
+<p data-src-line="17" data-src-end="17">Not math: $5 and $10 dollars.</p>
+
+<p data-src-line="19" data-src-end="19">Display block with a blank line inside:</p>
+
+<div class="math" data-math="display" data-src-line="21" data-src-end="25">a = b
+
+c = d
+</div>
+
+<p data-src-line="27" data-src-end="27">Single-line display in a paragraph: <span class="math" data-math="display">x + y</span></p>
+
+<ul data-src-line="29" data-src-end="34">
+<li data-src-line="29" data-src-end="29">
+<p data-src-line="29" data-src-end="29">math in a list: <span class="math" data-math="inline">\alpha</span></p>
+</li>
+<li data-src-line="30" data-src-end="34">
+<p data-src-line="30" data-src-end="30">display in a list:</p>
+<div class="math" data-math="display" data-src-line="32" data-src-end="34">\beta
+</div>
+</li>
+</ul>
+
+<div class="table" data-src-line="36" data-src-end="38"><div class="table-wrap"><table>
+<thead>
+<tr data-src-line="36" data-src-end="36">
+<th data-src-line="36" data-src-end="36" class="nowrap">expr</th>
+<th data-src-line="36" data-src-end="36" class="nowrap">value</th>
+</tr>
+</thead>
+<tbody>
+<tr data-src-line="38" data-src-end="38">
+<td data-src-line="38" data-src-end="38" class="nowrap"><span class="math" data-math="inline">\sqrt{2}</span></td>
+<td data-src-line="38" data-src-end="38" class="nowrap">1.41</td>
+</tr>
+</tbody>
+</table>
+</div></div>
+----- metadata -----
+{
+  "frontMatter": null,
+  "headings": [
+    {
+      "level": 1,
+      "text": "Math",
+      "id": "math",
+      "line": 1
+    }
+  ],
+  "footnotes": []
+}

@@ -1,0 +1,41 @@
+---
+source: crates/pome-render/tests/corpus.rs
+expression: snapshot_text(&text)
+input_file: crates/pome-render/tests/corpus/11-front-matter-toml.md
+---
+<details class="front-matter" data-src-line="1" data-src-end="6"><summary>TOML doc</summary>
+<table>
+<tbody>
+<tr><th>title</th><td>TOML doc</td></tr>
+<tr><th>date</th><td>2026-11-27</td></tr>
+<tr><th>extra</th><td><code>{"weight":3}</code></td></tr>
+</tbody>
+</table>
+</details>
+
+<h1 id="heading-on-line-8" data-src-line="8" data-src-end="8"><a class="hlink" href="#heading-on-line-8" aria-label="Link to this section" rel="noopener noreferrer">#</a>Heading on line 8</h1>
+----- metadata -----
+{
+  "frontMatter": {
+    "format": "toml",
+    "raw": "title = \"TOML doc\"\ndate = 2026-11-27\n[extra]\nweight = 3\n",
+    "lineCount": 6,
+    "data": {
+      "title": "TOML doc",
+      "date": "2026-11-27",
+      "extra": {
+        "weight": 3
+      }
+    },
+    "error": null
+  },
+  "headings": [
+    {
+      "level": 1,
+      "text": "Heading on line 8",
+      "id": "heading-on-line-8",
+      "line": 8
+    }
+  ],
+  "footnotes": []
+}

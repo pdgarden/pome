@@ -1,0 +1,59 @@
+---
+source: crates/pome-render/tests/corpus.rs
+expression: snapshot_text(&text)
+input_file: crates/pome-render/tests/corpus/01-gfm-basics.md
+---
+<h1 id="heading-1" data-src-line="1" data-src-end="1"><a class="hlink" href="#heading-1" aria-label="Link to this section" rel="noopener noreferrer">#</a>Heading 1</h1>
+
+<h2 id="setext-heading" data-src-line="3" data-src-end="4"><a class="hlink" href="#setext-heading" aria-label="Link to this section" rel="noopener noreferrer">#</a>Setext heading</h2>
+
+<p data-src-line="6" data-src-end="8">Paragraph with <em>emphasis</em>, <strong>strong</strong>, <em><strong>both</strong></em>, <code>inline code</code>, <del>strike</del>,
+a soft break and a hard break<br>
+here, and a <a href="https://example.com" title="Title" rel="noopener noreferrer">link</a> plus a <a href="https://example.org" rel="noopener noreferrer">ref link</a>.</p>
+
+<blockquote data-src-line="10" data-src-end="13">
+<p data-src-line="10" data-src-end="10">A blockquote</p>
+<blockquote data-src-line="11" data-src-end="11">
+<p data-src-line="11" data-src-end="11">nested</p>
+</blockquote>
+<ul data-src-line="13" data-src-end="13">
+<li data-src-line="13" data-src-end="13">with a list</li>
+</ul>
+</blockquote>
+
+<ol data-src-line="15" data-src-end="19">
+<li data-src-line="15" data-src-end="15">one</li>
+<li data-src-line="16" data-src-end="18">two
+<ul data-src-line="17" data-src-end="18">
+<li data-src-line="17" data-src-end="18">nested bullet
+<ol data-src-line="18" data-src-end="18">
+<li data-src-line="18" data-src-end="18">deep</li>
+</ol>
+</li>
+</ul>
+</li>
+<li data-src-line="19" data-src-end="19">three</li>
+</ol>
+
+<hr data-src-line="21" data-src-end="21">
+
+<p data-src-line="23" data-src-end="23"><img src="images/pic.png" alt="alt text" title="Picture"></p>
+----- metadata -----
+{
+  "frontMatter": null,
+  "headings": [
+    {
+      "level": 1,
+      "text": "Heading 1",
+      "id": "heading-1",
+      "line": 1
+    },
+    {
+      "level": 2,
+      "text": "Setext heading",
+      "id": "setext-heading",
+      "line": 3
+    }
+  ],
+  "footnotes": []
+}

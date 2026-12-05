@@ -1,0 +1,36 @@
+<!-- Syntax highlighting with highlight.js, GitHub light/dark themes picked by the theme -->
+<link data-external="1" rel="stylesheet" media="(prefers-color-scheme: light)" href="https://cdn.jsdelivr.net/npm/@highlightjs/cdn-assets@11.11.1/styles/github.min.css">
+<link data-external="1" rel="stylesheet" media="(prefers-color-scheme: dark)" href="https://cdn.jsdelivr.net/npm/@highlightjs/cdn-assets@11.11.1/styles/github-dark.min.css">
+<script data-external="1" src="https://cdn.jsdelivr.net/npm/@highlightjs/cdn-assets@11.11.1/highlight.min.js"></script>
+<!-- Theme: auto follows the OS, light/dark force it by rewriting every prefers-color-scheme rule and stylesheet media.
+     Runs here, after the stylesheets and before the first paint, so a forced theme never flashes -->
+<script>
+(() => {
+  const rules = [];
+  for (const sheet of document.styleSheets) {
+    let list;
+    try { list = sheet.cssRules; } catch { continue; } // cross-origin sheets, handled through their <link media>
+    for (const r of list) if (r.media && /prefers-color-scheme/.test(r.media.mediaText)) rules.push([r.media, r.media.mediaText]);
+  }
+  const links = [...document.querySelectorAll('link[media*="prefers-color-scheme"]')].map(l => [l, l.media]);
+  const os = matchMedia("(prefers-color-scheme: dark)");
+  const T = window.mdvTheme = {
+    mode: "auto",
+    listeners: [],
+    get dark() { return T.mode === "auto" ? os.matches : T.mode === "dark"; },
+    set(mode, persist = true) {
+      T.mode = mode;
+      const media = orig => mode === "auto" ? orig : /dark/.test(orig) === (mode === "dark") ? "all" : "not all";
+      for (const [m, orig] of rules) m.mediaText = media(orig);
+      for (const [l, orig] of links) l.media = media(orig);
+      document.documentElement.dataset.theme = T.dark ? "dark" : "light";
+      if (persist) try { localStorage.setItem("mdv-theme", mode); } catch {}
+      T.listeners.forEach(f => f());
+    },
+  };
+  os.addEventListener("change", () => T.mode === "auto" && T.set("auto", false));
+  let saved = null;
+  try { saved = localStorage.getItem("mdv-theme"); } catch {}
+  T.set(["light", "dark"].includes(saved) ? saved : "auto", false);
+})();
+</script>
