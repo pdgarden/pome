@@ -4,7 +4,7 @@
 
 A fast, offline desktop markdown editor: a CodeMirror 6 source editor next to a live, GitHub-style preview, in a small Tauri 2 app with a pure Rust renderer.
 
-**Status:** macOS, pre-1.0 (`0.x`). Windows and Linux come after v1.
+**Status:** macOS, release candidates of 1.0. Windows and Linux come after v1.
 
 ![pome in Split view: markdown source on the left, live preview on the right](assets/screenshot.png)
 
@@ -12,6 +12,17 @@ A fast, offline desktop markdown editor: a CodeMirror 6 source editor next to a 
 - GitHub-flavored markdown: tables, task lists, alerts, footnotes, math (Temml), Mermaid, highlighted code.
 - Tabs, windows, Quick Open, a command palette for every action, a `pome` command line tool.
 - No network at runtime: every library is bundled.
+
+## Install
+
+macOS 12 or later, Apple Silicon or Intel.
+
+- **Download** the `.dmg` from the [latest release](https://github.com/pdgarden/pome/releases), open it, drag pome to Applications.
+- **Homebrew**: `brew install pdgarden/tap/pome`
+
+pome isn't notarized by Apple (no paid developer account), so macOS blocks its first open: open it once, then **System Settings → Privacy & Security → Open Anyway** (macOS 12–14: right-click → Open), or run `xattr -dr com.apple.quarantine /Applications/pome.app`.
+
+Then: [the guide](docs/guide.md) (the `pome` command, views, settings, `keybindings.json`) and [the keyboard shortcuts](docs/shortcuts.md), also in the app's Help menu. Changes: [CHANGELOG.md](CHANGELOG.md).
 
 ## Build from source
 

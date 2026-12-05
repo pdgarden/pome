@@ -1,5 +1,6 @@
 //! `keybindings.json` (EDITOR_SPEC §11, §12): the user's shortcuts, VS Code
-//! format `[{ "key", "command", "when", "args"? }]`, JSON with comments, in
+//! format `[{ "key", "command", "when", "args"? }]` plus pome's `"os"` (an
+//! entry for one platform only, so one file can be shared), JSON with comments, in
 //! the settings folder. Rust reads and checks the file's shape (each entry
 //! with its line, for error messages); the frontend checks keys and command
 //! ids (it owns the registry) and merges the entries with the default keymap
@@ -53,6 +54,7 @@ pub fn template(mac: bool) -> String {
          // {{ \"key\": \"{m}+e\", \"command\": \"-edit.inlineCode\" }}            remove a default binding\n\
          // {{ \"key\": \"{m}+u\", \"command\": \"\" }}                            unbind a key\n\
          // \"when\": \"editorFocus\", \"previewFocus\", \"view == split\", with !, &&, ||.\n\
+         // \"os\": \"mac\", \"windows\" or \"linux\": the entry applies there only (one file for all).\n\
          //\n\
          // Modifiers: cmd, ctrl, alt (option), shift, mod (cmd on macOS, ctrl elsewhere).\n\
          // F1 lists every shortcut (yours marked); the palette shows the command ids' titles.\n\
@@ -60,8 +62,23 @@ pub fn template(mac: bool) -> String {
     )
 }
 
-/// Parses the text of `keybindings.json`; never fails.
+/// `"os"` values; the running platform's own.
+const OSES: [&str; 3] = ["mac", "windows", "linux"];
+const THIS_OS: &str = if cfg!(target_os = "macos") {
+    "mac"
+} else if cfg!(windows) {
+    "windows"
+} else {
+    "linux"
+};
+
+/// Parses the text of `keybindings.json` on this platform; never fails.
 pub fn parse(text: &str) -> Parsed {
+    parse_for(text, THIS_OS)
+}
+
+/// Parses for platform `os` (entries with another `"os"` are skipped).
+fn parse_for(text: &str, os: &str) -> Parsed {
     let mut out = Parsed::default();
     if text.trim().is_empty() {
         return out;
@@ -121,8 +138,22 @@ pub fn parse(text: &str) -> Parsed {
                 "line {line}: \"args\" ignored (no pome command takes arguments)"
             ));
         }
+        match o.get("os") {
+            None => {}
+            Some(Value::String(v)) if OSES.contains(&v.as_str()) => {
+                if v != os {
+                    continue;
+                }
+            }
+            Some(_) => {
+                out.warnings.push(format!(
+                    "line {line}: \"os\" must be \"mac\", \"windows\" or \"linux\""
+                ));
+                continue;
+            }
+        }
         for k in o.keys() {
-            if !matches!(k.as_str(), "key" | "command" | "when" | "args") {
+            if !matches!(k.as_str(), "key" | "command" | "when" | "args" | "os") {
                 out.warnings
                     .push(format!("line {line}: unknown field \"{k}\" ignored"));
             }
@@ -312,6 +343,25 @@ mod tests {
                 "line 6: \"args\" ignored (no pome command takes arguments)",
                 "line 6: unknown field \"foo\" ignored",
             ]
+        );
+    }
+
+    #[test]
+    fn os_field_keeps_this_platform_entries() {
+        let text = "[\n  { \"key\": \"cmd+d\", \"command\": \"a.b\", \"os\": \"mac\" },\n  { \"key\": \"ctrl+d\", \"command\": \"a.b\", \"os\": \"linux\" },\n  { \"key\": \"mod+e\", \"command\": \"c.d\" },\n  { \"key\": \"x\", \"command\": \"c.d\", \"os\": \"amiga\" }\n]";
+        let keys = |os| {
+            parse_for(text, os)
+                .entries
+                .into_iter()
+                .map(|e| e.key)
+                .collect::<Vec<_>>()
+        };
+        assert_eq!(keys("mac"), ["cmd+d", "mod+e"]);
+        assert_eq!(keys("linux"), ["ctrl+d", "mod+e"]);
+        assert_eq!(keys("windows"), ["mod+e"]);
+        assert_eq!(
+            parse_for(text, "mac").warnings,
+            ["line 5: \"os\" must be \"mac\", \"windows\" or \"linux\""]
         );
     }
 

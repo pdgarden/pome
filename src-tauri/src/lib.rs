@@ -18,6 +18,7 @@ mod links;
 mod logs;
 mod menu;
 mod open;
+mod os_open;
 mod perf;
 mod preview;
 mod quick_open;
@@ -324,8 +325,13 @@ fn run_app(request: Option<Request>, listener: Option<instance::Listener>) {
             app.manage(FileState::new(Backups::new(data.join("backups"))));
             menu::install(app.handle())?;
             if let Some(req) = request {
-                requests::handle(app.handle(), req, None);
-                logs::info("document read");
+                if os_open::should_hold(&req, cli::has_terminal()) {
+                    // Maybe launched by the OS to open files (`os_open.rs`).
+                    os_open::hold(req);
+                } else {
+                    requests::handle(app.handle(), req, None);
+                    logs::info("document read");
+                }
             }
             if let Some(l) = listener
                 .lock()
@@ -393,6 +399,8 @@ fn run_app(request: Option<Request>, listener: Option<instance::Listener>) {
             preview::document_headings,
             app_commands::log_message,
             app_commands::open_log_folder,
+            app_commands::help_document,
+            app_commands::open_releases_page,
             app_commands::install_cli,
             app_commands::uninstall_cli,
             links::open_url,
@@ -413,7 +421,16 @@ fn run_app(request: Option<Request>, listener: Option<instance::Listener>) {
         }
     };
     app.run(|app, event| match event {
-        tauri::RunEvent::Ready => quit::install_terminate_hook(app),
+        tauri::RunEvent::Ready => {
+            quit::install_terminate_hook(app);
+            os_open::ready(app);
+        }
+        // Finder "Open With", `open file.md`, a drop on the Dock icon (§15).
+        #[cfg(target_os = "macos")]
+        tauri::RunEvent::Opened { urls } => {
+            logs::info(&format!("open event: {} url(s)", urls.len()));
+            os_open::opened(app, &urls);
+        }
         // The last window closed (no exit code): keep running (§13.1).
         tauri::RunEvent::ExitRequested {
             code: None, api, ..

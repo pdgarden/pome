@@ -282,6 +282,38 @@ pub fn open_log_folder() -> Result<(), String> {
     reveal(&dir)
 }
 
+/// The user docs bundled with the app (step 31): `guide`, `shortcuts`.
+const HELP_DOCS: [(&str, &str); 2] = [("guide", "guide.md"), ("shortcuts", "shortcuts.md")];
+
+/// Path of a bundled help document (opened read-only in a tab).
+#[tauri::command]
+pub fn help_document(app: tauri::AppHandle, name: String) -> Result<String, String> {
+    use tauri::Manager;
+    let file = HELP_DOCS
+        .iter()
+        .find(|(n, _)| *n == name)
+        .map(|(_, f)| *f)
+        .ok_or_else(|| format!("no help document {name}"))?;
+    let path = app
+        .path()
+        .resource_dir()
+        .map_err(|e| e.to_string())?
+        .join("docs")
+        .join(file);
+    if !path.is_file() {
+        return Err(format!("{} is missing from the app", path.display()));
+    }
+    Ok(path.to_string_lossy().into_owned())
+}
+
+/// Where releases are published ("Check for Updates…": no updater in v1, §15).
+const RELEASES_URL: &str = "https://github.com/pdgarden/pome/releases";
+
+#[tauri::command]
+pub fn open_releases_page() -> Result<(), String> {
+    crate::links::open_url(RELEASES_URL.to_owned())
+}
+
 #[tauri::command]
 pub async fn install_cli() -> Result<Value, String> {
     #[cfg(target_os = "macos")]

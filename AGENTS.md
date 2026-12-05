@@ -17,7 +17,9 @@ Rust needs `~/.cargo/env` in the shell (`source ~/.cargo/env` if `cargo` isn't f
 | Task | Command |
 |---|---|
 | Run the app | `npm run tauri dev` · with a file: `npm run tauri dev -- -- -- "$PWD/README.md:10:3"` (three `--`: past npm, past tauri's runner args, to the app; absolute path: relative ones resolve against the dev binary's cwd) |
-| Release build (`.app`) | `npm run tauri build` |
+| Release build (`.app` + `.dmg`) | `npm run tauri build` (host arch) · universal as released: `npm run tauri build -- --target universal-apple-darwin` (both Rust targets installed) |
+| Release | `dev/RELEASE.md`: `npm run release:prepare -- X.Y.Z` (version files + changelog via git-cliff), tag `vX.Y.Z` → `.github/workflows/release.yml` drafts the GitHub Release · version check: `npm run set-version` |
+| User docs | `docs/guide.md` (by hand), `docs/shortcuts.md` (generated: `npm run docs:shortcuts` after a keymap / title change; a test fails when stale) |
 | Frontend tests | `npm test` (vitest) |
 | Rust tests | `cargo test --workspace` |
 | Lint | `npm run lint` (ESLint + Prettier) · `cargo clippy --workspace --all-targets -- -D warnings` · `cargo fmt --all --check` |

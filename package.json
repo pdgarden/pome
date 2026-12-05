@@ -1,7 +1,7 @@
 {
   "name": "pome",
   "private": true,
-  "version": "0.1.0",
+  "version": "1.0.0-rc.1",
   "license": "MIT",
   "type": "module",
   "scripts": {
@@ -18,7 +18,10 @@
     "e2e": "node e2e/run-macos.mjs",
     "e2e:memory": "node e2e/memory-macos.mjs",
     "visual": "playwright test -c e2e/visual/playwright.config.mjs",
-    "visual:update": "playwright test -c e2e/visual/playwright.config.mjs --update-snapshots"
+    "visual:update": "playwright test -c e2e/visual/playwright.config.mjs --update-snapshots",
+    "set-version": "node scripts/version.mjs",
+    "release:prepare": "node scripts/release.mjs prepare",
+    "docs:shortcuts": "UPDATE_DOCS=1 vitest run app/src/shortcuts-sheet.test.ts"
   },
   "dependencies": {
     "@codemirror/autocomplete": "^6.20.4",

@@ -1,7 +1,6 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
   "productName": "pome",
-  "version": "0.1.0",
   "identifier": "dev.pome.app",
   "build": {
     "frontendDist": "../dist",
@@ -44,13 +43,32 @@
   },
   "bundle": {
     "active": true,
-    "targets": ["app"],
+    "targets": ["app", "dmg"],
     "icon": [
       "icons/32x32.png",
       "icons/128x128.png",
       "icons/128x128@2x.png",
       "icons/icon.icns",
       "icons/icon.ico"
-    ]
+    ],
+    "category": "DeveloperTool",
+    "shortDescription": "A fast markdown editor with live preview",
+    "copyright": "© 2026 pdgarden, MIT License",
+    "resources": {
+      "../docs/guide.md": "docs/guide.md",
+      "../docs/shortcuts.md": "docs/shortcuts.md"
+    },
+    "fileAssociations": [
+      {
+        "ext": ["md", "markdown"],
+        "name": "Markdown document",
+        "role": "Editor",
+        "rank": "Alternate"
+      }
+    ],
+    "macOS": {
+      "minimumSystemVersion": "12.0",
+      "signingIdentity": "-"
+    }
   }
 }

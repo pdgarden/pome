@@ -385,13 +385,13 @@ Tested with HTML snapshot tests on a corpus of documents (GFM spec examples, rea
 - **Theme**: one app-wide theme mode, `auto` / `light` / `dark` (`RENDERING_SPEC.md` §3), applying to the window chrome, the editor and the preview together. The preview `d` shortcut, the status bar toggle and the chord `Mod+Alt+K T` (cycle) change this same setting. Editor color themes are derived from the same tokens. Two **color palettes**: GitHub (default) and Solarized, each with a light and a dark variant; settings `theme.light` / `theme.dark` (`github` / `solarized`) choose the palette used for each appearance, so the mode cycle is unchanged. User theme files (custom tokens) are MAY (backlog).
 - **Top edge**: with no tab bar shown (a single tab, `tabBar: auto`), a hairline at the top of the content (where the tab bar's bottom border would be) separates it from the title bar.
 - **Notifications**: the preview toast style (`RENDERING_SPEC.md` §5) is reused for app messages (saved, reloaded, errors); errors stay until dismissed.
-- **Help**: `F1` opens a keyboard shortcut reference (searchable), including the preview shortcuts.
+- **Help**: `F1` opens a keyboard shortcut reference (searchable), including the preview shortcuts. The Help menu also has the guide, the shortcuts sheet and Check for Updates… (§15), Copy Diagnostics and Open Log Folder (§13.6).
 
 ## 11. Settings and state
 
 - **Settings**: JSON files with comments, in the OS config folder (`~/Library/Application Support/pome/`, `%APPDATA%\pome\`, `$XDG_CONFIG_HOME/pome/`):
   - `settings.json`: user preferences (all settings mentioned in this spec, preview settings of `RENDERING_SPEC.md` §17 included). Keys are flat and dotted like VS Code (`"editor.fontSize": 14`); nested objects are accepted. Opened in the editor itself via `Mod+,` (created on first open with every setting commented out at its default), with completion and validation from a JSON schema (`settings.schema.json`, written next to it, also usable by other editors through `"$schema"`). Unknown keys and wrong values are reported (toast) and the default is used for them. Changes apply live. Toggles that change a setting (theme) write it into the file, keeping its comments.
-  - `keybindings.json`: overrides, VS Code format (`key`, `command`, `when`), where `when` can test `editorFocus`, `previewFocus`, `view == split`, etc. A `"-command.id"` entry removes that command's default binding, an empty `command` unbinds the key; key strings use VS Code syntax (`cmd+shift+p`, chords `ctrl+k ctrl+s`; `cmd` = the Meta key on every platform). Opened by "Preferences: Open Keyboard Shortcuts (JSON)" (created with a commented example, completion of command ids and `when` keys); applied live; bad entries are reported once (toast with their line) and skipped, the rest applies.
+  - `keybindings.json`: overrides, VS Code format (`key`, `command`, `when`), where `when` can test `editorFocus`, `previewFocus`, `view == split`, etc. A `"-command.id"` entry removes that command's default binding, an empty `command` unbinds the key; `"os": "mac" | "windows" | "linux"` (pome's addition) limits an entry to one platform, so one file can be shared across machines; key strings use VS Code syntax (`cmd+shift+p`, chords `ctrl+k ctrl+s`; `cmd` = the Meta key on every platform). Opened by "Preferences: Open Keyboard Shortcuts (JSON)" (created with a commented example, completion of command ids and `when` keys); applied live; bad entries are reported once (toast with their line) and skipped, the rest applies.
 - **Defaults** MUST make the app good with no settings file.
 - **Session** (SHOULD, setting `restoreSession`, default on when launched without a file): windows, their tabs, order and active tab are restored on the next launch (with hot-exit buffers, §4.2). `pome file.md` with no running instance opens just that file (plus restored windows only if the setting is `always`).
 - **State** (not user-edited, app data folder): recent files, recently closed tabs, window geometry, split ratio, **per root folder** (LRU of 50) the file tabs of the last window closed with that root (§3; untitled buffers excluded), and **per file** (keyed by absolute path, LRU of 500 files): view (Zen included, §6), cursor / selections, scroll, folds, preview scroll. Reopening a file restores them (`:line` in the CLI wins for the cursor).
@@ -520,13 +520,14 @@ Planned features (not in v1):
 
 | Platform | Packages |
 |---|---|
-| macOS | Universal (`arm64` + `x86_64`) `.app` in a `.dmg`, signed and notarized; Homebrew cask. macOS 12+. |
-| Windows | `.msi` and per-user `.exe` installer (WebView2 bootstrap), plus a portable `.zip`; `winget`. Windows 10+. |
-| Linux | AppImage, `.deb`, `.rpm`; Flatpak later. `x86_64` and `arm64`. |
+| macOS | Universal (`arm64` + `x86_64`) `.app` in a `.dmg`, ad hoc signed, **not notarized** (no Apple Developer account: the first open needs Open Anyway / `xattr`, documented in the README, the guide and the cask); Homebrew cask in the owner's tap (`brew install pdgarden/tap/pome`). macOS 12+. Built by the release workflow on a `v*` tag (`dev/RELEASE.md`). |
+| Windows (after v1) | `.msi` and per-user `.exe` installer (WebView2 bootstrap), plus a portable `.zip`; `winget`. Windows 10+. |
+| Linux (after v1) | AppImage, `.deb`, `.rpm`; Flatpak later. `x86_64` and `arm64`. |
 
-- File associations for `.md` / `.markdown` (opt-in on Windows / Linux), "Open with pome".
+- File associations for `.md` / `.markdown` (opt-in on Windows / Linux), "Open with pome". On macOS pome declares itself an editor of both, not the default handler (rank Alternate); files opened by the OS (Finder, `open`, a drop on the Dock icon) open like `pome <file>` (§3), cold or warm.
 - CLI on PATH (§3).
-- Auto-update: off by default; when enabled, uses Tauri's signed updater.
+- Auto-update: after v1 (Tauri's signed updater, off by default). Until then **Help → Check for Updates…** opens the Releases page in the browser.
+- User docs ship with the app: a one-page guide and a keyboard shortcuts sheet generated from the default keymap (it can't drift from it), opened read-only in Preview by **Help → pome Guide** / **Keyboard Shortcuts Sheet** (`help.guide`, `help.shortcutsSheet`); `F1` stays the in-app reference with the user's own bindings.
 
 ## 16. Planning, decisions, risks
 

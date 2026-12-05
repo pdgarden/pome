@@ -654,6 +654,9 @@ function registerCommands(): void {
   );
   r('file.reveal', `File: ${REVEAL}`, () => revealTab(cur()), 'hasFile');
   r('help.shortcuts', 'Help: Keyboard Shortcuts Reference', toggleShortcutReference);
+  r('help.guide', 'Help: pome Guide', () => openHelpDocument('guide'));
+  r('help.shortcutsSheet', 'Help: Keyboard Shortcuts Sheet', () => openHelpDocument('shortcuts'));
+  r('help.checkForUpdates', 'Help: Check for Updates… (Releases Page)', checkForUpdates);
   // Editing (§5.1, §5.2): from the keys (CodeMirror's keymap) or the palette.
   for (const c of EDIT_COMMANDS)
     r(c.id, c.title, editorCommand(c.id, c.run as (v: EditorView) => boolean), editor);
@@ -1191,6 +1194,25 @@ async function openLogFolder(): Promise<void> {
     await invoke('open_log_folder');
   } catch (e) {
     toasts.show(`Couldn’t open the log folder: ${String(e)}`, { kind: 'error' });
+  }
+}
+
+/** Help menu (step 31): a bundled doc, read-only, in Preview. */
+async function openHelpDocument(name: 'guide' | 'shortcuts'): Promise<void> {
+  try {
+    const path = await invoke<string>('help_document', { name });
+    await openTargets([{ path, readonly: true, cliView: 'preview' }]);
+  } catch (e) {
+    toasts.show(`Couldn’t open the help: ${String(e)}`, { kind: 'error' });
+  }
+}
+
+/** No updater in v1 (§15): the Releases page in the browser. */
+async function checkForUpdates(): Promise<void> {
+  try {
+    await invoke('open_releases_page');
+  } catch (e) {
+    toasts.show(`Couldn’t open the releases page: ${String(e)}`, { kind: 'error' });
   }
 }
 

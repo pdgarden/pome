@@ -53,6 +53,15 @@ Cheatsheet staleness test; version-sync script test (all three files agree); a u
 - Open a `.md` from Finder with "Open with pome", read the guide and shortcuts from the Help menu.
 - Use the rc daily until the v1 gate; notes in `dev/notes/FEEDBACK.md`.
 
+Checked by Claude (2026-12-05): local universal build (`lipo -archs` → `x86_64 arm64`, `codesign --verify --deep --strict`, `LSMinimumSystemVersion` 12.0, `.md` / `.markdown` Editor + Alternate, docs in `Resources/docs/`); "Open with" via LaunchServices on a renamed copy (own bundle id, `POME_INSTANCE`, temp `HOME`): cold → one window with the file, warm → a tab in the running app, bare launch → `Untitled-1`; version / changelog / cask / sheet tests.
+
+Not checked by Claude (screen locked, or needs the owner's go-ahead):
+- **Help menu** in the app: pome Guide and Keyboard Shortcuts Sheet open read-only in Preview (with the "Edit anyway" banner), Check for Updates… opens the Releases page, also with no window open (keep running).
+- The **release workflow** on GitHub (tag `v1.0.0-rc.1`), the downloaded (quarantined) `.dmg`'s first open on macOS 15+ (Open Anyway), Gatekeeper's wording for an ad hoc signed app.
+- **Homebrew**: the `pdgarden/homebrew-tap` repo (to create), `brew install pdgarden/tap/pome`, first open after it.
+- Finder's own "Open With → pome" menu (tested through `open -a`, which sends the same Apple Event) and a drop on the Dock icon.
+- `pome` CLI install from `/Applications/pome.app`.
+
 ## Notes and pitfalls
 
 - A universal build needs both Rust targets (`rustup target add x86_64-apple-darwin aarch64-apple-darwin`) locally and in CI.

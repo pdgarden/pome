@@ -231,10 +231,14 @@ pub fn should_detach() -> bool {
         return false;
     }
     let forced = std::env::var("POME_DETACH").is_ok_and(|v| v == "1");
-    let tty = std::io::stdin().is_terminal()
+    has_terminal() && (forced || !cfg!(debug_assertions))
+}
+
+/// A terminal on any standard stream (started from a shell, not by the OS).
+pub fn has_terminal() -> bool {
+    std::io::stdin().is_terminal()
         || std::io::stdout().is_terminal()
-        || std::io::stderr().is_terminal();
-    tty && (forced || !cfg!(debug_assertions))
+        || std::io::stderr().is_terminal()
 }
 
 /// The `.app` bundle holding the running executable, if any (macOS).

@@ -69,6 +69,8 @@ const WINDOWLESS: &[(&str, bool)] = &[
     ("settings.open", true),
     ("settings.openKeybindings", true),
     ("help.shortcuts", true),
+    ("help.guide", true),
+    ("help.shortcutsSheet", true),
     ("palette.open", true),
 ];
 
@@ -229,7 +231,11 @@ pub fn model() -> Vec<(&'static str, Vec<Entry>)> {
         (
             "Help",
             vec![
+                Cmd("help.guide", "pome Guide"),
                 Cmd("help.shortcuts", "Keyboard Shortcuts"),
+                Cmd("help.shortcutsSheet", "Keyboard Shortcuts Sheet"),
+                Sep,
+                Cmd("help.checkForUpdates", "Check for Updates…"),
                 Sep,
                 Cmd("app.copyDiagnostics", "Copy Diagnostics"),
                 Cmd("app.openLogFolder", "Open Log Folder"),
@@ -447,7 +453,12 @@ fn run_in_focused(app: &AppHandle, id: &str) {
         .find(|w| w.is_focused().unwrap_or(false))
         .map(|w| w.label().to_owned())
         .or_else(|| app.state::<crate::windows::Windows>().last_focused());
-    if let Some(label) = target {
+    if id == "help.checkForUpdates" && target.is_none() {
+        // Opens the browser: no window needed.
+        if let Err(e) = crate::app_commands::open_releases_page() {
+            crate::logs::warn(&format!("releases page: {e}"));
+        }
+    } else if let Some(label) = target {
         let _ = app.emit_to(
             tauri::EventTarget::webview_window(&label),
             "run-command",
