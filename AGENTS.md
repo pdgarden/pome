@@ -25,6 +25,8 @@ Rust needs `~/.cargo/env` in the shell (`source ~/.cargo/env` if `cargo` isn't f
 | Benchmarks | `npm run bench` (criterion, `pome-render`) |
 | Render snapshots | `INSTA_UPDATE=always cargo test -p pome-render --test corpus`, then review the `.snap` diff in git (corpus in `crates/pome-render/tests/corpus/`) |
 | Render a file (debug) | `cargo run -p pome-render --example render -- file.md` (JSON) |
+| Release checks (CSP, no remote URL in `dist/`) | `npm run build && node scripts/check-release.mjs` |
+| CI | `.github/workflows/ci.yml`: `checks` (Linux) + `macos` required on PRs; `fuzz`, `bench` on `main` |
 | Fuzz | `cd crates/pome-render && cargo +nightly fuzz run render -- -max_total_time=60` (nightly + `cargo-fuzz` installed) |
 
 ## Layout
@@ -36,6 +38,8 @@ src-tauri/              Tauri 2 app (binary `pome`), tauri.conf.json, capabiliti
 app/                    frontend (Vite root): TypeScript strict, no UI framework
   index.html, src/      app shell (editor, panes, commands)
   preview.html, preview/ preview iframe (mdv port)
+scripts/                build-time scripts: hljs tables, release checks, CI summaries
+.github/workflows/      CI (step 29)
 bench/                  measurement scripts + generated test documents
 assets/                 app icon, README screenshot
 dev/                    agent workflow: PROGRESS.md, PLAN.md

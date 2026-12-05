@@ -86,3 +86,4 @@ Every measurement row, sorted by step. Current numbers vs §13 targets: `docs/ME
 | 2026-12-02 | 26 | Startup `mixed-2000.md` A/B vs step 25 build, 3 × 7 runs interleaved, load 2.6 | editor first paint new 746 / 749 / 722 · old 733 / 726 / 740 · memory 258 MiB both | < 500 ms | same |
 | 2026-12-02 | 26 | Installed size | 11.94 MiB (step 25 build: 11.92) | < 20 MB | `measure-macos.mjs size` |
 | 2026-12-03 | 27 | Bundle | main 751.6 KB (748.5 before; +3.1, gzip +1.1: insert session field, keys, source wrapper, settings); lazy `insert-picker` chunk 5.8 KB (gzip 2.7) | < ~2 KB growth | `vite build` |
+| 2026-12-05 | 29 | CI run time, PR #1 | cold cache: `checks` 3m45s, `macos` 13m19s (clippy 3.6, test 3.9, `tauri build` 4.6 min) · warm: `checks` 1m24s, `macos` 7m23s | `checks` < ~5 min, `macos` < ~15 min | GitHub Actions ubuntu-latest / macos-latest |

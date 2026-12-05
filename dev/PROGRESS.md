@@ -6,7 +6,7 @@ Living state of the implementation. Start every session with:
 
 ## Next step
 
-**Step 29** (CI): *"Implement `dev/plan/29-ci.md`"*.
+**Step 30** (E2E & visual tests, macOS): *"Implement `dev/plan/30-e2e-visual.md`"*. Before it: owner check 29 (merge PR #1, branch protection).
 
 ## Sources of truth
 
@@ -67,7 +67,7 @@ Status: `todo` · `in progress` · `done` · `blocked` · `skipped`. Rows of fin
 | — | **Review gate Phase 6**: polish | | done | 2026-12-05 | `phase 6 review gate` |
 | — | **Phase 7 briefs**: macOS v1 scope decided by the owner, briefs 28–31 written | `dev/plan/28`–`31` | done | 2026-12-05 | `phase 7 briefs` |
 | 28 | Repo layout, conventions, GitHub | `dev/plan/28-repo-conventions.md` | done | 2026-12-05 | `chore: repo layout, conventions (step 28)` |
-| 29 | CI | `dev/plan/29-ci.md` | todo | | |
+| 29 | CI | `dev/plan/29-ci.md` | done | 2026-12-05 | `ci: GitHub Actions checks, macOS build, fuzz, bench (step 29)` |
 | 30 | E2E & visual tests (macOS) | `dev/plan/30-e2e-visual.md` | todo | | |
 | 31 | Packaging, docs, release process (macOS) | `dev/plan/31-packaging-docs-release.md` | todo | | |
 | — | **Review gate v1**: macOS release (`v1.0.0`) | | todo | | |
@@ -90,7 +90,6 @@ One line each, with the step that should handle it (or `?`). Removed when done.
 - Scroll sync maps top-level blocks only (linear inside long lists / tables) → revisit if the owner sees drift.
 - Settings / keybindings errors have no inline diagnostics (toast with lines; needs `@codemirror/lint` + Rust positions) → backlog.
 - A new window with keep running (no window open) paints the editor in ~300 ms vs the §13 150 ms (new tab: 35 ms) → pre-warmed window (MAY, backlog) if the owner wants it.
-- CSP inactive under `tauri dev` (release only) → 29 (CI checks the release build).
 - WebKitGTK typing / IME / scroll unchecked → 32.
 - Editor keys are matched by CodeMirror on the US physical key for `Mod`+punctuation (`Mod+/`, `Mod+]`), app keys on the character → 30 (layout tests).
 - Fence grammars: ~45 languages in the editor (hand list), the rest plain (preview has all 193) → add on request.
@@ -102,6 +101,7 @@ One line each, with the step that should handle it (or `?`). Removed when done.
 
 Newest first. Full logs (with each step's manual checks and numbers): `dev/archive/progress-phases-0-2.md`, `dev/archive/progress-phase-3.md`, `dev/archive/progress-phase-4.md`, `dev/archive/progress-phase-5.md`, `dev/archive/progress-phase-6.md`.
 
+- 2026-12-05 — **29** CI: `.github/workflows/ci.yml` (`checks` Linux, `macos` with `.app` artifact, `fuzz` + `bench` on `main`), `scripts/check-release.mjs` (CSP + no remote URL in `dist/`), bundle sizes and bench table in job summaries, README badge; PR #1.
 - 2026-12-05 — **28** repo layout: agent files under `dev/`, `AGENTS.md` (+ `CLAUDE.md` import, git conventions), `LICENSE`, README + screenshot; public repo `pdgarden/pome` created, pushed as one squashed commit (old history on local `backup/pre-public`).
 - 2026-12-05 — **Phase 7 briefs** (28–31): owner chose a macOS-only v1 from a public GitHub repo (ad hoc signed, no Apple account), agent files under `dev/`, `AGENTS.md`, trunk-based + Conventional Commits; Windows / Linux → Phase 8.
 - 2026-12-05 — **Review gate Phase 6 passed** by the owner (happy with the app, no feedback notes); phase compacted. Owner is rethinking Phase 7 (cross-platform maybe not in the first release).
