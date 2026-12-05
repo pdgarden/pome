@@ -29,3 +29,8 @@
 - 2026-12-05 · 28 · Step commits: `type(scope): <title> (step NN)` (Conventional Commits) instead of `step NN: …` · conventions section in `AGENTS.md` · step 28
 - 2026-12-05 · 28 · Public history starts at one squashed commit as `pdgarden` (old history kept locally on a backup branch) · owner · step 28
 - 2026-12-05 · 28 · README screenshot from the release app with a neutral demo document, `POME_INSTANCE` test instance (owner's pome untouched) · step 28
+- 2026-12-05 · 29 · CI jobs per OS: `checks` on Linux (frontend + `pome-render`, no WebKitGTK), `macos` (clippy / tests of the whole workspace, release `.app` artifact 7 days); both required on PRs · fast feedback; Linux app is Phase 8
+- 2026-12-05 · 29 · `fuzz` (60 s, nightly, `cargo-fuzz` via `taiki-e/install-action`) on `main` + weekly, `bench` on `main` only, criterion table in the job summary, no gate · shared runners too noisy for a 10 % gate
+- 2026-12-05 · 29 · Release checks in `scripts/check-release.mjs` (Linux job, on the Vite build): CSP set and local-only for scripts / styles / fonts / connect, no remote URL in `dist/` except an allowlist of inert strings (XML namespaces, library error-message links) · closes "CSP inactive under `tauri dev`"
+- 2026-12-05 · 29 · Bundle sizes in the job summary, compared with the last `main` run through an Actions cache entry (`bundle-size-main-*`) · cheap, no artifact download, no extra permission
+- 2026-12-05 · 29 · CI fails on pending snapshots (`INSTA_UPDATE=no`) and on any file a step leaves in the tree (`git status --porcelain`)
