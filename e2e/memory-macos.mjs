@@ -5,10 +5,21 @@
 // footprint of the app and its WebKit processes sampled every 30 s.
 //
 //   npm run e2e:memory [-- --minutes 10 --every 30]
+//   bisecting a growth: --actions type,scroll,views,tabs,split-editor,split-preview
+//                       --settings '{"preview.minimap": false}'   --no-reclaim
 //
 // Same isolation and permission as `npm run e2e` (own instance, temporary
-// HOME, Accessibility for System Events). Prints the samples and the growth
-// between the first and the last third of the session.
+// HOME, Accessibility for System Events). Prints the samples, the growth
+// between the first and the last third of the session, and the leak figure:
+// the footprint after WebKit reclaims memory, at the start and at the end.
+//
+// WebKit keeps garbage and freed memory until the system asks for it back:
+// the plain footprint climbs during heavy use (+300 MiB in 10 min) and is
+// returned on memory pressure. The script posts `org.WebKit.lowMemory`
+// (what WebKit does on memory pressure: GC, caches dropped) before the
+// first and after the last sample; every WebKit process on the machine gets
+// it (Safari drops some caches: harmless). `--no-reclaim` skips it.
+import { execFileSync } from 'node:child_process';
 import { copyFileSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -36,6 +47,9 @@ const opt = (name, dflt) => {
 };
 const minutes = opt('minutes', 10);
 const every = opt('every', 30);
+const reclaimOn = !args.includes('--no-reclaim');
+const ai = args.indexOf('--actions');
+const actions = new Set((ai >= 0 ? args[ai + 1] : 'type,scroll,views,tabs').split(','));
 
 requireApp();
 if (screenLocked()) {
@@ -50,7 +64,12 @@ if (!canSendKeys()) {
 const root = mkdtempSync(join(tmpdir(), 'pome-memory-'));
 const home = join(root, 'home');
 mkdirSync(configDir(home), { recursive: true });
-writeFileSync(join(configDir(home), 'settings.json'), '{ "defaultView": "split" }\n');
+const si = args.indexOf('--settings');
+const extra = si >= 0 ? JSON.parse(args[si + 1]) : {};
+writeFileSync(
+  join(configDir(home), 'settings.json'),
+  JSON.stringify({ defaultView: 'split', ...extra }) + '\n',
+);
 const docs = join(root, 'docs');
 mkdirSync(docs);
 const main = join(docs, 'mixed-2000.md');
@@ -68,33 +87,70 @@ await sleep(2000);
 const pids = () => [run.child.pid, ...webkitPids().filter((p) => !before.has(p))];
 const MiB = (b) => b / 2 ** 20;
 const total = () => MiB(Object.values(footprints(pids())).reduce((a, b) => a + b, 0));
+const breakdown = () =>
+  Object.entries(footprints(pids()))
+    .map(([k, b]) => `${k} ${MiB(b).toFixed(0)}`)
+    .join(' · ');
 
 /** One round of use (~10 s): type and delete, scroll, switch views and tabs. */
 async function round(i) {
   frontmost(run.child.pid);
   await sleep(200);
-  keyCode(KEY.digit[3], ['command']); // Split
-  keystroke('memory check words ');
-  await sleep(300);
-  for (let k = 0; k < 19; k++) keyCode(51); // Backspace
-  for (let k = 0; k < 5; k++) {
-    keyCode(i % 2 ? KEY.pageUp : KEY.pageDown);
-    await sleep(80);
+  if (actions.has('type')) {
+    keyCode(KEY.digit[3], ['command']); // Split
+    keystroke('memory check words ');
+    await sleep(300);
+    for (let k = 0; k < 19; k++) keyCode(51); // Backspace
   }
-  keyCode(KEY.digit[4], ['command']); // Preview
-  await sleep(700);
-  keyCode(KEY.digit[2], ['command']); // Editor
-  await sleep(500);
-  keyCode(KEY.digit[3], ['command']); // Split
-  await sleep(700);
-  keyCode(KEY.pageDown, ['control']); // next tab
-  await sleep(1500);
-  keyCode(KEY.pageDown, ['control']);
-  await sleep(1000);
+  if (actions.has('scroll')) {
+    for (let k = 0; k < 5; k++) {
+      keyCode(i % 2 ? KEY.pageUp : KEY.pageDown);
+      await sleep(80);
+    }
+  }
+  if (actions.has('views')) {
+    keyCode(KEY.digit[4], ['command']); // Preview
+    await sleep(700);
+    keyCode(KEY.digit[2], ['command']); // Editor
+    await sleep(500);
+    keyCode(KEY.digit[3], ['command']); // Split
+    await sleep(700);
+  }
+  if (actions.has('split-editor')) {
+    keyCode(KEY.digit[2], ['command']); // Editor
+    await sleep(700);
+    keyCode(KEY.digit[3], ['command']); // Split
+    await sleep(700);
+  }
+  if (actions.has('split-preview')) {
+    keyCode(KEY.digit[4], ['command']); // Preview
+    await sleep(700);
+    keyCode(KEY.digit[3], ['command']); // Split
+    await sleep(700);
+  }
+  if (actions.has('tabs')) {
+    keyCode(KEY.pageDown, ['control']); // next tab
+    await sleep(1500);
+    keyCode(KEY.pageDown, ['control']);
+    await sleep(1000);
+  } else {
+    await sleep(1000);
+  }
 }
 
+/** Footprint after WebKit gave back what it can (GC, caches, free pages). */
+async function reclaimed() {
+  if (!reclaimOn) return null;
+  execFileSync('notifyutil', ['-p', 'org.WebKit.lowMemory']);
+  await sleep(5000);
+  return total();
+}
+
+// Warm-up: both tabs' previews built, every view drawn once, before the base.
+for (let i = 0; i < 3; i++) await round(i);
+const base = await reclaimed();
 const samples = [{ t: 0, mib: total() }];
-console.log(`t 0 s: ${samples[0].mib.toFixed(0)} MiB`);
+console.log(`t 0 s: ${samples[0].mib.toFixed(0)} MiB (${breakdown()})`);
 const start = Date.now();
 let next = every * 1000;
 for (let i = 0; Date.now() - start < minutes * 60_000; i++) {
@@ -106,6 +162,8 @@ for (let i = 0; Date.now() - start < minutes * 60_000; i++) {
     next += every * 1000;
   }
 }
+const end = await reclaimed();
+console.log(`processes at the end: ${breakdown()}`);
 await pome.killAll();
 rmSync(root, { recursive: true, force: true });
 
@@ -117,3 +175,8 @@ console.log(
   `\n${minutes} min, ${samples.length} samples: first third median ${first.toFixed(0)} MiB · ` +
     `last third ${last.toFixed(0)} MiB · growth ${(last - first).toFixed(0)} MiB · max ${max.toFixed(0)} MiB`,
 );
+if (base !== null && end !== null)
+  console.log(
+    `after reclaim (org.WebKit.lowMemory): start ${base.toFixed(0)} MiB · end ${end.toFixed(0)} MiB · ` +
+      `retained growth ${(end - base).toFixed(0)} MiB`,
+  );

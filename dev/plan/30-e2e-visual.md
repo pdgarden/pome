@@ -25,12 +25,12 @@ The main user flows are checked end to end on the real macOS app, and the previe
 
 ## Acceptance criteria
 
-- [ ] `npm run e2e` passes every scenario on the release `.app`, without touching a running pome (owner's) or its state.
-- [ ] Layout tests for US / AZERTY / QWERTZ green; the `Mod`+punctuation rule decided (fix or spec §12 line).
-- [ ] Visual job green in CI; changing a preview CSS color makes it fail with a readable diff (tried on a branch).
-- [ ] Memory check run once; results in `dev/notes/MEASUREMENTS.md`.
-- [ ] `measure-macos.mjs typing` leaves no crash backup.
-- [ ] `cargo test --workspace` and `npm test` green, clippy / typecheck / lint clean.
+- [x] `npm run e2e` passes every scenario on the release `.app`, without touching a running pome (owner's) or its state.
+- [x] Layout tests for US / AZERTY / QWERTZ green; the `Mod`+punctuation rule decided (fix or spec §12 line).
+- [x] Visual job green in CI; changing a preview CSS color makes it fail with a readable diff (tried on a branch).
+- [x] Memory check run once; results in `dev/notes/MEASUREMENTS.md`.
+- [x] `measure-macos.mjs typing` leaves no crash backup.
+- [x] `cargo test --workspace` and `npm test` green, clippy / typecheck / lint clean.
 
 ## Tests
 
@@ -38,9 +38,9 @@ This step is mostly tests: E2E scripts, layout unit tests, visual baselines. Kee
 
 ## Owner check
 
-Checked by Claude: layout tests (US / French / German, macOS and Windows / Linux) green; `⌘⇧:` didn't toggle comments in the real app on the owner's French layout before the fix (System Events probe); real WKWebView key events recorded on French. Visual job green on PR #4 (CI runner reproduces the local baselines); throwaway PR #5 (body text `#1f2328` → `#2f2338`) went red with per-screenshot pixel counts and the report artifact, closed and deleted. A first E2E run happened with the screen locked (keys went to the lock screen, nothing painted): the runner now refuses to start when locked. Not checked yet: the E2E scenarios and the memory check on the unlocked machine.
+Checked by Claude: layout tests (US / French / German, macOS and Windows / Linux) green; `⌘⇧:` didn't toggle comments in the real app on the owner's French layout before the fix (System Events probe); real WKWebView key events recorded on French. Visual job green on PR #4 (CI runner reproduces the local baselines); throwaway PR #5 (body text `#1f2328` → `#2f2338`) went red with per-screenshot pixel counts and the report artifact, closed and deleted. A first E2E run happened with the screen locked (keys went to the lock screen, nothing painted): the runner now refuses to start when locked. Second part: `npm run e2e` 8 / 8 pass (40 s) on the release `.app`; memory check run (10 min): no leak after WebKit reclaim (retained growth 1 MiB), the plain footprint climbs ~200 MiB and is returned on memory pressure (`MEASUREMENTS.md`).
 
-- Run `npm run e2e` once yourself (screen unlocked, hands off for ~2 min; grant Accessibility to the terminal if asked): 8 scenarios, `layout-keys` runs only on the French layout.
+- Optional: run `npm run e2e` once yourself (screen unlocked, hands off for ~1 min): 8 scenarios, `layout-keys` runs only on the French layout. `npm run e2e:memory` takes ~11 min and posts `org.WebKit.lowMemory` (Safari etc. drop caches).
 - Skim the visual baselines in `e2e/visual/__screenshots__/` (light / dark, Solarized on 01, 04, 07): they are now "approved".
 - Try on your layout: `⌘⇧:` toggles a comment, `⌘⌥⇧)` / `⌘⌥⇧(` indent / outdent (they type `]` / `[`), `⌘⇧$` next tab. Before, `⌘$` indented (US position of `]`): it no longer does (§12).
 - Make `visual` a required check in the branch ruleset (with `checks` and `macos`, owner check 29).

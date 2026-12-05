@@ -88,3 +88,7 @@ Every measurement row, sorted by step. Current numbers vs §13 targets: `docs/ME
 | 2026-12-03 | 27 | Bundle | main 751.6 KB (748.5 before; +3.1, gzip +1.1: insert session field, keys, source wrapper, settings); lazy `insert-picker` chunk 5.8 KB (gzip 2.7) | < ~2 KB growth | `vite build` |
 | 2026-12-05 | 29 | CI run time, PR #1 | cold cache: `checks` 3m45s, `macos` 13m19s (clippy 3.6, test 3.9, `tauri build` 4.6 min) · warm: `checks` 1m24s, `macos` 7m23s | `checks` < ~5 min, `macos` < ~15 min | GitHub Actions ubuntu-latest / macos-latest |
 | 2026-12-05 | 30 | CI visual job | cold 3m39s · warm 46 s | < ~5 min | macos-latest |
+| 2026-12-05 | 30 | E2E `npm run e2e`, release `.app` | 8 / 8 scenarios pass in 40 s | < ~3 min | M3, screen unlocked |
+| 2026-12-05 | 30 | Memory, 10 min session (`e2e:memory`, no reclaim) | 444 → 821 MiB, growth first / last third 189 MiB; bisect (3 min each): type +17, scroll +88, views +227 (Split↔Editor +7, Split↔Preview +172; minimap off +53), tabs +30; all in WebContent "WebKit malloc" | no growth | before the reclaim metric |
+| 2026-12-05 | 30 | Memory after `org.WebKit.lowMemory` | Split↔Preview 2 min: 739 → 244 MiB after reclaim; Playwright WebKit with forced GC flat (91 → 95 MiB, 150 resizes) | — | growth = uncollected garbage |
+| 2026-12-05 | 30 | Memory, 10 min session, reclaim metric | no warm-up: 281 → 342 (second tab's preview built in the session); 3 warm-up rounds: **343 → 345 MiB, retained 1 MiB**; plain footprint 345 → 569, max 580 | no growth | `npm run e2e:memory` |
