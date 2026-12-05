@@ -118,7 +118,7 @@
     --color-prettylights-syntax-markup-bold: #1f2328;
     --color-prettylights-syntax-markup-italic: #1f2328;
     --color-prettylights-syntax-storage-modifier-import: #1f2328;
-    --fgColor-default: #1f2328;
+    --fgColor-default: #2f2338;
     --focus-outlineColor: var(--borderColor-accent-emphasis);
     --borderColor-neutral-muted: var(--borderColor-muted);
   }
