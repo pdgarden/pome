@@ -77,7 +77,7 @@ Backlog items pulled into v1 get a row here (e.g. `B1`) placed where they'll be 
 
 ## Blocked / waiting on the owner
 
-- Step 28 push: owner to OK `git push -u origin main` (one squashed commit), then check the repo page (brief 28 → Owner check).
+- (none)
 
 ## Open follow-ups
 
@@ -102,7 +102,7 @@ One line each, with the step that should handle it (or `?`). Removed when done.
 
 Newest first. Full logs (with each step's manual checks and numbers): `dev/archive/progress-phases-0-2.md`, `dev/archive/progress-phase-3.md`, `dev/archive/progress-phase-4.md`, `dev/archive/progress-phase-5.md`, `dev/archive/progress-phase-6.md`.
 
-- 2026-12-05 — **28** repo layout: agent files under `dev/`, `AGENTS.md` (+ `CLAUDE.md` import, git conventions), `LICENSE`, README + screenshot; public repo `pdgarden/pome` created, history squashed to one commit (old history on local `backup/pre-public`); push waiting on the owner.
+- 2026-12-05 — **28** repo layout: agent files under `dev/`, `AGENTS.md` (+ `CLAUDE.md` import, git conventions), `LICENSE`, README + screenshot; public repo `pdgarden/pome` created, pushed as one squashed commit (old history on local `backup/pre-public`).
 - 2026-12-05 — **Phase 7 briefs** (28–31): owner chose a macOS-only v1 from a public GitHub repo (ad hoc signed, no Apple account), agent files under `dev/`, `AGENTS.md`, trunk-based + Conventional Commits; Windows / Linux → Phase 8.
 - 2026-12-05 — **Review gate Phase 6 passed** by the owner (happy with the app, no feedback notes); phase compacted. Owner is rethinking Phase 7 (cross-platform maybe not in the first release).
 - **Phase 6 — polish (steps 25–27 + owner requests, 2026-12-02 → 04), owner checks passed.** Editing keys (block moves `Cmd+↑/↓`, `Cmd+L`, `Cmd+Y`, case chords), overlay fields get editing keys, list inline colors; Zen as a 4th view (per tab, per file) with column hint; hairlines; preview jump on `Cmd+Click`; Solarized palettes; insert picker `;;` (typed table size); cursor context lines; folder tabs restored; drawn task checkboxes. Deviations: main bundle +3.1 KB in 27. Details: `dev/archive/progress-phase-6.md`.
