@@ -25,91 +25,65 @@
 // it needs the Accessibility permission (System Settings → Privacy &
 // Security → Accessibility). Build first: `npm run tauri build`.
 import { execFileSync, spawn } from 'node:child_process';
-import { existsSync, mkdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import {
+  existsSync,
+  mkdirSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  statSync,
+  writeFileSync,
+} from 'node:fs';
 import { homedir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import {
+  APP,
+  BIN,
+  dataDir,
+  footprints,
+  median,
+  ms,
+  now,
+  osascript,
+  percentile,
+  PerfLog,
+  requireApp,
+  screenLocked,
+  ROOT,
+  sleep,
+  webkitPids,
+} from '../e2e/lib/macos.mjs';
 
-const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-// `POME_APP=/path/pome.app` measures another build (A/B runs).
-const APP = process.env.POME_APP ?? join(ROOT, 'target/release/bundle/macos/pome.app');
-const BIN = join(APP, 'Contents/MacOS/pome');
-const LOG = join(homedir(), 'Library/Application Support/dev.pome.app/logs/pome.log');
+const log = new PerfLog(homedir());
 
-const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-const now = () => performance.timeOrigin + performance.now();
+const logSize = () => log.size();
+const logLines = (from) => log.lines(from);
+const waitFor = (from, pattern, timeoutMs) => log.waitFor(from, pattern, timeoutMs);
 
 function opt(args, name, dflt) {
   const i = args.indexOf(`--${name}`);
   return i >= 0 ? args[i + 1] : dflt;
 }
 
-function percentile(xs, p) {
-  const s = [...xs].sort((a, b) => a - b);
-  return s[Math.min(Math.max(Math.ceil((p / 100) * s.length), 1), s.length) - 1];
-}
-const median = (xs) => percentile(xs, 50);
-const ms = (x) => (x === undefined || Number.isNaN(x) ? '—' : `${x.toFixed(0)} ms`);
-
-function logSize() {
-  return existsSync(LOG) ? statSync(LOG).size : 0;
-}
-
-/** Log lines written since byte `from`: `{ at, what }`. */
-function logLines(from) {
-  if (!existsSync(LOG)) return [];
-  return readFileSync(LOG)
-    .subarray(from)
-    .toString()
-    .split('\n')
-    .filter(Boolean)
-    .map((l) => {
-      const [at, , what] = l.split('\t');
-      return { at: Number(at), what };
-    });
-}
-
-async function waitFor(from, pattern, timeoutMs) {
-  const end = Date.now() + timeoutMs;
-  while (Date.now() < end) {
-    const l = logLines(from).find((x) => pattern.test(x.what));
-    if (l) return l;
-    await sleep(20);
-  }
-  throw new Error(`timeout waiting for "${pattern}" in ${LOG}`);
-}
-
-function webkitPids() {
-  try {
-    return execFileSync('pgrep', ['-f', 'com.apple.WebKit'], { encoding: 'utf8' })
-      .split('\n')
-      .filter(Boolean)
-      .map(Number);
-  } catch {
-    return [];
-  }
-}
-
-/** Physical footprint (bytes) of each pid, as Activity Monitor's "Memory". */
-function footprints(pids) {
-  const out = {};
-  for (const pid of pids) {
+/**
+ * Removes the crash backups of `file` (the app is killed with unsaved
+ * typing): the user's next start would offer to restore them.
+ */
+function removeBackups(file) {
+  const dir = join(dataDir(homedir()), 'backups');
+  if (!existsSync(dir)) return 0;
+  let n = 0;
+  for (const name of readdirSync(dir)) {
     try {
-      const txt = execFileSync('footprint', ['-p', String(pid), '-f', 'bytes', '--noCategories'], {
-        encoding: 'utf8',
-        stdio: ['ignore', 'pipe', 'ignore'],
-      });
-      const m = txt.match(/Footprint:\s*(\d+)\s*B/);
-      const name = execFileSync('ps', ['-o', 'comm=', '-p', String(pid)], { encoding: 'utf8' })
-        .trim()
-        .split('/')
-        .pop();
-      if (m) out[`${name} (${pid})`] = Number(m[1]);
+      if (JSON.parse(readFileSync(join(dir, name), 'utf8')).path === file) {
+        rmSync(join(dir, name));
+        n++;
+      }
     } catch {
-      // process gone
+      // not a backup, or being written
     }
   }
-  return out;
+  return n;
 }
 
 const ENV = { ...process.env, POME_DEBUG_PERF: '1', POME_INSTANCE: 'bench' };
@@ -235,10 +209,6 @@ async function forward(args) {
     );
 }
 
-function osascript(script) {
-  return execFileSync('osascript', ['-e', script], { encoding: 'utf8' });
-}
-
 async function typing(args) {
   const target = args[0] ?? `${join(ROOT, 'bench/docs/mixed-2000.md')}:1000`;
   const keys = Number(opt(args, 'keys', 500));
@@ -267,6 +237,9 @@ end tell`);
   await sleep(1500); // last render
   const lines = logLines(run.from);
   run.child.kill('SIGKILL');
+  // Killed with the typed text unsaved: drop its crash backup (step 30).
+  await sleep(500);
+  removeBackups(resolve(target.replace(/:\d+(:\d+)?$/, '')));
   const keyLines = lines.filter((x) => x.what.startsWith('keys n='));
   console.log(
     `Typing ${keys} keys in ${target} (one every ${delay * 1000} ms + AppleScript overhead)`,
@@ -423,8 +396,9 @@ function size() {
 }
 
 const [cmd, ...rest] = process.argv.slice(2);
-if (!existsSync(BIN)) {
-  console.error(`${BIN} not found: run \`npm run tauri build\` first`);
+requireApp();
+if (['typing', 'scroll', 'warm'].includes(cmd) && screenLocked()) {
+  console.error('The screen is locked: unlock it first (keys would go to the lock screen).');
   process.exit(1);
 }
 const commands = { size, startup, typing, scroll, forward, quickopen, warm };

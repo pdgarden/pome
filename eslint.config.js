@@ -8,6 +8,9 @@ export default tseslint.config(
   js.configs.recommended,
   ...tseslint.configs.strict,
   { languageOptions: { globals: globals.browser } },
-  { files: ['bench/**/*.mjs', 'scripts/**/*.mjs'], languageOptions: { globals: globals.node } },
+  {
+    files: ['bench/**/*.mjs', 'scripts/**/*.mjs', 'e2e/**/*.mjs', 'e2e/**/*.ts'],
+    languageOptions: { globals: globals.node },
+  },
   prettier,
 );

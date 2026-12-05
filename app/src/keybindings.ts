@@ -41,14 +41,33 @@ export interface KeyEventLike {
 
 type KeyKind = 'letter' | 'digit' | 'punct' | 'named';
 
-interface Stroke {
+export interface Stroke {
   ctrl: boolean;
   meta: boolean;
   alt: boolean;
   shift: boolean;
   key: string;
   kind: KeyKind;
+  /** Event only: the single character produced (`/`, `]`, `&`), if any. */
+  char?: string;
+  /** Event only: the US character of the physical key (`BracketRight` → `]`). */
+  physical?: string;
 }
+
+/** US characters of the punctuation keys (`KeyboardEvent.code`). */
+const PHYSICAL_PUNCT: Record<string, string> = {
+  Backquote: '`',
+  Minus: '-',
+  Equal: '=',
+  BracketLeft: '[',
+  BracketRight: ']',
+  Backslash: '\\',
+  Semicolon: ';',
+  Quote: "'",
+  Comma: ',',
+  Period: '.',
+  Slash: '/',
+};
 
 const MODIFIER_KEYS = new Set([
   'Shift',
@@ -152,23 +171,33 @@ export function parseKeybinding(text: string, mac: boolean): Stroke[] {
  * - letters fall back to the physical key when the layout produces a
  *   non-Latin letter (Cyrillic `ы` on `KeyS` = `S`), or a macOS `Option`
  *   character / dead key (`⌥⌘K` gives `˚`).
+ * `char` and `physical` keep the character and the punctuation key's US
+ * position for `strokeMatches` (a digit key typing `(`, a dead key).
  */
 export function eventStroke(e: KeyEventLike, mac: boolean): Stroke | null {
   if (MODIFIER_KEYS.has(e.key)) return null;
   const mods = { ctrl: e.ctrlKey, meta: e.metaKey, alt: e.altKey, shift: e.shiftKey };
+  const extra: Pick<Stroke, 'char' | 'physical'> = {};
+  if (isSingleChar(e.key) && e.key !== ' ') extra.char = e.key;
+  const physicalPunct = PHYSICAL_PUNCT[e.code];
+  if (physicalPunct) extra.physical = physicalPunct;
   const digit = /^Digit(\d)$/.exec(e.code);
-  if (digit?.[1]) return { ...mods, key: digit[1], kind: 'digit' };
+  if (digit?.[1]) return { ...mods, ...extra, key: digit[1], kind: 'digit' };
   const physical = /^Key([A-Z])$/.exec(e.code)?.[1]?.toLowerCase();
   if (isSingleChar(e.key)) {
-    if (isAsciiLetter(e.key)) return { ...mods, key: e.key.toLowerCase(), kind: 'letter' };
+    if (isAsciiLetter(e.key))
+      return { ...mods, ...extra, key: e.key.toLowerCase(), kind: 'letter' };
     if (physical && (/\p{L}/u.test(e.key) || (mac && e.altKey))) {
-      return { ...mods, key: physical, kind: 'letter' };
+      return { ...mods, ...extra, key: physical, kind: 'letter' };
     }
     if (e.key === ' ') return { ...mods, key: 'Space', kind: 'named' };
-    return { ...mods, key: e.key, kind: 'punct' };
+    return { ...mods, ...extra, key: e.key, kind: 'punct' };
   }
   if ((e.key === 'Dead' || e.key === 'Unidentified') && physical) {
     return { ...mods, key: physical, kind: 'letter' };
+  }
+  if (e.key === 'Dead' || e.key === 'Unidentified') {
+    return { ...mods, ...extra, key: e.key, kind: 'named' };
   }
   return { ...mods, key: e.key, kind: 'named' };
 }
@@ -184,13 +213,27 @@ export function isAltGrText(e: KeyEventLike, mac: boolean): boolean {
   return e.ctrlKey && e.altKey && !e.metaKey && isSingleChar(e.key) && !/^[a-z0-9]$/i.test(e.key);
 }
 
-function strokeMatches(binding: Stroke, ev: Stroke): boolean {
-  if (binding.key !== ev.key) return false;
-  if (binding.ctrl !== ev.ctrl || binding.meta !== ev.meta || binding.alt !== ev.alt) return false;
-  // Punctuation: Shift is part of the character produced (`Mod+/` is
-  // `Mod+Shift+:` on AZERTY), so it only counts when the binding names it.
-  if (binding.kind === 'punct' && !binding.shift) return true;
-  return binding.shift === ev.shift;
+/**
+ * Whether an event stroke matches a binding's stroke (§12):
+ * - punctuation without `Shift` / `Alt` in the binding = the key typing that
+ *   character, whatever `Shift` (and on macOS `Option`) it takes: `Mod+/` is
+ *   `⌘⇧:` on AZERTY, `Mod+]` is `⌘⌥⇧)` on a French Mac;
+ * - punctuation with `Shift` or `Alt` in the binding (`Mod+Shift+]`,
+ *   `Mod+Alt+[`) = the physical key at that US position, modifiers exact,
+ *   since those modifiers change the character typed;
+ * - letters, digits and named keys: key and modifiers exact.
+ */
+export function strokeMatches(binding: Stroke, ev: Stroke, mac: boolean): boolean {
+  if (binding.ctrl !== ev.ctrl || binding.meta !== ev.meta) return false;
+  if (binding.kind === 'punct') {
+    if (binding.shift || binding.alt) {
+      return ev.physical === binding.key && binding.shift === ev.shift && binding.alt === ev.alt;
+    }
+    if ((ev.char ?? (ev.kind === 'punct' ? ev.key : undefined)) !== binding.key) return false;
+    return mac || !ev.alt;
+  }
+  if (binding.key !== ev.key || binding.kind !== ev.kind) return false;
+  return binding.alt === ev.alt && binding.shift === ev.shift;
 }
 
 const MAC_KEYS: Record<string, string> = {
@@ -325,8 +368,8 @@ export class KeybindingDispatcher {
         ctx,
         (s) =>
           s.length === 2 &&
-          strokeMatches(s[0] as Stroke, prefix) &&
-          strokeMatches(s[1] as Stroke, ev),
+          strokeMatches(s[0] as Stroke, prefix, this.o.mac) &&
+          strokeMatches(s[1] as Stroke, ev, this.o.mac),
       );
       if (hit) {
         this.hint(null);
@@ -340,7 +383,10 @@ export class KeybindingDispatcher {
       return true; // the second key of a chord never reaches the editor
     }
 
-    const hit = this.find(ctx, (s) => s.length === 1 && strokeMatches(s[0] as Stroke, ev));
+    const hit = this.find(
+      ctx,
+      (s) => s.length === 1 && strokeMatches(s[0] as Stroke, ev, this.o.mac),
+    );
     if (hit) {
       this.o.registry.execute(hit.binding.command);
       return true;
@@ -348,7 +394,9 @@ export class KeybindingDispatcher {
     // `when` clauses of chords are checked on the full chord, as in VS Code.
     const isPrefix = this.compiled.some(
       (c) =>
-        !c.binding.editor && c.strokes.length === 2 && strokeMatches(c.strokes[0] as Stroke, ev),
+        !c.binding.editor &&
+        c.strokes.length === 2 &&
+        strokeMatches(c.strokes[0] as Stroke, ev, this.o.mac),
     );
     if (isPrefix) {
       this.pending = ev;

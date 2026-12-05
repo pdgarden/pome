@@ -30,7 +30,8 @@ describe('editorKeymap', () => {
     const keys = editorKeymap(defaultKeymapFor(false));
     expect(keys.find((k) => k.key === 'Mod-Alt-k d')).toBeUndefined();
     expect(keys.find((k) => k.key === 'Mod-Shift-p')).toBeUndefined();
-    expect(keys.at(-1)?.key).toBe('Mod-z');
+    expect(keys.filter((k) => k.key).at(-1)?.key).toBe('Mod-z');
+    expect(keys.at(-1)?.any).toBeDefined();
     expect(keys.find((k) => k.key === 'Mod-y')?.preventDefault).toBe(true);
     expect(editorKeymap(defaultKeymapFor(true)).find((k) => k.key === 'Mod-y')).toBeDefined();
     expect(keys.find((k) => k.key === 'Escape')?.preventDefault).toBe(false);

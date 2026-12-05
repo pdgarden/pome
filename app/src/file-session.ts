@@ -178,6 +178,7 @@ export class FileSession {
     this.replace(text, true);
     this.refreshDirty();
     if (!this.dirty) return;
+    perfLog('banner: restored from crash backup');
     this.o.banners.show('restored', {
       message: 'Restored unsaved changes from a session that didn’t close normally.',
       actions: [
