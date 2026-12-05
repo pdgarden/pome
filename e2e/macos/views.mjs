@@ -7,7 +7,7 @@ export default async function views(t) {
     [2, /^view · editor · editor$/],
     [4, /^view · preview · preview$/],
     [3, /^view · split · (editor \+ preview|preview \+ editor)$/],
-    [1, /^view · zen · editor$/],
+    [1, /^zen · on$/],
     [1, /^view · split · /], // Zen again: back to the view it came from
   ];
   for (const [digit, pattern] of steps) {

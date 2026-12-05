@@ -27,9 +27,10 @@ export default defineConfig({
   globalSetup: './global-setup.mjs',
   expect: {
     toHaveScreenshot: {
-      // Antialiasing noise only: a color or layout change goes far beyond.
+      // Per pixel 0.02 (YIQ): 0.05 and the default 0.2 let a body-text color
+      // change (#1f2328 → #2f2338) pass. At most 0.1 % of pixels may differ.
       maxDiffPixelRatio: 0.001,
-      threshold: 0.2,
+      threshold: 0.02,
       animations: 'disabled',
       caret: 'hide',
     },

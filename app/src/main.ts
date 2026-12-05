@@ -865,6 +865,7 @@ function setZen(on: boolean, { back, from, quiet }: ZenChange = {}): void {
     if (views.state.view !== 'editor') views.setView('editor');
   }
   zen = on;
+  perfLog(`zen · ${on ? 'on' : 'off'}`);
   zenEscape.reset();
   document.documentElement.classList.toggle('zen', zen);
   applyDisplay();

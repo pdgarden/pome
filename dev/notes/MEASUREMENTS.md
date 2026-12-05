@@ -42,7 +42,7 @@ node bench/gen-tree.mjs && node bench/measure-macos.mjs quickopen   # bench/tree
 node bench/measure-macos.mjs warm                                    # keep running: close the last window, then pome file.md
 ```
 
-`typing` needs the screen unlocked and the terminal allowed under Privacy & Security → Accessibility. It kills a dirty app, which leaves a crash backup: remove it before startup runs.
+`typing` needs the screen unlocked and the terminal allowed under Privacy & Security → Accessibility. It kills a dirty app and then removes the crash backup it left (30).
 
 Key-to-screen: the keydown's `timeStamp` → just after the next paint (`requestAnimationFrame` + a posted message). It doesn't include the OS input path, the compositor or the display. Keys come from System Events, one every ~60 ms.
 
