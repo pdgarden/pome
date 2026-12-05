@@ -22,6 +22,7 @@ Machine: Apple M3 (2023, faster than the "2020-class laptop" of §13), macOS 26 
 | Installed size | < 20 MB | 10.36 MiB (22) | 4.93 (01) → 7.45 (05) → 8.47 (12) → 9.88 (13) → 9.92 (15) | ✓ |
 | Render, `render_2000_lines` (criterion) | — | 5.77 ms (10) | — | ✓ |
 | CI run time (GitHub Actions, 29) | `checks` < ~5 min · `macos` < ~15 min (warm cache) | cold cache: `checks` 3m45s, `macos` 13m19s (clippy 3.6, test 3.9, `tauri build` 4.6 min) · warm: **`checks` 1m24s, `macos` 7m23s** | — | ✓ |
+| CI `visual` job (30) | < ~5 min | cold cache 3m39s, warm **46 s** (46 screenshots, Playwright WebKit on `macos-latest`) | — | ✓ |
 | Fuzz, 60 s | no panic | 82 939 runs, clean (10) | — | ✓ |
 | Bundles | small first screen | main 752 KB (27) · preview entry 54 KB · engines, palette, quick pick, shortcut reference, find panel, go to, follow link, completion sources, fence grammars, tab bar, `Ctrl+Tab` list, context menu, Quick Open (5.7 KB), user keybindings (2.1 KB) lazy (24) | 634 (15) → 646 (17) → 658 (18) → 664 (19) → 688 (20) → 716 (21) → 734 (22) → 740 (23) → 744 → 747 (25) → 748 (26: Solarized CSS in the preview bundle) → 752 (27: insert picker trigger; list + snippets lazy, 5.8 KB) | — |
 | Tabs (§4.1, §13.1) | switch < 16 ms · released preview back < 100 ms · + < 10 MB per background tab | switch 6–10 ms Editor, 8–15 ms Split; re-created preview first paint 83–93 ms (`mixed-2000`); 6 vs 1 tab (Editor) +2–6 MiB; Split, 6 tabs visited (3 previews kept) 317 MiB (22) | — | ✓ |
