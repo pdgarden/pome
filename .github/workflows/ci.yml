@@ -1,0 +1,151 @@
+# CI (step 29). Required to merge a PR (branch protection): `checks`, `macos`.
+# Linux runs what needs no WebKitGTK (frontend, pome-render); macOS builds the
+# app (src-tauri). Fuzz and bench report on `main` only.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  schedule:
+    - cron: '17 4 * * 1' # weekly fuzz run (Monday 04:17 UTC)
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  CARGO_TERM_COLOR: always
+  # Snapshot mismatches fail; nothing is written (no silent `.snap.new`).
+  INSTA_UPDATE: 'no'
+
+jobs:
+  checks:
+    name: checks
+    if: github.event_name != 'schedule'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: lts/*
+          cache: npm
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+      - uses: Swatinem/rust-cache@v2
+
+      - run: npm ci
+      - name: Lint
+        run: npm run lint
+      - name: Typecheck
+        run: npm run typecheck
+      - name: Frontend tests
+        run: npm test
+
+      - name: Vite build
+        run: npm run build
+      - name: Release checks (CSP, no remote URLs)
+        run: node scripts/check-release.mjs
+      - name: Restore last main bundle sizes
+        uses: actions/cache/restore@v6
+        with:
+          path: bundle-size.json
+          key: bundle-size-main-${{ github.run_id }}
+          restore-keys: bundle-size-main-
+      - name: Bundle sizes
+        run: |
+          node scripts/bundle-size.mjs --previous bundle-size.json --json bundle-size.new.json >> "$GITHUB_STEP_SUMMARY"
+          mv bundle-size.new.json bundle-size.json
+      - name: Save bundle sizes (main)
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        uses: actions/cache/save@v6
+        with:
+          path: bundle-size.json
+          key: bundle-size-main-${{ github.run_id }}
+
+      - name: cargo fmt
+        run: cargo fmt --all --check
+      - name: cargo clippy (pome-render)
+        run: cargo clippy -p pome-render --all-targets -- -D warnings
+      - name: cargo test (pome-render)
+        run: cargo test -p pome-render
+      - name: No stray files (pending snapshots…)
+        run: |
+          rm -f bundle-size.json
+          test -z "$(git status --porcelain)" || { git status --porcelain; exit 1; }
+
+  macos:
+    name: macos
+    if: github.event_name != 'schedule'
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: lts/*
+          cache: npm
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy
+      - uses: Swatinem/rust-cache@v2
+
+      - run: npm ci
+      # The Tauri build script embeds `dist/`: build it before clippy / test.
+      - name: Vite build
+        run: npm run build
+      - name: cargo clippy
+        run: cargo clippy --workspace --all-targets -- -D warnings
+      - name: cargo test
+        run: cargo test --workspace
+      - name: Release build (.app)
+        run: npm run tauri build
+      - name: Zip the app
+        run: ditto -c -k --keepParent target/release/bundle/macos/pome.app pome-macos-${{ github.sha }}.zip
+      - uses: actions/upload-artifact@v7
+        with:
+          name: pome-macos-${{ github.sha }}
+          path: pome-macos-${{ github.sha }}.zip
+          retention-days: 7
+          if-no-files-found: error
+
+  fuzz:
+    name: fuzz
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: dtolnay/rust-toolchain@nightly
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: crates/pome-render/fuzz
+      - uses: taiki-e/install-action@v2
+        with:
+          tool: cargo-fuzz
+      - name: Fuzz render() for 60 s
+        working-directory: crates/pome-render
+        run: cargo +nightly fuzz run render -- -max_total_time=60
+      - name: Upload crash inputs
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: fuzz-artifacts
+          path: crates/pome-render/fuzz/artifacts
+          retention-days: 30
+
+  bench:
+    name: bench
+    if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - name: Benchmarks
+        run: npm run bench
+      - name: Summary
+        run: node scripts/bench-summary.mjs >> "$GITHUB_STEP_SUMMARY"

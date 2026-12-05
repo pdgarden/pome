@@ -1,5 +1,7 @@
 # pome
 
+[![CI](https://github.com/pdgarden/pome/actions/workflows/ci.yml/badge.svg)](https://github.com/pdgarden/pome/actions/workflows/ci.yml)
+
 A fast, offline desktop markdown editor: a CodeMirror 6 source editor next to a live, GitHub-style preview, in a small Tauri 2 app with a pure Rust renderer.
 
 **Status:** macOS, pre-1.0 (`0.x`). Windows and Linux come after v1.

@@ -31,7 +31,7 @@ export default defineConfig({
   },
   test: {
     root: import.meta.dirname,
-    include: ['app/**/*.test.ts'],
+    include: ['app/**/*.test.ts', 'scripts/**/*.test.mjs'],
     environment: 'node',
   },
 });
