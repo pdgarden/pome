@@ -6,7 +6,7 @@ Living state of the implementation. Start every session with:
 
 ## Next step
 
-**Step 30** (E2E & visual tests, macOS): *"Implement `dev/plan/30-e2e-visual.md`"*. Before it: owner check 29 (merge PR #1, branch protection).
+**Step 30, second part**: run `npm run e2e` and `npm run e2e:memory` with the screen unlocked, fix what fails, record the memory numbers, finish PR #4. Then step 31. Owner: branch protection (owner check 29, add `visual`).
 
 ## Sources of truth
 
@@ -68,7 +68,7 @@ Status: `todo` · `in progress` · `done` · `blocked` · `skipped`. Rows of fin
 | — | **Phase 7 briefs**: macOS v1 scope decided by the owner, briefs 28–31 written | `dev/plan/28`–`31` | done | 2026-12-05 | `phase 7 briefs` |
 | 28 | Repo layout, conventions, GitHub | `dev/plan/28-repo-conventions.md` | done | 2026-12-05 | `chore: repo layout, conventions (step 28)` |
 | 29 | CI | `dev/plan/29-ci.md` | done | 2026-12-05 | `ci: GitHub Actions checks, macOS build, fuzz, bench (step 29)` |
-| 30 | E2E & visual tests (macOS) | `dev/plan/30-e2e-visual.md` | todo | | |
+| 30 | E2E & visual tests (macOS) | `dev/plan/30-e2e-visual.md` | in progress | 2026-12-05 | PR #4 |
 | 31 | Packaging, docs, release process (macOS) | `dev/plan/31-packaging-docs-release.md` | todo | | |
 | — | **Review gate v1**: macOS release (`v1.0.0`) | | todo | | |
 | 32–34 | **Phase 8** (after v1): Windows & Linux hardening, CI / E2E, packaging | — | todo | | |
@@ -86,12 +86,11 @@ One line each, with the step that should handle it (or `?`). Removed when done.
 - `Ctrl+PageDown` from a focused preview scrolled it by a page (seen in part 1); not reproduced in 22 with real key events → watch.
 - Print (WebKit limits): no code block backgrounds, a heading can end a page → accept or revisit after v1.
 - Raw HTML can forge `class="code"` / `data-*` (treated as hints only); single-line `$$x$$` renders inline → `?`.
-- `measure-macos.mjs typing` leaves a crash backup (kills a dirty app) → 30.
 - Scroll sync maps top-level blocks only (linear inside long lists / tables) → revisit if the owner sees drift.
 - Settings / keybindings errors have no inline diagnostics (toast with lines; needs `@codemirror/lint` + Rust positions) → backlog.
 - A new window with keep running (no window open) paints the editor in ~300 ms vs the §13 150 ms (new tab: 35 ms) → pre-warmed window (MAY, backlog) if the owner wants it.
 - WebKitGTK typing / IME / scroll unchecked → 32.
-- Editor keys are matched by CodeMirror on the US physical key for `Mod`+punctuation (`Mod+/`, `Mod+]`), app keys on the character → 30 (layout tests).
+- E2E scenarios and the memory check not run yet (screen locked during session 30) → 30, second part.
 - Fence grammars: ~45 languages in the editor (hand list), the rest plain (preview has all 193) → add on request.
 - Main bundle 716 KB (+23.7 in 20, +28 in 21 vs ~10 target): `StreamLanguage` (~8 KB) rides in `@codemirror/language`; dropping legacy modes (shell, TOML…) or lazy palette-only table / list ops (~4 KB) would trim it; startup A/B shows no regression → `?`.
 - `pome` with no app running but another pome of the same bundle id open (an old build, a dev `POME_INSTANCE`): `open -a` activates that one and the command times out → 31 (packaging) if seen.
@@ -101,6 +100,7 @@ One line each, with the step that should handle it (or `?`). Removed when done.
 
 Newest first. Full logs (with each step's manual checks and numbers): `dev/archive/progress-phases-0-2.md`, `dev/archive/progress-phase-3.md`, `dev/archive/progress-phase-4.md`, `dev/archive/progress-phase-5.md`, `dev/archive/progress-phase-6.md`.
 
+- 2026-12-05 — **30** (part 1, PR #4): layout tests US / AZERTY / QWERTZ; `Mod`+punctuation editing keys now matched on the character like app keys (AZERTY `⌘⇧:` comment fix), shifted punctuation on the physical key (§12); `e2e/` (8 System Events scenarios, own instance + temp `HOME`, memory script, shared helpers with bench); Playwright visual job (46 baselines); bench `typing` cleans its crash backup. E2E / memory runs pending (screen locked).
 - 2026-12-05 — **29** CI: `.github/workflows/ci.yml` (`checks` Linux, `macos` with `.app` artifact, `fuzz` + `bench` on `main`), `scripts/check-release.mjs` (CSP + no remote URL in `dist/`), bundle sizes and bench table in job summaries, README badge; PR #1.
 - 2026-12-05 — **28** repo layout: agent files under `dev/`, `AGENTS.md` (+ `CLAUDE.md` import, git conventions), `LICENSE`, README + screenshot; public repo `pdgarden/pome` created, pushed as one squashed commit (old history on local `backup/pre-public`).
 - 2026-12-05 — **Phase 7 briefs** (28–31): owner chose a macOS-only v1 from a public GitHub repo (ad hoc signed, no Apple account), agent files under `dev/`, `AGENTS.md`, trunk-based + Conventional Commits; Windows / Linux → Phase 8.

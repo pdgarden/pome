@@ -22,11 +22,13 @@ Rust needs `~/.cargo/env` in the shell (`source ~/.cargo/env` if `cargo` isn't f
 | Rust tests | `cargo test --workspace` |
 | Lint | `npm run lint` (ESLint + Prettier) · `cargo clippy --workspace --all-targets -- -D warnings` · `cargo fmt --all --check` |
 | Typecheck | `npm run typecheck` |
+| E2E (macOS, local) | `npm run e2e [-- scenario…]` on the release `.app` (screen unlocked, Accessibility for the terminal; own instance + temp `HOME`) · memory: `npm run e2e:memory` |
+| Visual baselines | `npm run visual` (Playwright WebKit, preview × corpus × themes) · `npm run visual:update`, then review the PNG diff (CI's `visual` job is the reference: `update-visual` dispatch) |
 | Benchmarks | `npm run bench` (criterion, `pome-render`) |
 | Render snapshots | `INSTA_UPDATE=always cargo test -p pome-render --test corpus`, then review the `.snap` diff in git (corpus in `crates/pome-render/tests/corpus/`) |
 | Render a file (debug) | `cargo run -p pome-render --example render -- file.md` (JSON) |
 | Release checks (CSP, no remote URL in `dist/`) | `npm run build && node scripts/check-release.mjs` |
-| CI | `.github/workflows/ci.yml`: `checks` (Linux) + `macos` required on PRs; `fuzz`, `bench` on `main` |
+| CI | `.github/workflows/ci.yml`: `checks` (Linux), `macos`, `visual` (macOS) on PRs; `fuzz`, `bench` on `main` |
 | Fuzz | `cd crates/pome-render && cargo +nightly fuzz run render -- -max_total_time=60` (nightly + `cargo-fuzz` installed) |
 
 ## Layout
@@ -41,6 +43,7 @@ app/                    frontend (Vite root): TypeScript strict, no UI framework
 scripts/                build-time scripts: hljs tables, release checks, CI summaries
 .github/workflows/      CI (step 29)
 bench/                  measurement scripts + generated test documents
+e2e/                    macOS E2E scenarios (System Events), memory check, visual baselines (Playwright)
 assets/                 app icon, README screenshot
 dev/                    agent workflow: PROGRESS.md, PLAN.md
   spec/                 EDITOR_SPEC.md, RENDERING_SPEC.md (target behavior)

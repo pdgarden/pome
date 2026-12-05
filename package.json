@@ -14,7 +14,11 @@
     "format": "prettier --write .",
     "typecheck": "tsc --noEmit",
     "bench": "cargo bench -p pome-render",
-    "tauri": "tauri"
+    "tauri": "tauri",
+    "e2e": "node e2e/run-macos.mjs",
+    "e2e:memory": "node e2e/memory-macos.mjs",
+    "visual": "playwright test -c e2e/visual/playwright.config.mjs",
+    "visual:update": "playwright test -c e2e/visual/playwright.config.mjs --update-snapshots"
   },
   "dependencies": {
     "@codemirror/autocomplete": "^6.20.4",
@@ -43,6 +47,7 @@
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
+    "@playwright/test": "^1.65.2",
     "@tauri-apps/cli": "^2.12.6",
     "eslint": "^10.15.0",
     "eslint-config-prettier": "^10.1.9",

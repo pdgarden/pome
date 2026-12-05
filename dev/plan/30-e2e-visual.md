@@ -38,8 +38,12 @@ This step is mostly tests: E2E scripts, layout unit tests, visual baselines. Kee
 
 ## Owner check
 
-- Run `npm run e2e` once yourself (grant Accessibility to the terminal if asked).
-- Skim the visual baselines (light / dark / Solarized): they are now "approved".
+Checked by Claude: layout tests (US / French / German, macOS and Windows / Linux) green; `⌘⇧:` didn't toggle comments in the real app on the owner's French layout before the fix (System Events probe); real WKWebView key events recorded on French. Visual job green on PR #4 (CI runner reproduces the local baselines); throwaway PR #5 (body text `#1f2328` → `#2f2338`) went red with per-screenshot pixel counts and the report artifact, closed and deleted. A first E2E run happened with the screen locked (keys went to the lock screen, nothing painted): the runner now refuses to start when locked. Not checked yet: the E2E scenarios and the memory check on the unlocked machine.
+
+- Run `npm run e2e` once yourself (screen unlocked, hands off for ~2 min; grant Accessibility to the terminal if asked): 8 scenarios, `layout-keys` runs only on the French layout.
+- Skim the visual baselines in `e2e/visual/__screenshots__/` (light / dark, Solarized on 01, 04, 07): they are now "approved".
+- Try on your layout: `⌘⇧:` toggles a comment, `⌘⌥⇧)` / `⌘⌥⇧(` indent / outdent (they type `]` / `[`), `⌘⇧$` next tab. Before, `⌘$` indented (US position of `]`): it no longer does (§12).
+- Make `visual` a required check in the branch ruleset (with `checks` and `macos`, owner check 29).
 
 ## Notes and pitfalls
 

@@ -15,6 +15,7 @@ import {
   type View,
   type ViewState,
 } from './layout';
+import { perfLog } from './perf';
 
 export interface ViewsOptions {
   workspace: HTMLElement;
@@ -65,6 +66,7 @@ export class Views {
     const after = before === view ? undefined : this.o.switching?.(before, view);
     this.state = { ...this.state, view };
     this.layout();
+    perfLog(`view · ${view} · ${this.visible.join(' + ') || 'editor'}`);
     if (view === 'editor' || view === 'preview') this.focus(view);
     else if (before !== 'split') this.focus(this.focused);
     this.o.onChange();
