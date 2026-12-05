@@ -2668,3 +2668,4 @@ async function listenFiles(): Promise<void> {
 }
 
 void start();
+export const unused = 1 ;;
