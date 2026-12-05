@@ -6,7 +6,7 @@ Living state of the implementation. Start every session with:
 
 ## Next step
 
-**Step 31**: packaging, docs, release process (macOS), brief `dev/plan/31-packaging-docs-release.md`. Owner: branch protection (owner check 29, add `visual`).
+**Step 31**: packaging, docs, release process (macOS), brief `dev/plan/31-packaging-docs-release.md`.
 
 ## Sources of truth
 
