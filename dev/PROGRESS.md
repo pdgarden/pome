@@ -6,7 +6,7 @@ Living state of the implementation. Start every session with:
 
 ## Next step
 
-**Review gate 0.1** (owner): use `v0.1.0-rc.1` daily, notes in `dev/notes/FEEDBACK.md`; at the gate, fixes first, then `npm run release:prepare -- 0.1.0` and tag `v0.1.0` (`dev/RELEASE.md`).
+**Write Phase 8 briefs** (32–34: Windows & Linux hardening, CI / E2E, packaging) per the procedure below; show them to the owner, then stop.
 
 ## Sources of truth
 
@@ -51,7 +51,7 @@ One step per session unless the owner asks for more. A step marked "may need two
 
 ## Steps
 
-Status: `todo` · `in progress` · `done` · `blocked` · `skipped`. Rows of finished phases: `dev/archive/progress-phases-0-2.md`, `dev/archive/progress-phase-3.md`, `dev/archive/progress-phase-4.md`, `dev/archive/progress-phase-5.md`, `dev/archive/progress-phase-6.md`.
+Status: `todo` · `in progress` · `done` · `blocked` · `skipped`. Rows of finished phases: `dev/archive/progress-phases-0-2.md`, `dev/archive/progress-phase-3.md`, `dev/archive/progress-phase-4.md`, `dev/archive/progress-phase-5.md`, `dev/archive/progress-phase-6.md`, `dev/archive/progress-phase-7.md`.
 
 | # | Step | Brief | Status | Date | Commit |
 |---|---|---|---|---|---|
@@ -65,12 +65,9 @@ Status: `todo` · `in progress` · `done` · `blocked` · `skipped`. Rows of fin
 | — | **Review gate Phase 5**: feature-complete on macOS (owner's notes → Phase 6) | | done | 2026-12-02 | `phase 5 review gate` |
 | 25–27 | **Phase 6**: polish (editing keys, Zen, Solarized, insert picker) + owner requests | `dev/plan/25`–`27` | done | 2026-12-04 | `owner request: task list checkboxes…` |
 | — | **Review gate Phase 6**: polish | | done | 2026-12-05 | `phase 6 review gate` |
-| — | **Phase 7 briefs**: macOS v1 scope decided by the owner, briefs 28–31 written | `dev/plan/28`–`31` | done | 2026-12-05 | `phase 7 briefs` |
-| 28 | Repo layout, conventions, GitHub | `dev/plan/28-repo-conventions.md` | done | 2026-12-05 | `chore: repo layout, conventions (step 28)` |
-| 29 | CI | `dev/plan/29-ci.md` | done | 2026-12-05 | `ci: GitHub Actions checks, macOS build, fuzz, bench (step 29)` |
-| 30 | E2E & visual tests (macOS) | `dev/plan/30-e2e-visual.md` | done | 2026-12-05 | `test: macOS E2E, layouts, visual baselines (step 30)` (#4) + `test: memory check after WebKit reclaim (step 30)` |
-| 31 | Packaging, docs, release process (macOS) | `dev/plan/31-packaging-docs-release.md` | done | 2026-12-06 | `build: macOS dmg, docs, release workflow (step 31)` (#7) |
-| — | **Review gate 0.1**: first macOS release (`v0.1.0`) | | todo | | |
+| 28–31 | **Phase 7**: repo + conventions, CI, E2E / visual tests, packaging + release (macOS) | `dev/plan/28`–`31` | done | 2026-12-06 | `build: macOS dmg, docs, release workflow (step 31)` (#7) |
+| — | **Review gate 0.1**: first macOS release, `v0.1.0` | | done | 2026-12-06 | `chore(release): v0.1.0` |
+| — | *Write Phase 8 briefs (32–34)* | | todo | | |
 | 32–34 | **Phase 8** (after 0.1): Windows & Linux hardening, CI / E2E, packaging | — | todo | | |
 
 Backlog items pulled into a release get a row here (e.g. `B1`) placed where they'll be done.
@@ -93,20 +90,15 @@ One line each, with the step that should handle it (or `?`). Removed when done.
 - Fence grammars: ~45 languages in the editor (hand list), the rest plain (preview has all 193) → add on request.
 - Main bundle 716 KB (+23.7 in 20, +28 in 21 vs ~10 target): `StreamLanguage` (~8 KB) rides in `@codemirror/language`; dropping legacy modes (shell, TOML…) or lazy palette-only table / list ops (~4 KB) would trim it; startup A/B shows no regression → `?`.
 - `pome` with no app running but another pome of the same bundle id open (an old build, a dev `POME_INSTANCE`): `open -a` activates that one and the command times out → not seen in 31; watch (remove old `.app` copies when installing the rc).
-- `CFBundleVersion` = `0.1.0-rc.1` (Apple expects numbers; harmless so far) → set `bundle.macOS.bundleVersion` if Finder complains.
+- Release notes (`scripts/release.mjs notes`) copy the `CHANGELOG.md` section as is: relative `docs/…` links break on the Release page (fixed by hand for `v0.1.0`) → make them absolute at the next release.
 - Once in step 06, `rou` appeared at the top of a file during scripted key tests; never reproduced → watch.
 
 ## Log
 
-Newest first. Full logs (with each step's manual checks and numbers): `dev/archive/progress-phases-0-2.md`, `dev/archive/progress-phase-3.md`, `dev/archive/progress-phase-4.md`, `dev/archive/progress-phase-5.md`, `dev/archive/progress-phase-6.md`.
+Newest first. Full logs (with each step's manual checks and numbers): `dev/archive/progress-phases-0-2.md`, `dev/archive/progress-phase-3.md`, `dev/archive/progress-phase-4.md`, `dev/archive/progress-phase-5.md`, `dev/archive/progress-phase-6.md`, `dev/archive/progress-phase-7.md`.
 
-- 2026-12-06 — **31** (part 2): version 0.1.0 instead of 1.0.0 (milestone "first release"), Homebrew tap dropped (`.dmg` only); PR #7 merged, `v0.1.0-rc.1` built by the release workflow, `.dmg` verified, owner first open OK, pre-release published.
-- 2026-12-05 — **31** (part 1): universal ad hoc signed `.dmg` (macOS 12+), `.md` / `.markdown` Open With (OS open events, cold / warm), Help → guide / generated shortcuts sheet / Check for Updates…, `keybindings.json` `os` field (was missing), version script, `cliff.toml` + hand-written 0.1.0-rc.1 changelog, `release.yml`, cask generator, `dev/RELEASE.md`; version 0.1.0-rc.1 (was 1.0.0-rc.1: owner keeps 0.x, milestone "v1" renamed "first release / 0.1"). Tag and owner checks pending; Homebrew tap dropped for 0.1 (owner, 2026-12-06).
-- 2026-12-05 — **30** (part 2): `npm run e2e` 8 / 8 pass; memory check: the plain footprint climbs ~200 MiB in 10 min (WebKit keeps garbage until pressure), so it now measures after `org.WebKit.lowMemory` with a warm-up: retained growth 1 MiB, no leak.
-- 2026-12-05 — **30** (part 1, PR #4): layout tests US / AZERTY / QWERTZ; `Mod`+punctuation editing keys now matched on the character like app keys (AZERTY `⌘⇧:` comment fix), shifted punctuation on the physical key (§12); `e2e/` (8 System Events scenarios, own instance + temp `HOME`, memory script, shared helpers with bench); Playwright visual job (46 baselines); bench `typing` cleans its crash backup. E2E / memory runs pending (screen locked).
-- 2026-12-05 — **29** CI: `.github/workflows/ci.yml` (`checks` Linux, `macos` with `.app` artifact, `fuzz` + `bench` on `main`), `scripts/check-release.mjs` (CSP + no remote URL in `dist/`), bundle sizes and bench table in job summaries, README badge; PR #1.
-- 2026-12-05 — **28** repo layout: agent files under `dev/`, `AGENTS.md` (+ `CLAUDE.md` import, git conventions), `LICENSE`, README + screenshot; public repo `pdgarden/pome` created, pushed as one squashed commit (old history on local `backup/pre-public`).
-- 2026-12-05 — **Phase 7 briefs** (28–31): owner chose a macOS-only v1 from a public GitHub repo (ad hoc signed, no Apple account), agent files under `dev/`, `AGENTS.md`, trunk-based + Conventional Commits; Windows / Linux → Phase 8.
+- 2026-12-06 — **Review gate 0.1 passed** by the owner (daily use of rc.1, no notes); `v0.1.0` released; phase compacted.
+- **Phase 7 — macOS first release 0.1 (steps 28–31, 2026-12-05 → 06).** Public repo `pdgarden/pome` (one squashed commit), `AGENTS.md`, trunk-based PRs + Conventional Commits; CI (Linux checks, macOS `.app`, visual baselines, fuzz / bench on `main`, release checks); macOS E2E (8 scenarios), layout tests, memory check after WebKit reclaim; universal ad hoc signed `.dmg`, Open With, Help guide / shortcuts sheet, git-cliff changelog, release workflow. Deviations: version 0.1.0 (not 1.0.0), no Homebrew tap. Details: `dev/archive/progress-phase-7.md`.
 - 2026-12-05 — **Review gate Phase 6 passed** by the owner (happy with the app, no feedback notes); phase compacted. Owner is rethinking Phase 7 (cross-platform maybe not in the first release).
 - **Phase 6 — polish (steps 25–27 + owner requests, 2026-12-02 → 04), owner checks passed.** Editing keys (block moves `Cmd+↑/↓`, `Cmd+L`, `Cmd+Y`, case chords), overlay fields get editing keys, list inline colors; Zen as a 4th view (per tab, per file) with column hint; hairlines; preview jump on `Cmd+Click`; Solarized palettes; insert picker `;;` (typed table size); cursor context lines; folder tabs restored; drawn task checkboxes. Deviations: main bundle +3.1 KB in 27. Details: `dev/archive/progress-phase-6.md`.
 

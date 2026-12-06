@@ -32,3 +32,7 @@ The owner's notes from real use. Claude reads this file when writing briefs; fix
 ## Phase 6 gate (2026-12-05)
 
 - 2026-12-05 · happy with the current state; no notes · gate passed. Rethinking Phase 7 scope (Windows / Linux maybe not in the first release)
+
+## Gate 0.1 (2026-12-06)
+
+- 2026-12-06 · happy with rc.1 after daily use; no notes · gate passed, `v0.1.0` released
