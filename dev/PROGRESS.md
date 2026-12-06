@@ -90,6 +90,7 @@ One line each, with the step that should handle it (or `?`). Removed when done.
 - Fence grammars: ~45 languages in the editor (hand list), the rest plain (preview has all 193) → add on request.
 - Main bundle 716 KB (+23.7 in 20, +28 in 21 vs ~10 target): `StreamLanguage` (~8 KB) rides in `@codemirror/language`; dropping legacy modes (shell, TOML…) or lazy palette-only table / list ops (~4 KB) would trim it; startup A/B shows no regression → `?`.
 - `pome` with no app running but another pome of the same bundle id open (an old build, a dev `POME_INSTANCE`): `open -a` activates that one and the command times out → not seen in 31; watch (remove old `.app` copies when installing the rc).
+- Release notes (`scripts/release.mjs notes`) copy the `CHANGELOG.md` section as is: relative `docs/…` links break on the Release page (fixed by hand for `v0.1.0`) → make them absolute at the next release.
 - Once in step 06, `rou` appeared at the top of a file during scripted key tests; never reproduced → watch.
 
 ## Log
