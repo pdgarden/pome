@@ -49,7 +49,7 @@ Cheatsheet staleness test; version-sync script test (all three files agree); a u
 
 ## Owner check
 
-- Install the rc from the GitHub Release `.dmg` (remove the dev / old `.app` first), and once with Homebrew.
+- Install the rc from the GitHub Release `.dmg` (remove the dev / old `.app` first).
 - Open a `.md` from Finder with "Open with pome", read the guide and shortcuts from the Help menu.
 - Use the rc daily until the 0.1 gate; notes in `dev/notes/FEEDBACK.md`.
 
@@ -58,7 +58,7 @@ Checked by Claude (2026-12-05): local universal build (`lipo -archs` → `x86_64
 Not checked by Claude (screen locked, or needs the owner's go-ahead):
 - **Help menu** in the app: pome Guide and Keyboard Shortcuts Sheet open read-only in Preview (with the "Edit anyway" banner), Check for Updates… opens the Releases page, also with no window open (keep running).
 - The **release workflow** on GitHub (tag `v0.1.0-rc.1`), the downloaded (quarantined) `.dmg`'s first open on macOS 15+ (Open Anyway), Gatekeeper's wording for an ad hoc signed app.
-- **Homebrew**: the `pdgarden/homebrew-tap` repo (to create), `brew install pdgarden/tap/pome`, first open after it.
+- **Homebrew**: dropped for 0.1 (owner, 2026-12-06), backlog.
 - Finder's own "Open With → pome" menu (tested through `open -a`, which sends the same Apple Event) and a drop on the Dock icon.
 - `pome` CLI install from `/Applications/pome.app`.
 

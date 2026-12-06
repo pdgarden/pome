@@ -17,8 +17,7 @@ A fast, offline desktop markdown editor: a CodeMirror 6 source editor next to a 
 
 macOS 12 or later, Apple Silicon or Intel.
 
-- **Download** the `.dmg` from the [latest release](https://github.com/pdgarden/pome/releases), open it, drag pome to Applications.
-- **Homebrew**: `brew install pdgarden/tap/pome`
+Download the `.dmg` from the [latest release](https://github.com/pdgarden/pome/releases), open it, drag pome to Applications.
 
 pome isn't notarized by Apple (no paid developer account), so macOS blocks its first open: open it once, then **System Settings → Privacy & Security → Open Anyway** (macOS 12–14: right-click → Open), or run `xattr -dr com.apple.quarantine /Applications/pome.app`.
 

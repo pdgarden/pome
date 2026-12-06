@@ -14,4 +14,4 @@ First public release candidate, macOS only (12+, universal: Apple Silicon and In
 - **Files**: atomic saves, encodings, external change detection, crash backups, read-only files.
 - **App**: tabs and windows rooted at folders, Quick Open, Open Recent, command palette for every action, `F1` shortcut reference, `keybindings.json` (with `os` per entry), `settings.json`, GitHub and Solarized palettes, light / dark / auto.
 - **CLI**: `pome file.md:line:col`, folders, stdin, `--wait` (`EDITOR`), `-n` / `-r`, single instance.
-- **Packaging**: `.dmg` and Homebrew cask (`brew install pdgarden/tap/pome`), "Open With pome" for `.md` / `.markdown`, guide and shortcuts sheet in the Help menu.
+- **Packaging**: universal `.dmg`, "Open With pome" for `.md` / `.markdown`, guide and shortcuts sheet in the Help menu.

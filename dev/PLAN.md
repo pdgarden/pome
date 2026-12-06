@@ -55,7 +55,7 @@ Owner's choice at gate 6: the first release is macOS only, from a public GitHub 
 | 28 | **Repo layout, conventions, GitHub**: agent files under `dev/`, `AGENTS.md` (+ `CLAUDE.md` import), `LICENSE`, README; trunk-based branches, Conventional Commits, SemVer; push to the public repo | §16 | S | — |
 | 29 | **CI**: GitHub Actions, Linux checks (lint, typecheck, frontend + `pome-render` tests) + macOS (all tests, release `.app`), fuzz smoke, bench report (no gate), CSP / no-remote-URL check | §13.1, §13.4 | M | 28 |
 | 30 | **E2E & visual tests (macOS)**: scripted UI flows on the release app (local), keyboard layout tests (US / AZERTY / QWERTZ), preview screenshot baselines in CI (Playwright WebKit), long-session memory check | §12, §13, §13.4 | L | 29 |
-| 31 | **Packaging, docs, release process**: universal ad hoc signed `.dmg`, file associations, Homebrew cask (own tap), light guide + generated shortcuts sheet (Help menu), `git-cliff` changelog, release workflow on tags, `v0.1.0-rc.1` | §3, §10, §15 | L | 29 |
+| 31 | **Packaging, docs, release process**: universal ad hoc signed `.dmg`, file associations, light guide + generated shortcuts sheet (Help menu), `git-cliff` changelog, release workflow on tags, `v0.1.0-rc.1` | §3, §10, §15 | L | 29 |
 
 ### Phase 8 — Windows & Linux (after 0.1)
 
@@ -87,6 +87,7 @@ SHOULD / MAY items, deferred from the first release. Pull any of them into a pha
 - File browser in the spirit of yazi (side panel, keyboard-driven) + a command to move the Quick Open root (owner, gate 5)
 - User-defined snippets for the insert picker (27)
 - Memory trims (§13, measured in step 16): release the preview after a while in Editor view (≈ 46 MiB); draw Mermaid / Temml in a throwaway iframe so the engines are freed; color code with the Custom Highlight API instead of hljs `<span>`s (≈ 33 MiB on `mixed-2000`)
+- Homebrew tap `pdgarden/homebrew-tap` (`brew install pdgarden/tap/pome`): cask generator ready (`scripts/release.mjs cask`), dropped from 0.1 (owner, 31)
 - Later features of E §14: git integration, prose mode, export, file tree, wiki links
 
 ## Risks and checkpoints

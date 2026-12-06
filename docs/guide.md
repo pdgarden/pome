@@ -6,13 +6,7 @@ pome is a fast, offline markdown editor: a source editor next to a live, GitHub-
 
 pome needs macOS 12 or later (Apple Silicon or Intel).
 
-**From the release `.dmg`**: download `pome_<version>_universal.dmg` from the [Releases page](https://github.com/pdgarden/pome/releases), open it and drag pome to Applications.
-
-**With Homebrew**:
-
-```sh
-brew install pdgarden/tap/pome
-```
+Download `pome_<version>_universal.dmg` from the [Releases page](https://github.com/pdgarden/pome/releases), open it and drag pome to Applications.
 
 ### First open
 

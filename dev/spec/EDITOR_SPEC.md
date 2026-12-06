@@ -520,7 +520,7 @@ Planned features (not in the first release):
 
 | Platform | Packages |
 |---|---|
-| macOS | Universal (`arm64` + `x86_64`) `.app` in a `.dmg`, ad hoc signed, **not notarized** (no Apple Developer account: the first open needs Open Anyway / `xattr`, documented in the README, the guide and the cask); Homebrew cask in the owner's tap (`brew install pdgarden/tap/pome`). macOS 12+. Built by the release workflow on a `v*` tag (`dev/RELEASE.md`). |
+| macOS | Universal (`arm64` + `x86_64`) `.app` in a `.dmg`, ad hoc signed, **not notarized** (no Apple Developer account: the first open needs Open Anyway / `xattr`, documented in the README and the guide); no Homebrew cask for now (backlog). macOS 12+. Built by the release workflow on a `v*` tag (`dev/RELEASE.md`). |
 | Windows (after the first release) | `.msi` and per-user `.exe` installer (WebView2 bootstrap), plus a portable `.zip`; `winget`. Windows 10+. |
 | Linux (after the first release) | AppImage, `.deb`, `.rpm`; Flatpak later. `x86_64` and `arm64`. |
 

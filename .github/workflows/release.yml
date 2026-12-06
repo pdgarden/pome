@@ -76,7 +76,7 @@ jobs:
             echo
             echo "---"
             echo
-            echo "**Install**: open the \`.dmg\`, drag pome to Applications; first open: [guide](https://github.com/${GITHUB_REPOSITORY}/blob/${GITHUB_REF_NAME}/docs/guide.md#first-open). Homebrew: \`brew install pdgarden/tap/pome\`."
+            echo "**Install**: open the \`.dmg\`, drag pome to Applications; first open: [guide](https://github.com/${GITHUB_REPOSITORY}/blob/${GITHUB_REF_NAME}/docs/guide.md#first-open)."
             echo
             echo "SHA-256 \`$dmg\`: \`$(cut -d' ' -f1 "$dmg.sha256")\`"
           } >> "$GITHUB_WORKSPACE/notes.md"
