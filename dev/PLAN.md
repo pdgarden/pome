@@ -15,7 +15,7 @@ The specs describe the target of the first release (`0.1.0`); this file decides 
 - Every step leaves the app building, tests green, and ends with a commit.
 - **The specs stay true**: a decision that changes behavior is made by editing the spec section; `dev/notes/DECISIONS.md` keeps one line on *why*. Which file owns what, and which wins on conflict: `dev/PROGRESS.md` → "Sources of truth".
 - **Review gates**: each phase ends with an owner review of the running app (listed in `dev/PROGRESS.md`); fixes from it come before the next phase.
-- **Briefs are written one phase ahead**: `dev/plan/01`–`27` exist (all frozen), `dev/plan/28`–`31` written for Phase 7. The briefs for a phase are written (from `dev/plan/_TEMPLATE.md`) when it starts, using `dev/notes/DECISIONS.md` (+ `dev/notes/decisions/`), `dev/notes/MEASUREMENTS.md`, `dev/notes/FEEDBACK.md` and the open follow-ups in `dev/PROGRESS.md`, so they don't go stale.
+- **Briefs are written one phase ahead**: `dev/plan/01`–`31` exist (all frozen); Phase 8 briefs (32–34) are next. The briefs for a phase are written (from `dev/plan/_TEMPLATE.md`) when it starts, using `dev/notes/DECISIONS.md` (+ `dev/notes/decisions/`), `dev/notes/MEASUREMENTS.md`, `dev/notes/FEEDBACK.md` and the open follow-ups in `dev/PROGRESS.md`, so they don't go stale.
 
 ## Tech baseline (fixed in step 01)
 
@@ -31,9 +31,9 @@ The specs describe the target of the first release (`0.1.0`); this file decides 
 
 `→` = depends on. Size: S ≈ half a session, M ≈ one session, L ≈ may need two.
 
-### Phases 0–6 — done (steps 01–27)
+### Phases 0–7 — done (steps 01–31)
 
-Full step tables: `dev/archive/plan-phases-0-2.md`, `dev/archive/plan-phase-3.md`, `dev/archive/plan-phase-4.md`, `dev/archive/plan-phase-5.md`, `dev/archive/plan-phase-6.md`. What was built: `dev/PROGRESS.md` → Log.
+Full step tables: `dev/archive/plan-phases-0-2.md`, `dev/archive/plan-phase-3.md`, `dev/archive/plan-phase-4.md`, `dev/archive/plan-phase-5.md`, `dev/archive/plan-phase-6.md`, `dev/archive/plan-phase-7.md`. What was built: `dev/PROGRESS.md` → Log.
 
 | Phase | Steps | Result |
 |---|---|---|
@@ -44,18 +44,8 @@ Full step tables: `dev/archive/plan-phases-0-2.md`, `dev/archive/plan-phase-3.md
 | 4 — Editor power features | 18–21 | palette & core editing, find / replace & navigation, markdown-aware editing, editor display |
 | 5 — Tabs, windows, CLI | 22–24 | tabs, windows + single instance + CLI, Quick Open, open recent, `keybindings.json`, keep running → **feature-complete on macOS** |
 | 6 — Polish (owner's notes) | 25–27 | editing keys, Zen as a 4th view, hairlines, Solarized, insert picker `;;`, owner requests |
+| 7 — macOS first release (0.1) | 28–31 | public repo + conventions, CI, E2E / visual tests, universal `.dmg`, docs, release workflow → **✅ `v0.1.0`** |
 
-
-### Phase 7 — macOS first release (0.1): repo, CI, tests, release
-
-Owner's choice at gate 6: the first release is macOS only, from a public GitHub repo; no Apple Developer account (ad hoc signed, not notarized).
-
-| # | Step | Spec | Size | → |
-|---|---|---|---|---|
-| 28 | **Repo layout, conventions, GitHub**: agent files under `dev/`, `AGENTS.md` (+ `CLAUDE.md` import), `LICENSE`, README; trunk-based branches, Conventional Commits, SemVer; push to the public repo | §16 | S | — |
-| 29 | **CI**: GitHub Actions, Linux checks (lint, typecheck, frontend + `pome-render` tests) + macOS (all tests, release `.app`), fuzz smoke, bench report (no gate), CSP / no-remote-URL check | §13.1, §13.4 | M | 28 |
-| 30 | **E2E & visual tests (macOS)**: scripted UI flows on the release app (local), keyboard layout tests (US / AZERTY / QWERTZ), preview screenshot baselines in CI (Playwright WebKit), long-session memory check | §12, §13, §13.4 | L | 29 |
-| 31 | **Packaging, docs, release process**: universal ad hoc signed `.dmg`, file associations, light guide + generated shortcuts sheet (Help menu), `git-cliff` changelog, release workflow on tags, `v0.1.0-rc.1` | §3, §10, §15 | L | 29 |
 
 ### Phase 8 — Windows & Linux (after 0.1)
 
