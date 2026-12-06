@@ -109,7 +109,7 @@ jobs:
       - name: cargo test
         run: cargo test --workspace
       - name: Release build (.app)
-        run: npm run tauri build
+        run: npm run tauri build -- --bundles app
       - name: Zip the app
         run: ditto -c -k --keepParent target/release/bundle/macos/pome.app pome-macos-${{ github.sha }}.zip
       - uses: actions/upload-artifact@v7

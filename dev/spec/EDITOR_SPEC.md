@@ -21,7 +21,7 @@ Conventions: same as `RENDERING_SPEC.md` (**MUST** / **SHOULD** / **MAY**). `Mod
 - Preview with the features of `RENDERING_SPEC.md`, updated live while typing. The **features** are required; the generated HTML does not have to be byte-identical to `mdv`'s pandoc output. `RENDERING_SPEC.md` (plus §7 here) is the reference, not `mdv`.
 - An architecture open to later features, see §14.
 
-**Non-goals (v1)**
+**Non-goals (first release)**
 
 - No project / IDE features: no file tree sidebar, no terminal, no build tasks, no extensions marketplace.
 - No git integration (rendered diff, gutter markers): planned later, §14.
@@ -385,13 +385,13 @@ Tested with HTML snapshot tests on a corpus of documents (GFM spec examples, rea
 - **Theme**: one app-wide theme mode, `auto` / `light` / `dark` (`RENDERING_SPEC.md` §3), applying to the window chrome, the editor and the preview together. The preview `d` shortcut, the status bar toggle and the chord `Mod+Alt+K T` (cycle) change this same setting. Editor color themes are derived from the same tokens. Two **color palettes**: GitHub (default) and Solarized, each with a light and a dark variant; settings `theme.light` / `theme.dark` (`github` / `solarized`) choose the palette used for each appearance, so the mode cycle is unchanged. User theme files (custom tokens) are MAY (backlog).
 - **Top edge**: with no tab bar shown (a single tab, `tabBar: auto`), a hairline at the top of the content (where the tab bar's bottom border would be) separates it from the title bar.
 - **Notifications**: the preview toast style (`RENDERING_SPEC.md` §5) is reused for app messages (saved, reloaded, errors); errors stay until dismissed.
-- **Help**: `F1` opens a keyboard shortcut reference (searchable), including the preview shortcuts.
+- **Help**: `F1` opens a keyboard shortcut reference (searchable), including the preview shortcuts. The Help menu also has the guide, the shortcuts sheet and Check for Updates… (§15), Copy Diagnostics and Open Log Folder (§13.6).
 
 ## 11. Settings and state
 
 - **Settings**: JSON files with comments, in the OS config folder (`~/Library/Application Support/pome/`, `%APPDATA%\pome\`, `$XDG_CONFIG_HOME/pome/`):
   - `settings.json`: user preferences (all settings mentioned in this spec, preview settings of `RENDERING_SPEC.md` §17 included). Keys are flat and dotted like VS Code (`"editor.fontSize": 14`); nested objects are accepted. Opened in the editor itself via `Mod+,` (created on first open with every setting commented out at its default), with completion and validation from a JSON schema (`settings.schema.json`, written next to it, also usable by other editors through `"$schema"`). Unknown keys and wrong values are reported (toast) and the default is used for them. Changes apply live. Toggles that change a setting (theme) write it into the file, keeping its comments.
-  - `keybindings.json`: overrides, VS Code format (`key`, `command`, `when`), where `when` can test `editorFocus`, `previewFocus`, `view == split`, etc. A `"-command.id"` entry removes that command's default binding, an empty `command` unbinds the key; key strings use VS Code syntax (`cmd+shift+p`, chords `ctrl+k ctrl+s`; `cmd` = the Meta key on every platform). Opened by "Preferences: Open Keyboard Shortcuts (JSON)" (created with a commented example, completion of command ids and `when` keys); applied live; bad entries are reported once (toast with their line) and skipped, the rest applies.
+  - `keybindings.json`: overrides, VS Code format (`key`, `command`, `when`), where `when` can test `editorFocus`, `previewFocus`, `view == split`, etc. A `"-command.id"` entry removes that command's default binding, an empty `command` unbinds the key; `"os": "mac" | "windows" | "linux"` (pome's addition) limits an entry to one platform, so one file can be shared across machines; key strings use VS Code syntax (`cmd+shift+p`, chords `ctrl+k ctrl+s`; `cmd` = the Meta key on every platform). Opened by "Preferences: Open Keyboard Shortcuts (JSON)" (created with a commented example, completion of command ids and `when` keys); applied live; bad entries are reported once (toast with their line) and skipped, the rest applies.
 - **Defaults** MUST make the app good with no settings file.
 - **Session** (SHOULD, setting `restoreSession`, default on when launched without a file): windows, their tabs, order and active tab are restored on the next launch (with hot-exit buffers, §4.2). `pome file.md` with no running instance opens just that file (plus restored windows only if the setting is `always`).
 - **State** (not user-edited, app data folder): recent files, recently closed tabs, window geometry, split ratio, **per root folder** (LRU of 50) the file tabs of the last window closed with that root (§3; untitled buffers excluded), and **per file** (keyed by absolute path, LRU of 500 files): view (Zen included, §6), cursor / selections, scroll, folds, preview scroll. Reopening a file restores them (`:line` in the CLI wins for the cursor).
@@ -500,15 +500,15 @@ Tested with HTML snapshot tests on a corpus of documents (GFM spec examples, rea
 
 ## 14. Extensibility (for later features)
 
-Constraints on the v1 architecture so that later features fit without rewrites:
+Constraints on the architecture of the first release so that later features fit without rewrites:
 
 - **Pure render pipeline**: the `pome-render` Rust crate (§8.1), `render(markdownText, { options }) → { html, headings, footnotes, frontMatter }`, with no dependency on the editor, the UI or the file system (the JS steps — Temml, highlight.js, Mermaid — stay in the preview). It can then render any text, whatever its source.
 - **Document sources**: a document is `{ text, path?, origin }` where origin is `file`, `untitled` or `stdin`; new origins can be added, read-only origins open read-only.
 - **Command registry**: every action is a named command (palette, menus, keybindings, CLI all go through it); new features add commands and `when` contexts.
-- **Pane layout**: the window layout is a small tree of panes (editor, preview); v1 only uses the Editor / Split / Preview layouts, but a third pane must be addable.
-- **Gutter decorations API** in the editor (used by diagnostics in v1).
+- **Pane layout**: the window layout is a small tree of panes (editor, preview); the first release only uses the Editor / Split / Preview layouts, but a third pane must be addable.
+- **Gutter decorations API** in the editor (used by diagnostics in the first release).
 
-Planned features (not in v1):
+Planned features (not in the first release):
 
 - **Git integration**, including a rendered diff of the document. Specified separately when its phase comes.
 - **Prose mode**: proportional font for prose with monospace kept for code spans, fences, tables and front matter; optional dimming of markdown syntax (iA Writer-like).
@@ -520,21 +520,22 @@ Planned features (not in v1):
 
 | Platform | Packages |
 |---|---|
-| macOS | Universal (`arm64` + `x86_64`) `.app` in a `.dmg`, signed and notarized; Homebrew cask. macOS 12+. |
-| Windows | `.msi` and per-user `.exe` installer (WebView2 bootstrap), plus a portable `.zip`; `winget`. Windows 10+. |
-| Linux | AppImage, `.deb`, `.rpm`; Flatpak later. `x86_64` and `arm64`. |
+| macOS | Universal (`arm64` + `x86_64`) `.app` in a `.dmg`, ad hoc signed, **not notarized** (no Apple Developer account: the first open needs Open Anyway / `xattr`, documented in the README and the guide); no Homebrew cask for now (backlog). macOS 12+. Built by the release workflow on a `v*` tag (`dev/RELEASE.md`). |
+| Windows (after the first release) | `.msi` and per-user `.exe` installer (WebView2 bootstrap), plus a portable `.zip`; `winget`. Windows 10+. |
+| Linux (after the first release) | AppImage, `.deb`, `.rpm`; Flatpak later. `x86_64` and `arm64`. |
 
-- File associations for `.md` / `.markdown` (opt-in on Windows / Linux), "Open with pome".
+- File associations for `.md` / `.markdown` (opt-in on Windows / Linux), "Open with pome". On macOS pome declares itself an editor of both, not the default handler (rank Alternate); files opened by the OS (Finder, `open`, a drop on the Dock icon) open like `pome <file>` (§3), cold or warm.
 - CLI on PATH (§3).
-- Auto-update: off by default; when enabled, uses Tauri's signed updater.
+- Auto-update: after the first release (Tauri's signed updater, off by default). Until then **Help → Check for Updates…** opens the Releases page in the browser.
+- User docs ship with the app: a one-page guide and a keyboard shortcuts sheet generated from the default keymap (it can't drift from it), opened read-only in Preview by **Help → pome Guide** / **Keyboard Shortcuts Sheet** (`help.guide`, `help.shortcutsSheet`); `F1` stays the in-app reference with the user's own bindings.
 
 ## 16. Planning, decisions, risks
 
-**Planning**: phases and the order in which features are implemented are defined in a separate planning document, not here. This spec describes the target v1 as a whole.
+**Planning**: phases and the order in which features are implemented are defined in a separate planning document, not here. This spec describes the target of the first release (`0.1.0`) as a whole.
 
 **Decisions**
 
-- Tabs in v1 (§4.1).
+- Tabs in the first release (§4.1).
 - Name: `pome`.
 - `Mod+K` inserts a link (the convention of GitHub, Notion, Obsidian, Typora…). VS Code's `Mod+K …` two-key shortcuts use the `Mod+Alt+K` prefix instead (§12).
 - Parser: **comrak** (§2, §8.1). Compared with markdown-it: closer to GitHub (port of `cmark-gfm`, extensions built in), faster, column-level source positions, reusable from the CLI; costs: HTML adjustments to fit `mdv.css` are done in Rust, IPC per render (small), math still needs a Temml pass in JS.
@@ -542,7 +543,7 @@ Planned features (not in v1):
 - Preview output: feature parity with `RENDERING_SPEC.md`, not HTML identity with `mdv` / pandoc (§1, §8.1).
 - Preview in a same-origin `iframe`, not a shadow root (§7).
 - Fonts: monospace by default, any font allowed via settings, first-class prose mode later (§5.4, §14).
-- UI in English only; git integration after v1.
+- UI in English only; git integration after the first release.
 
 **Risks to validate early** (by measurement on a prototype, before the bulk of the work)
 

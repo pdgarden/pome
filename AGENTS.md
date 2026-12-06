@@ -1,6 +1,6 @@
 # pome — notes for coding agents
 
-pome is a fast, offline desktop markdown editor: CodeMirror 6 source editor + live preview (a port of the `mdv` viewer in a same-origin iframe), Tauri 2 shell, and a pure Rust renderer (`pome-render`, comrak + ammonia). macOS first (v1); Windows / Linux hardening comes in Phase 8.
+pome is a fast, offline desktop markdown editor: CodeMirror 6 source editor + live preview (a port of the `mdv` viewer in a same-origin iframe), Tauri 2 shell, and a pure Rust renderer (`pome-render`, comrak + ammonia). macOS first (first release, 0.1); Windows / Linux hardening comes in Phase 8.
 
 `CLAUDE.md` only imports this file (`@AGENTS.md`): edit this one.
 
@@ -17,7 +17,9 @@ Rust needs `~/.cargo/env` in the shell (`source ~/.cargo/env` if `cargo` isn't f
 | Task | Command |
 |---|---|
 | Run the app | `npm run tauri dev` · with a file: `npm run tauri dev -- -- -- "$PWD/README.md:10:3"` (three `--`: past npm, past tauri's runner args, to the app; absolute path: relative ones resolve against the dev binary's cwd) |
-| Release build (`.app`) | `npm run tauri build` |
+| Release build (`.app` + `.dmg`) | `npm run tauri build` (host arch) · universal as released: `npm run tauri build -- --target universal-apple-darwin` (both Rust targets installed) |
+| Release | `dev/RELEASE.md`: `npm run release:prepare -- X.Y.Z` (version files + changelog via git-cliff), tag `vX.Y.Z` → `.github/workflows/release.yml` drafts the GitHub Release · version check: `npm run set-version` |
+| User docs | `docs/guide.md` (by hand), `docs/shortcuts.md` (generated: `npm run docs:shortcuts` after a keymap / title change; a test fails when stale) |
 | Frontend tests | `npm test` (vitest) |
 | Rust tests | `cargo test --workspace` |
 | Lint | `npm run lint` (ESLint + Prettier) · `cargo clippy --workspace --all-targets -- -D warnings` · `cargo fmt --all --check` |
@@ -74,5 +76,5 @@ docs/                   user documentation (from step 31)
   - Scopes (optional): `editor`, `preview`, `render`, `files`, `cli`, `app`, `settings`, `bench`, `dev`.
   - Breaking change (settings / `keybindings.json` format, CLI flags): `type(scope)!: …` and a `BREAKING CHANGE: …` footer.
   - A plan step ends with one commit naming it: `feat(editor): insert picker (step 27)`; a squash-merged PR takes the same form as its title.
-- **Versions**: SemVer, `0.x` until v1. Release candidates are tags `vX.Y.Z-rc.N` on `main` (no release branches); the release process itself is in step 31.
+- **Versions**: SemVer, `0.x` while the app moves fast (the first release is `0.1.0`); `1.0.0` once settings, `keybindings.json` and CLI flags are stable. Release candidates are tags `vX.Y.Z-rc.N` on `main` (no release branches); the release process itself is in step 31.
 - Commit / push identity: the personal account `pdgarden` (remote `git@github-pdgarden:pdgarden/pome.git`).

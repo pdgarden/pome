@@ -1,0 +1,93 @@
+# Release (step 31, dev/RELEASE.md): a tag `vX.Y.Z[-rc.N]` pushed on main →
+# checks, universal ad hoc signed `.dmg`, draft GitHub Release (pre-release for
+# `-rc.N`) with the `.dmg`, its sha256 and the CHANGELOG.md section. The owner
+# reviews the draft and publishes it.
+name: Release
+
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  CARGO_TERM_COLOR: always
+  INSTA_UPDATE: 'no'
+
+jobs:
+  release:
+    name: release
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: lts/*
+          cache: npm
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy, rustfmt
+          targets: aarch64-apple-darwin, x86_64-apple-darwin
+      - uses: Swatinem/rust-cache@v2
+
+      - run: npm ci
+      - name: Tag matches the version files
+        run: |
+          version="$(node scripts/version.mjs)"
+          test "v$version" = "$GITHUB_REF_NAME" || { echo "tag $GITHUB_REF_NAME, files say $version"; exit 1; }
+          echo "VERSION=$version" >> "$GITHUB_ENV"
+      - name: Release notes (CHANGELOG.md section)
+        run: node scripts/release.mjs notes "$VERSION" > notes.md
+
+      - name: Lint, typecheck, frontend tests
+        run: npm run lint && npm run typecheck && npm test
+      - name: Vite build + release checks
+        run: npm run build && node scripts/check-release.mjs
+      - name: cargo fmt, clippy, test
+        run: |
+          cargo fmt --all --check
+          cargo clippy --workspace --all-targets -- -D warnings
+          cargo test --workspace
+
+      - name: Universal build (.app + .dmg, ad hoc signed)
+        run: npm run tauri build -- --target universal-apple-darwin
+      - name: Check the bundle
+        run: |
+          app=target/universal-apple-darwin/release/bundle/macos/pome.app
+          archs="$(lipo -archs "$app/Contents/MacOS/pome")"
+          echo "archs: $archs"
+          [[ "$archs" == *x86_64* && "$archs" == *arm64* ]]
+          codesign --verify --deep --strict "$app"
+          test -f "$app/Contents/Resources/docs/guide.md"
+          test -f "$app/Contents/Resources/docs/shortcuts.md"
+      - name: Checksum
+        run: |
+          cd target/universal-apple-darwin/release/bundle/dmg
+          dmg="pome_${VERSION}_universal.dmg"
+          test -f "$dmg"
+          shasum -a 256 "$dmg" > "$dmg.sha256"
+          cat "$dmg.sha256"
+          {
+            echo
+            echo "---"
+            echo
+            echo "**Install**: open the \`.dmg\`, drag pome to Applications; first open: [guide](https://github.com/${GITHUB_REPOSITORY}/blob/${GITHUB_REF_NAME}/docs/guide.md#first-open)."
+            echo
+            echo "SHA-256 \`$dmg\`: \`$(cut -d' ' -f1 "$dmg.sha256")\`"
+          } >> "$GITHUB_WORKSPACE/notes.md"
+
+      - name: Draft GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          pre=""
+          case "$VERSION" in *-*) pre="--prerelease" ;; esac
+          dir=target/universal-apple-darwin/release/bundle/dmg
+          gh release create "$GITHUB_REF_NAME" --draft $pre \
+            --title "pome $VERSION" --notes-file notes.md \
+            "$dir/pome_${VERSION}_universal.dmg" "$dir/pome_${VERSION}_universal.dmg.sha256"

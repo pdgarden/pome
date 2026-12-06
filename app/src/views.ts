@@ -191,7 +191,7 @@ export class Views {
     return el;
   }
 
-  /** v1 has a single split (the root); deeper trees get per-node drags later. */
+  /** The first release has a single split (the root); deeper trees get per-node drags later. */
   private startDrag(el: HTMLElement, down: PointerEvent): void {
     if (down.button !== 0) return;
     down.preventDefault();
