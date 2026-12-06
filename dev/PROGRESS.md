@@ -6,7 +6,7 @@ Living state of the implementation. Start every session with:
 
 ## Next step
 
-**Step 31** (finish): after the PR is merged, tag `v0.1.0-rc.1` (`dev/RELEASE.md` step 4), check the draft Release, publish; then **Review gate 0.1** (owner).
+**Review gate 0.1** (owner): use `v0.1.0-rc.1` daily, notes in `dev/notes/FEEDBACK.md`; at the gate, fixes first, then `npm run release:prepare -- 0.1.0` and tag `v0.1.0` (`dev/RELEASE.md`).
 
 ## Sources of truth
 
@@ -69,7 +69,7 @@ Status: `todo` · `in progress` · `done` · `blocked` · `skipped`. Rows of fin
 | 28 | Repo layout, conventions, GitHub | `dev/plan/28-repo-conventions.md` | done | 2026-12-05 | `chore: repo layout, conventions (step 28)` |
 | 29 | CI | `dev/plan/29-ci.md` | done | 2026-12-05 | `ci: GitHub Actions checks, macOS build, fuzz, bench (step 29)` |
 | 30 | E2E & visual tests (macOS) | `dev/plan/30-e2e-visual.md` | done | 2026-12-05 | `test: macOS E2E, layouts, visual baselines (step 30)` (#4) + `test: memory check after WebKit reclaim (step 30)` |
-| 31 | Packaging, docs, release process (macOS) | `dev/plan/31-packaging-docs-release.md` | in progress | 2026-12-05 | `build: macOS dmg, Homebrew cask, docs, release workflow (step 31)` |
+| 31 | Packaging, docs, release process (macOS) | `dev/plan/31-packaging-docs-release.md` | done | 2026-12-06 | `build: macOS dmg, docs, release workflow (step 31)` (#7) |
 | — | **Review gate 0.1**: first macOS release (`v0.1.0`) | | todo | | |
 | 32–34 | **Phase 8** (after 0.1): Windows & Linux hardening, CI / E2E, packaging | — | todo | | |
 
@@ -100,6 +100,7 @@ One line each, with the step that should handle it (or `?`). Removed when done.
 
 Newest first. Full logs (with each step's manual checks and numbers): `dev/archive/progress-phases-0-2.md`, `dev/archive/progress-phase-3.md`, `dev/archive/progress-phase-4.md`, `dev/archive/progress-phase-5.md`, `dev/archive/progress-phase-6.md`.
 
+- 2026-12-06 — **31** (part 2): version 0.1.0 instead of 1.0.0 (milestone "first release"), Homebrew tap dropped (`.dmg` only); PR #7 merged, `v0.1.0-rc.1` built by the release workflow, `.dmg` verified, owner first open OK, pre-release published.
 - 2026-12-05 — **31** (part 1): universal ad hoc signed `.dmg` (macOS 12+), `.md` / `.markdown` Open With (OS open events, cold / warm), Help → guide / generated shortcuts sheet / Check for Updates…, `keybindings.json` `os` field (was missing), version script, `cliff.toml` + hand-written 0.1.0-rc.1 changelog, `release.yml`, cask generator, `dev/RELEASE.md`; version 0.1.0-rc.1 (was 1.0.0-rc.1: owner keeps 0.x, milestone "v1" renamed "first release / 0.1"). Tag and owner checks pending; Homebrew tap dropped for 0.1 (owner, 2026-12-06).
 - 2026-12-05 — **30** (part 2): `npm run e2e` 8 / 8 pass; memory check: the plain footprint climbs ~200 MiB in 10 min (WebKit keeps garbage until pressure), so it now measures after `org.WebKit.lowMemory` with a warm-up: retained growth 1 MiB, no leak.
 - 2026-12-05 — **30** (part 1, PR #4): layout tests US / AZERTY / QWERTZ; `Mod`+punctuation editing keys now matched on the character like app keys (AZERTY `⌘⇧:` comment fix), shifted punctuation on the physical key (§12); `e2e/` (8 System Events scenarios, own instance + temp `HOME`, memory script, shared helpers with bench); Playwright visual job (46 baselines); bench `typing` cleans its crash backup. E2E / memory runs pending (screen locked).
