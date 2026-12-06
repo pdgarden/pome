@@ -36,7 +36,7 @@ pome can be installed on a Mac from a GitHub Release (`.dmg` or Homebrew), opens
 
 ## Acceptance criteria
 
-- [ ] Tag `v0.1.0-rc.1` → draft pre-release with a universal `.dmg` (runs on Apple Silicon; `lipo -info` shows both archs) and the changelog section.
+- [x] Tag `v0.1.0-rc.1` → draft pre-release with a universal `.dmg` (runs on Apple Silicon; `lipo -info` shows both archs) and the changelog section.
 - [ ] Downloaded `.dmg` → drag to Applications → first open via right-click works; `pome` CLI install from the menu still works from `/Applications`.
 - [ ] Finder "Open with pome" on a `.md` opens it, cold and warm.
 - [ ] `brew install <owner>/tap/pome` installs the rc (or the documented manual step if quarantine blocks it).
