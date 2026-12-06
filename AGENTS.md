@@ -70,7 +70,7 @@ docs/                   user documentation (from step 31)
 
 ## Git conventions
 
-- **Trunk-based**: `main` is always green and releasable. Work on short-lived branches `feat/…`, `fix/…`, `docs/…`, `chore/…`, merged by PR (squash) so CI runs before `main`. Tiny doc / status fixes may go straight to `main`.
+- **Trunk-based**: `main` is always green and releasable. Work on short-lived branches `feat/…`, `fix/…`, `docs/…`, `chore/…`, merged by PR (squash) so CI runs before `main`. `main` is protected: every change, even a one-line status fix, goes through a PR (a `docs/…` branch).
 - **Conventional Commits**: `type(scope): summary` (imperative, lower case, no final period).
   - Types: `feat` `fix` `perf` `refactor` `docs` `test` `build` `ci` `chore`.
   - Scopes (optional): `editor`, `preview`, `render`, `files`, `cli`, `app`, `settings`, `bench`, `dev`.
