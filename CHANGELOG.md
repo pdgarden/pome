@@ -2,6 +2,10 @@
 
 All notable changes to pome. Versions follow [SemVer](https://semver.org); release candidates are tagged `vX.Y.Z-rc.N`. Sections after the first are generated from the commit log by `npm run release:prepare` (git-cliff), then edited.
 
+## 0.1.0 — 2026-12-06
+
+First release, macOS only (12+, universal). Same app as 0.1.0-rc.1, which passed the owner's daily-use review with no changes: see the 0.1.0-rc.1 notes below for the features. Not notarized: see [First open](docs/guide.md#first-open).
+
 ## 0.1.0-rc.1 — 2026-12-05
 
 First public release candidate, macOS only (12+, universal: Apple Silicon and Intel). Not notarized: see [First open](docs/guide.md#first-open).
