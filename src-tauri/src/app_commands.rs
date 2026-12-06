@@ -306,7 +306,7 @@ pub fn help_document(app: tauri::AppHandle, name: String) -> Result<String, Stri
     Ok(path.to_string_lossy().into_owned())
 }
 
-/// Where releases are published ("Check for Updates…": no updater in v1, §15).
+/// Where releases are published ("Check for Updates…": no updater in the first release, §15).
 const RELEASES_URL: &str = "https://github.com/pdgarden/pome/releases";
 
 #[tauri::command]

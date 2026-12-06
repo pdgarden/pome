@@ -1,6 +1,6 @@
 # pome — notes for coding agents
 
-pome is a fast, offline desktop markdown editor: CodeMirror 6 source editor + live preview (a port of the `mdv` viewer in a same-origin iframe), Tauri 2 shell, and a pure Rust renderer (`pome-render`, comrak + ammonia). macOS first (v1); Windows / Linux hardening comes in Phase 8.
+pome is a fast, offline desktop markdown editor: CodeMirror 6 source editor + live preview (a port of the `mdv` viewer in a same-origin iframe), Tauri 2 shell, and a pure Rust renderer (`pome-render`, comrak + ammonia). macOS first (first release, 0.1); Windows / Linux hardening comes in Phase 8.
 
 `CLAUDE.md` only imports this file (`@AGENTS.md`): edit this one.
 
@@ -76,5 +76,5 @@ docs/                   user documentation (from step 31)
   - Scopes (optional): `editor`, `preview`, `render`, `files`, `cli`, `app`, `settings`, `bench`, `dev`.
   - Breaking change (settings / `keybindings.json` format, CLI flags): `type(scope)!: …` and a `BREAKING CHANGE: …` footer.
   - A plan step ends with one commit naming it: `feat(editor): insert picker (step 27)`; a squash-merged PR takes the same form as its title.
-- **Versions**: SemVer, `0.x` until v1. Release candidates are tags `vX.Y.Z-rc.N` on `main` (no release branches); the release process itself is in step 31.
+- **Versions**: SemVer, `0.x` while the app moves fast (the first release is `0.1.0`); `1.0.0` once settings, `keybindings.json` and CLI flags are stable. Release candidates are tags `vX.Y.Z-rc.N` on `main` (no release branches); the release process itself is in step 31.
 - Commit / push identity: the personal account `pdgarden` (remote `git@github-pdgarden:pdgarden/pome.git`).

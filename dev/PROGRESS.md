@@ -6,7 +6,7 @@ Living state of the implementation. Start every session with:
 
 ## Next step
 
-**Step 31** (finish): after the PR is merged, tag `v1.0.0-rc.1` (`dev/RELEASE.md` step 4), check the draft Release, publish, create `pdgarden/homebrew-tap` with the cask; then **Review gate v1** (owner).
+**Step 31** (finish): after the PR is merged, tag `v0.1.0-rc.1` (`dev/RELEASE.md` step 4), check the draft Release, publish, create `pdgarden/homebrew-tap` with the cask; then **Review gate 0.1** (owner).
 
 ## Sources of truth
 
@@ -14,7 +14,7 @@ Each fact lives in one file. When files disagree, the owner below wins; fix the 
 
 | File | Owns | Updated when | Read |
 |---|---|---|---|
-| `dev/spec/EDITOR_SPEC.md`, `dev/spec/RENDERING_SPEC.md` | target behavior of v1 | a decision changes behavior: **edit the spec itself** (it always describes the app as intended, never a stale wish) | sections listed in the brief |
+| `dev/spec/EDITOR_SPEC.md`, `dev/spec/RENDERING_SPEC.md` | target behavior of the first release (0.1) | a decision changes behavior: **edit the spec itself** (it always describes the app as intended, never a stale wish) | sections listed in the brief |
 | `dev/PLAN.md` | step list, order, dependencies, sizes, backlog | the plan changes (a step added / split / moved: update the **Steps** table here too) | every session |
 | `dev/PROGRESS.md` (this file) | status, next step, blockers, open follow-ups, log | every session. Status lives **only** here | every session |
 | `dev/plan/NN-*.md` | scope of one step + its owner check list | written before its phase starts, frozen once the step is done | its own step |
@@ -70,10 +70,10 @@ Status: `todo` · `in progress` · `done` · `blocked` · `skipped`. Rows of fin
 | 29 | CI | `dev/plan/29-ci.md` | done | 2026-12-05 | `ci: GitHub Actions checks, macOS build, fuzz, bench (step 29)` |
 | 30 | E2E & visual tests (macOS) | `dev/plan/30-e2e-visual.md` | done | 2026-12-05 | `test: macOS E2E, layouts, visual baselines (step 30)` (#4) + `test: memory check after WebKit reclaim (step 30)` |
 | 31 | Packaging, docs, release process (macOS) | `dev/plan/31-packaging-docs-release.md` | in progress | 2026-12-05 | `build: macOS dmg, Homebrew cask, docs, release workflow (step 31)` |
-| — | **Review gate v1**: macOS release (`v1.0.0`) | | todo | | |
-| 32–34 | **Phase 8** (after v1): Windows & Linux hardening, CI / E2E, packaging | — | todo | | |
+| — | **Review gate 0.1**: first macOS release (`v0.1.0`) | | todo | | |
+| 32–34 | **Phase 8** (after 0.1): Windows & Linux hardening, CI / E2E, packaging | — | todo | | |
 
-Backlog items pulled into v1 get a row here (e.g. `B1`) placed where they'll be done.
+Backlog items pulled into a release get a row here (e.g. `B1`) placed where they'll be done.
 
 ## Blocked / waiting on the owner
 
@@ -84,7 +84,7 @@ Backlog items pulled into v1 get a row here (e.g. `B1`) placed where they'll be 
 One line each, with the step that should handle it (or `?`). Removed when done.
 
 - `Ctrl+PageDown` from a focused preview scrolled it by a page (seen in part 1); not reproduced in 22 with real key events → watch.
-- Print (WebKit limits): no code block backgrounds, a heading can end a page → accept or revisit after v1.
+- Print (WebKit limits): no code block backgrounds, a heading can end a page → accept or revisit after 0.1.
 - Raw HTML can forge `class="code"` / `data-*` (treated as hints only); single-line `$$x$$` renders inline → `?`.
 - Scroll sync maps top-level blocks only (linear inside long lists / tables) → revisit if the owner sees drift.
 - Settings / keybindings errors have no inline diagnostics (toast with lines; needs `@codemirror/lint` + Rust positions) → backlog.
@@ -93,14 +93,14 @@ One line each, with the step that should handle it (or `?`). Removed when done.
 - Fence grammars: ~45 languages in the editor (hand list), the rest plain (preview has all 193) → add on request.
 - Main bundle 716 KB (+23.7 in 20, +28 in 21 vs ~10 target): `StreamLanguage` (~8 KB) rides in `@codemirror/language`; dropping legacy modes (shell, TOML…) or lazy palette-only table / list ops (~4 KB) would trim it; startup A/B shows no regression → `?`.
 - `pome` with no app running but another pome of the same bundle id open (an old build, a dev `POME_INSTANCE`): `open -a` activates that one and the command times out → not seen in 31; watch (remove old `.app` copies when installing the rc).
-- `CFBundleVersion` = `1.0.0-rc.1` (Apple expects numbers; harmless so far) → set `bundle.macOS.bundleVersion` if Finder / Homebrew complain.
+- `CFBundleVersion` = `0.1.0-rc.1` (Apple expects numbers; harmless so far) → set `bundle.macOS.bundleVersion` if Finder / Homebrew complain.
 - Once in step 06, `rou` appeared at the top of a file during scripted key tests; never reproduced → watch.
 
 ## Log
 
 Newest first. Full logs (with each step's manual checks and numbers): `dev/archive/progress-phases-0-2.md`, `dev/archive/progress-phase-3.md`, `dev/archive/progress-phase-4.md`, `dev/archive/progress-phase-5.md`, `dev/archive/progress-phase-6.md`.
 
-- 2026-12-05 — **31** (part 1): universal ad hoc signed `.dmg` (macOS 12+), `.md` / `.markdown` Open With (OS open events, cold / warm), Help → guide / generated shortcuts sheet / Check for Updates…, `keybindings.json` `os` field (was missing), version script, `cliff.toml` + hand-written 1.0.0-rc.1 changelog, `release.yml`, cask generator, `dev/RELEASE.md`; version 1.0.0-rc.1. Tag, tap repo and owner checks pending.
+- 2026-12-05 — **31** (part 1): universal ad hoc signed `.dmg` (macOS 12+), `.md` / `.markdown` Open With (OS open events, cold / warm), Help → guide / generated shortcuts sheet / Check for Updates…, `keybindings.json` `os` field (was missing), version script, `cliff.toml` + hand-written 0.1.0-rc.1 changelog, `release.yml`, cask generator, `dev/RELEASE.md`; version 0.1.0-rc.1 (was 1.0.0-rc.1: owner keeps 0.x, milestone "v1" renamed "first release / 0.1"). Tag, tap repo and owner checks pending.
 - 2026-12-05 — **30** (part 2): `npm run e2e` 8 / 8 pass; memory check: the plain footprint climbs ~200 MiB in 10 min (WebKit keeps garbage until pressure), so it now measures after `org.WebKit.lowMemory` with a warm-up: retained growth 1 MiB, no leak.
 - 2026-12-05 — **30** (part 1, PR #4): layout tests US / AZERTY / QWERTZ; `Mod`+punctuation editing keys now matched on the character like app keys (AZERTY `⌘⇧:` comment fix), shifted punctuation on the physical key (§12); `e2e/` (8 System Events scenarios, own instance + temp `HOME`, memory script, shared helpers with bench); Playwright visual job (46 baselines); bench `typing` cleans its crash backup. E2E / memory runs pending (screen locked).
 - 2026-12-05 — **29** CI: `.github/workflows/ci.yml` (`checks` Linux, `macos` with `.app` artifact, `fuzz` + `bench` on `main`), `scripts/check-release.mjs` (CSP + no remote URL in `dist/`), bundle sizes and bench table in job summaries, README badge; PR #1.

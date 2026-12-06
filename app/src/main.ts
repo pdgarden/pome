@@ -1207,7 +1207,7 @@ async function openHelpDocument(name: 'guide' | 'shortcuts'): Promise<void> {
   }
 }
 
-/** No updater in v1 (§15): the Releases page in the browser. */
+/** No updater in the first release (§15): the Releases page in the browser. */
 async function checkForUpdates(): Promise<void> {
   try {
     await invoke('open_releases_page');

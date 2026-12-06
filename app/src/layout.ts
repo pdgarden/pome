@@ -1,6 +1,6 @@
 /**
  * Pane layout (EDITOR_SPEC §6, §14): the window is a small tree of panes.
- * v1 builds three layouts from the view state (Editor / Split / Preview);
+ * The first release builds three layouts from the view state (Editor / Split / Preview);
  * the tree and `computeRects` take any number of panes, so a third pane can
  * be added without a rewrite.
  *

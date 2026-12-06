@@ -1,16 +1,16 @@
 # pome — implementation plan
 
 Planning document for `dev/spec/EDITOR_SPEC.md` (§16 "Planning") and `dev/spec/RENDERING_SPEC.md`.
-The specs describe the target v1; this file decides **the order** in which it gets built.
+The specs describe the target of the first release (`0.1.0`); this file decides **the order** in which it gets built.
 
 ## Principles
 
 - **Progress is tracked in `dev/PROGRESS.md`** (next step, status of every step, log). A session starts with *"Read `dev/PROGRESS.md` and do the next step"*.
 - **Implemented mostly by Claude Code**, one step = one session. Each step has a brief in `dev/plan/NN-*.md`: goal, spec sections, scope in / out, acceptance criteria, tests. Run it with: *"Implement `dev/plan/NN-….md`"*, review the diff, commit.
-- **macOS first.** A short spike measures the risks (§16) on macOS and, functionally, in a Linux ARM VM (UTM). The first release (v1, Phase 7) is macOS only; Windows / Linux come after it (Phase 8). VM timings are not trusted: §13 targets are confirmed on real hardware there.
+- **macOS first.** A short spike measures the risks (§16) on macOS and, functionally, in a Linux ARM VM (UTM). The first release (`0.1.0`, Phase 7) is macOS only; Windows / Linux come after it (Phase 8). VM timings are not trusted: §13 targets are confirmed on real hardware there.
 - **Usable early**: Milestone M1 (end of Phase 1) = `pome file.md` opens an editor + live split preview, saves safely. Used daily from then on, polished afterwards.
 - **Priority after M1** (owner's choice): 1. preview parity with `dev/spec/RENDERING_SPEC.md` → 2. editor ↔ preview sync → 3. editor power features → 4. tabs / windows / CLI polish.
-- **v1 scope = required features** (MUST and unqualified ones). SHOULD / MAY items go to the [Backlog](#backlog) and can be pulled in at any time.
+- **First release scope = required features** (MUST and unqualified ones). SHOULD / MAY items go to the [Backlog](#backlog) and can be pulled in at any time.
 - **Architecture constraints of §14 from day one**: pure `pome-render` crate, command registry, document sources, pane tree, gutter decorations API. Cheap to do early, expensive to retrofit.
 - Every step leaves the app building, tests green, and ends with a commit.
 - **The specs stay true**: a decision that changes behavior is made by editing the spec section; `dev/notes/DECISIONS.md` keeps one line on *why*. Which file owns what, and which wins on conflict: `dev/PROGRESS.md` → "Sources of truth".
@@ -46,7 +46,7 @@ Full step tables: `dev/archive/plan-phases-0-2.md`, `dev/archive/plan-phase-3.md
 | 6 — Polish (owner's notes) | 25–27 | editing keys, Zen as a 4th view, hairlines, Solarized, insert picker `;;`, owner requests |
 
 
-### Phase 7 — macOS v1: repo, CI, tests, release
+### Phase 7 — macOS first release (0.1): repo, CI, tests, release
 
 Owner's choice at gate 6: the first release is macOS only, from a public GitHub repo; no Apple Developer account (ad hoc signed, not notarized).
 
@@ -55,11 +55,11 @@ Owner's choice at gate 6: the first release is macOS only, from a public GitHub 
 | 28 | **Repo layout, conventions, GitHub**: agent files under `dev/`, `AGENTS.md` (+ `CLAUDE.md` import), `LICENSE`, README; trunk-based branches, Conventional Commits, SemVer; push to the public repo | §16 | S | — |
 | 29 | **CI**: GitHub Actions, Linux checks (lint, typecheck, frontend + `pome-render` tests) + macOS (all tests, release `.app`), fuzz smoke, bench report (no gate), CSP / no-remote-URL check | §13.1, §13.4 | M | 28 |
 | 30 | **E2E & visual tests (macOS)**: scripted UI flows on the release app (local), keyboard layout tests (US / AZERTY / QWERTZ), preview screenshot baselines in CI (Playwright WebKit), long-session memory check | §12, §13, §13.4 | L | 29 |
-| 31 | **Packaging, docs, release process**: universal ad hoc signed `.dmg`, file associations, Homebrew cask (own tap), light guide + generated shortcuts sheet (Help menu), `git-cliff` changelog, release workflow on tags, `v1.0.0-rc.1` | §3, §10, §15 | L | 29 |
+| 31 | **Packaging, docs, release process**: universal ad hoc signed `.dmg`, file associations, Homebrew cask (own tap), light guide + generated shortcuts sheet (Help menu), `git-cliff` changelog, release workflow on tags, `v0.1.0-rc.1` | §3, §10, §15 | L | 29 |
 
-### Phase 8 — Windows & Linux (after v1)
+### Phase 8 — Windows & Linux (after 0.1)
 
-Briefs written after the v1 gate; scope may change with what v1 teaches.
+Briefs written after the 0.1 gate; scope may change with what 0.1 teaches.
 
 | # | Step | Spec | Size |
 |---|---|---|---|
@@ -69,7 +69,7 @@ Briefs written after the v1 gate; scope may change with what v1 teaches.
 
 ## Backlog
 
-SHOULD / MAY items, deferred from v1. Pull any of them into a phase when wanted (cheap ones marked ★).
+SHOULD / MAY items, deferred from the first release. Pull any of them into a phase when wanted (cheap ones marked ★).
 
 - ★ Task checkbox click in preview toggles the source (E §7)
 - ★ Hot exit on quit + session restore (E §4.2, §11). Crash backup itself is in step 07.
@@ -83,7 +83,7 @@ SHOULD / MAY items, deferred from v1. Pull any of them into a phase when wanted 
 - Smart HTML → markdown paste (E §5.3, MAY)
 - Pre-warmed hidden window (E §13.1, MAY)
 - Editor minimap, user theme files / custom tokens, portable mode (MAY)
-- Rendered (WYSIWYG, Notion-like) editing mode (owner, gate 5; after v1: a second editor, touches sync, undo and the preview pipeline)
+- Rendered (WYSIWYG, Notion-like) editing mode (owner, gate 5; after 0.1: a second editor, touches sync, undo and the preview pipeline)
 - File browser in the spirit of yazi (side panel, keyboard-driven) + a command to move the Quick Open root (owner, gate 5)
 - User-defined snippets for the insert picker (27)
 - Memory trims (§13, measured in step 16): release the preview after a while in Editor view (≈ 46 MiB); draw Mermaid / Temml in a throwaway iframe so the engines are freed; color code with the Custom Highlight API instead of hljs `<span>`s (≈ 33 MiB on `mixed-2000`)

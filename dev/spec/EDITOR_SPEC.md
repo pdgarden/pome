@@ -21,7 +21,7 @@ Conventions: same as `RENDERING_SPEC.md` (**MUST** / **SHOULD** / **MAY**). `Mod
 - Preview with the features of `RENDERING_SPEC.md`, updated live while typing. The **features** are required; the generated HTML does not have to be byte-identical to `mdv`'s pandoc output. `RENDERING_SPEC.md` (plus §7 here) is the reference, not `mdv`.
 - An architecture open to later features, see §14.
 
-**Non-goals (v1)**
+**Non-goals (first release)**
 
 - No project / IDE features: no file tree sidebar, no terminal, no build tasks, no extensions marketplace.
 - No git integration (rendered diff, gutter markers): planned later, §14.
@@ -500,15 +500,15 @@ Tested with HTML snapshot tests on a corpus of documents (GFM spec examples, rea
 
 ## 14. Extensibility (for later features)
 
-Constraints on the v1 architecture so that later features fit without rewrites:
+Constraints on the architecture of the first release so that later features fit without rewrites:
 
 - **Pure render pipeline**: the `pome-render` Rust crate (§8.1), `render(markdownText, { options }) → { html, headings, footnotes, frontMatter }`, with no dependency on the editor, the UI or the file system (the JS steps — Temml, highlight.js, Mermaid — stay in the preview). It can then render any text, whatever its source.
 - **Document sources**: a document is `{ text, path?, origin }` where origin is `file`, `untitled` or `stdin`; new origins can be added, read-only origins open read-only.
 - **Command registry**: every action is a named command (palette, menus, keybindings, CLI all go through it); new features add commands and `when` contexts.
-- **Pane layout**: the window layout is a small tree of panes (editor, preview); v1 only uses the Editor / Split / Preview layouts, but a third pane must be addable.
-- **Gutter decorations API** in the editor (used by diagnostics in v1).
+- **Pane layout**: the window layout is a small tree of panes (editor, preview); the first release only uses the Editor / Split / Preview layouts, but a third pane must be addable.
+- **Gutter decorations API** in the editor (used by diagnostics in the first release).
 
-Planned features (not in v1):
+Planned features (not in the first release):
 
 - **Git integration**, including a rendered diff of the document. Specified separately when its phase comes.
 - **Prose mode**: proportional font for prose with monospace kept for code spans, fences, tables and front matter; optional dimming of markdown syntax (iA Writer-like).
@@ -521,21 +521,21 @@ Planned features (not in v1):
 | Platform | Packages |
 |---|---|
 | macOS | Universal (`arm64` + `x86_64`) `.app` in a `.dmg`, ad hoc signed, **not notarized** (no Apple Developer account: the first open needs Open Anyway / `xattr`, documented in the README, the guide and the cask); Homebrew cask in the owner's tap (`brew install pdgarden/tap/pome`). macOS 12+. Built by the release workflow on a `v*` tag (`dev/RELEASE.md`). |
-| Windows (after v1) | `.msi` and per-user `.exe` installer (WebView2 bootstrap), plus a portable `.zip`; `winget`. Windows 10+. |
-| Linux (after v1) | AppImage, `.deb`, `.rpm`; Flatpak later. `x86_64` and `arm64`. |
+| Windows (after the first release) | `.msi` and per-user `.exe` installer (WebView2 bootstrap), plus a portable `.zip`; `winget`. Windows 10+. |
+| Linux (after the first release) | AppImage, `.deb`, `.rpm`; Flatpak later. `x86_64` and `arm64`. |
 
 - File associations for `.md` / `.markdown` (opt-in on Windows / Linux), "Open with pome". On macOS pome declares itself an editor of both, not the default handler (rank Alternate); files opened by the OS (Finder, `open`, a drop on the Dock icon) open like `pome <file>` (§3), cold or warm.
 - CLI on PATH (§3).
-- Auto-update: after v1 (Tauri's signed updater, off by default). Until then **Help → Check for Updates…** opens the Releases page in the browser.
+- Auto-update: after the first release (Tauri's signed updater, off by default). Until then **Help → Check for Updates…** opens the Releases page in the browser.
 - User docs ship with the app: a one-page guide and a keyboard shortcuts sheet generated from the default keymap (it can't drift from it), opened read-only in Preview by **Help → pome Guide** / **Keyboard Shortcuts Sheet** (`help.guide`, `help.shortcutsSheet`); `F1` stays the in-app reference with the user's own bindings.
 
 ## 16. Planning, decisions, risks
 
-**Planning**: phases and the order in which features are implemented are defined in a separate planning document, not here. This spec describes the target v1 as a whole.
+**Planning**: phases and the order in which features are implemented are defined in a separate planning document, not here. This spec describes the target of the first release (`0.1.0`) as a whole.
 
 **Decisions**
 
-- Tabs in v1 (§4.1).
+- Tabs in the first release (§4.1).
 - Name: `pome`.
 - `Mod+K` inserts a link (the convention of GitHub, Notion, Obsidian, Typora…). VS Code's `Mod+K …` two-key shortcuts use the `Mod+Alt+K` prefix instead (§12).
 - Parser: **comrak** (§2, §8.1). Compared with markdown-it: closer to GitHub (port of `cmark-gfm`, extensions built in), faster, column-level source positions, reusable from the CLI; costs: HTML adjustments to fit `mdv.css` are done in Rust, IPC per render (small), math still needs a Temml pass in JS.
@@ -543,7 +543,7 @@ Planned features (not in v1):
 - Preview output: feature parity with `RENDERING_SPEC.md`, not HTML identity with `mdv` / pandoc (§1, §8.1).
 - Preview in a same-origin `iframe`, not a shadow root (§7).
 - Fonts: monospace by default, any font allowed via settings, first-class prose mode later (§5.4, §14).
-- UI in English only; git integration after v1.
+- UI in English only; git integration after the first release.
 
 **Risks to validate early** (by measurement on a prototype, before the bulk of the work)
 

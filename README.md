@@ -4,7 +4,7 @@
 
 A fast, offline desktop markdown editor: a CodeMirror 6 source editor next to a live, GitHub-style preview, in a small Tauri 2 app with a pure Rust renderer.
 
-**Status:** macOS, release candidates of 1.0. Windows and Linux come after v1.
+**Status:** early and fast-moving (0.x): macOS only for now, settings and shortcuts may still change between releases. Windows and Linux come later.
 
 ![pome in Split view: markdown source on the left, live preview on the right](assets/screenshot.png)
 

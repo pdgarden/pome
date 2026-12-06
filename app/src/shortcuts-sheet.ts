@@ -2,7 +2,7 @@
  * The keyboard shortcuts sheet (`docs/shortcuts.md`, step 31), generated from
  * the default keymap and the command titles so it never drifts: a test fails
  * when the file is stale (`npm run docs:shortcuts` rewrites it). Grouped like
- * the `F1` reference (`shortcuts.ts`); macOS keys (v1 is macOS only).
+ * the `F1` reference (`shortcuts.ts`); macOS keys (the first release is macOS only).
  * Not loaded by the app.
  */
 import type { Keybinding } from './keybindings';
