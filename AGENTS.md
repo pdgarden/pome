@@ -1,6 +1,6 @@
 # pome — notes for coding agents
 
-pome is a fast, offline desktop markdown editor: CodeMirror 6 source editor + live preview (a port of the `mdv` viewer in a same-origin iframe), Tauri 2 shell, and a pure Rust renderer (`pome-render`, comrak + ammonia). macOS first (first release, 0.1); Windows / Linux hardening comes in Phase 8.
+pome is a fast, offline desktop markdown editor: CodeMirror 6 source editor + live preview (a port of the `mdv` viewer in a same-origin iframe), Tauri 2 shell, and a pure Rust renderer (`pome-render`, comrak + ammonia). macOS first (first release, 0.1); the Rich view (rendered editing, `dev/spec/RICH_SPEC.md`) is Phase 8, Windows / Linux hardening Phase 9.
 
 `CLAUDE.md` only imports this file (`@AGENTS.md`): edit this one.
 
@@ -8,7 +8,7 @@ pome is a fast, offline desktop markdown editor: CodeMirror 6 source editor + li
 
 **Entry point: `dev/PROGRESS.md`.** A session starts with *"Read `dev/PROGRESS.md` and do the next step"* and follows its **"Procedure for each session"** (one step per session, brief in `dev/plan/NN-*.md`, update `dev/PROGRESS.md`, commit per **Git conventions** below).
 
-Sources of truth: **the specs (`dev/spec/EDITOR_SPEC.md`, `dev/spec/RENDERING_SPEC.md`) win for behavior** and are edited whenever a behavior decision changes them (plus one line in `dev/notes/DECISIONS.md`). **Status lives only in `dev/PROGRESS.md`.**
+Sources of truth: **the specs (`dev/spec/EDITOR_SPEC.md`, `dev/spec/RENDERING_SPEC.md`, `dev/spec/RICH_SPEC.md`) win for behavior** and are edited whenever a behavior decision changes them (plus one line in `dev/notes/DECISIONS.md`). **Status lives only in `dev/PROGRESS.md`.**
 
 ## Commands
 
@@ -48,7 +48,7 @@ bench/                  measurement scripts + generated test documents
 e2e/                    macOS E2E scenarios (System Events), memory check, visual baselines (Playwright)
 assets/                 app icon, README screenshot
 dev/                    agent workflow: PROGRESS.md, PLAN.md
-  spec/                 EDITOR_SPEC.md, RENDERING_SPEC.md (target behavior)
+  spec/                 EDITOR_SPEC.md, RENDERING_SPEC.md, RICH_SPEC.md (target behavior)
   plan/                 step briefs (frozen once done; briefs 01–28 use pre-28 paths)
   notes/                DECISIONS (current phase) + decisions/ (by phase), MEASUREMENTS, FEEDBACK, LINUX_VM
   reference/mdv/        mdv, the viewer the preview is ported from (behavior reference, never edit)

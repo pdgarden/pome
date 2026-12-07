@@ -6,7 +6,7 @@ Living state of the implementation. Start every session with:
 
 ## Next step
 
-**Write Phase 8 briefs** (32–34: Windows & Linux hardening, CI / E2E, packaging) per the procedure below; show them to the owner, then stop.
+**Write Phase 8 briefs** (32–36: Rich view, `dev/spec/RICH_SPEC.md`) per the procedure below; show them to the owner, then stop.
 
 ## Sources of truth
 
@@ -14,7 +14,7 @@ Each fact lives in one file. When files disagree, the owner below wins; fix the 
 
 | File | Owns | Updated when | Read |
 |---|---|---|---|
-| `dev/spec/EDITOR_SPEC.md`, `dev/spec/RENDERING_SPEC.md` | target behavior of the first release (0.1) | a decision changes behavior: **edit the spec itself** (it always describes the app as intended, never a stale wish) | sections listed in the brief |
+| `dev/spec/EDITOR_SPEC.md`, `dev/spec/RENDERING_SPEC.md`, `dev/spec/RICH_SPEC.md` (Rich view, Phase 8) | target behavior | a decision changes behavior: **edit the spec itself** (it always describes the app as intended, never a stale wish) | sections listed in the brief |
 | `dev/PLAN.md` | step list, order, dependencies, sizes, backlog | the plan changes (a step added / split / moved: update the **Steps** table here too) | every session |
 | `dev/PROGRESS.md` (this file) | status, next step, blockers, open follow-ups, log | every session. Status lives **only** here | every session |
 | `dev/plan/NN-*.md` | scope of one step + its owner check list | written before its phase starts, frozen once the step is done | its own step |
@@ -67,8 +67,10 @@ Status: `todo` · `in progress` · `done` · `blocked` · `skipped`. Rows of fin
 | — | **Review gate Phase 6**: polish | | done | 2026-12-05 | `phase 6 review gate` |
 | 28–31 | **Phase 7**: repo + conventions, CI, E2E / visual tests, packaging + release (macOS) | `dev/plan/28`–`31` | done | 2026-12-06 | `build: macOS dmg, docs, release workflow (step 31)` (#7) |
 | — | **Review gate 0.1**: first macOS release, `v0.1.0` | | done | 2026-12-06 | `chore(release): v0.1.0` |
-| — | *Write Phase 8 briefs (32–34)* | | todo | | |
-| 32–34 | **Phase 8** (after 0.1): Windows & Linux hardening, CI / E2E, packaging | — | todo | | |
+| — | *Write Phase 8 briefs (32–36)* | | todo | | |
+| 32–36 | **Phase 8** (after 0.1): Rich view (spike, view + inline, complex blocks, table grid, slash menu + finish), behind `rich.enabled` | — | todo | | |
+| — | **Review gate Rich**: `rich.enabled` on by default, `v0.2.0` | | todo | | |
+| 37–39 | **Phase 9**: Windows & Linux hardening, CI / E2E, packaging | — | todo | | |
 
 Backlog items pulled into a release get a row here (e.g. `B1`) placed where they'll be done.
 
@@ -86,7 +88,7 @@ One line each, with the step that should handle it (or `?`). Removed when done.
 - Scroll sync maps top-level blocks only (linear inside long lists / tables) → revisit if the owner sees drift.
 - Settings / keybindings errors have no inline diagnostics (toast with lines; needs `@codemirror/lint` + Rust positions) → backlog.
 - A new window with keep running (no window open) paints the editor in ~300 ms vs the §13 150 ms (new tab: 35 ms) → pre-warmed window (MAY, backlog) if the owner wants it.
-- WebKitGTK typing / IME / scroll unchecked → 32.
+- WebKitGTK typing / IME / scroll unchecked → 32 (functional, Rich spike), 37.
 - Fence grammars: ~45 languages in the editor (hand list), the rest plain (preview has all 193) → add on request.
 - Main bundle 716 KB (+23.7 in 20, +28 in 21 vs ~10 target): `StreamLanguage` (~8 KB) rides in `@codemirror/language`; dropping legacy modes (shell, TOML…) or lazy palette-only table / list ops (~4 KB) would trim it; startup A/B shows no regression → `?`.
 - `pome` with no app running but another pome of the same bundle id open (an old build, a dev `POME_INSTANCE`): `open -a` activates that one and the command times out → not seen in 31; watch (remove old `.app` copies when installing the rc).
@@ -97,6 +99,7 @@ One line each, with the step that should handle it (or `?`). Removed when done.
 
 Newest first. Full logs (with each step's manual checks and numbers): `dev/archive/progress-phases-0-2.md`, `dev/archive/progress-phase-3.md`, `dev/archive/progress-phase-4.md`, `dev/archive/progress-phase-5.md`, `dev/archive/progress-phase-6.md`, `dev/archive/progress-phase-7.md`.
 
+- 2026-12-07 — Rich view spec adopted (`dev/spec/RICH_SPEC.md`) as Phase 8 (32–36), Windows / Linux moved to Phase 9 (37–39); trunk-based behind `rich.enabled`.
 - 2026-12-06 — **Review gate 0.1 passed** by the owner (daily use of rc.1, no notes); `v0.1.0` released; phase compacted.
 - **Phase 7 — macOS first release 0.1 (steps 28–31, 2026-12-05 → 06).** Public repo `pdgarden/pome` (one squashed commit), `AGENTS.md`, trunk-based PRs + Conventional Commits; CI (Linux checks, macOS `.app`, visual baselines, fuzz / bench on `main`, release checks); macOS E2E (8 scenarios), layout tests, memory check after WebKit reclaim; universal ad hoc signed `.dmg`, Open With, Help guide / shortcuts sheet, git-cliff changelog, release workflow. Deviations: version 0.1.0 (not 1.0.0), no Homebrew tap. Details: `dev/archive/progress-phase-7.md`.
 - 2026-12-05 — **Review gate Phase 6 passed** by the owner (happy with the app, no feedback notes); phase compacted. Owner is rethinking Phase 7 (cross-platform maybe not in the first release).

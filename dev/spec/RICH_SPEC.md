@@ -1,0 +1,195 @@
+# Rich view specification
+
+Status: **adopted** (2026-12-07) as Phase 8 (steps 32–36, `dev/PLAN.md`), before Windows / Linux (Phase 9). From the owner's backlog item "Rendered (WYSIWYG, Notion-like) editing mode" (gate 5). This file is the reference for the Rich view; the edits listed in §12 go into `EDITOR_SPEC.md` with the step that builds each behavior. Built on `main` behind `rich.enabled` until the Rich review gate (§3 "Rollout").
+
+Conventions: as `EDITOR_SPEC.md` (**MUST** / **SHOULD** / **MAY**, `Mod`, "Preview"). "E §n" = `EDITOR_SPEC.md`, "R §n" = `RENDERING_SPEC.md`.
+
+---
+
+## 1. Goals and non-goals
+
+**Goals**
+
+- A fifth view, **Rich**: write in a rendered document (headings at size, bold shown bold, tables as tables, math and diagrams drawn), close to the Preview's look, with the markdown source appearing only where the cursor is (Obsidian "live preview" / Typora style).
+- **The markdown text stays the document.** Rich is another way to display and edit the same CodeMirror document: nothing is converted to a model and back, the file is never reformatted by opening it in Rich, and every byte typed is the byte saved.
+- Everything that works in the Editor works in Rich, except the differences listed in §9: undo history, multi-cursor, find / replace, palette commands, formatting keys, lists, completion, insert picker, smart paste, folding, per-file state.
+- Two Notion-like additions: a **slash menu** (§7) and **table grid editing** (§6).
+
+**Non-goals (first version of Rich)**
+
+- No block model (ProseMirror / Tiptap), no Notion databases, toggles, synced blocks, embeds.
+- No block drag handles, no floating format toolbar (candidates for later, §11).
+- No editing inside rendered math, Mermaid, raw HTML or front matter: they turn to source when entered (§5).
+- No pixel-identical match with the Preview: same fonts, colors and spacing tokens, but Rich is laid out by CodeMirror (§8).
+
+## 2. Model
+
+- Rich is the **same `EditorView`** as the Editor (E §13.1: one view per window, one `EditorState` per tab) with a different set of extensions (a CodeMirror compartment): decorations hide or restyle markdown syntax, widgets replace some blocks. Switching Editor ↔ Rich reconfigures the view; the state (text, selections, undo history, folds) is untouched.
+- Two sources of rendering:
+  - **Inline and simple blocks** (headings, paragraphs, emphasis, code spans, links, lists, tasks, quotes, alerts, rules, code fences): drawn from the editor's own Lezer markdown tree, synchronously, on every keystroke. Viewport-only (as today's display plugins, E §5.4).
+  - **Complex blocks** (tables, display math, Mermaid, raw HTML blocks, front matter, images, footnote section): drawn from the HTML of the regular render pipeline (E §8.1, comrak → ammonia), matched to the source by `data-src-line` / `data-src-end`. Same output, same sanitizing, same caches as the Preview: Rich never renders raw HTML that ammonia hasn't cleaned.
+- A complex block's widget is used only if the render it comes from saw **the same source text** for that block (key = hash of the block's lines, like the diff keys of E §8). While a block's source differs from the last render (being typed, render pending), it is shown as styled source; there is no stale widget.
+- Rich needs the render even with no Preview shown: in Rich the render pipeline runs as in Split (debounce E §8), its HTML goes to Rich instead of (or as well as) the preview iframe.
+
+## 3. The view
+
+- Views become: **Zen | Editor | Rich | Split | Preview** (status bar switcher, View menu, palette).
+- Shortcut: `Mod+5` (existing `Mod+1…4` unchanged, so muscle memory and `keybindings.json` overrides survive; the numbers don't follow the switcher order).
+- Rich is per tab and remembered per file like the other views (E §6, §11); `defaultView` accepts `rich`; `--view rich` on the CLI.
+- `defaultView: auto` picks **Rich instead of Editor** (`split` if the window is ≥ `1100px` wide, else `rich`, was `editor`), but only from the release **after** the one that turns Rich on by default: a new view is not forced on users the day it ships. Users who want source by default set `defaultView: editor`.
+- **Zen** keeps the rendering of the view it was entered from: from Rich, Rich without chrome; from Editor (or Split, Preview), source. Zen from Rich uses the Rich column width (the Preview's, not `editor.wrapColumn`); `Mod+1` again goes back to Rich; per-file state records Zen with "entered from Rich" (as it already records the view Zen was entered from, E §6).
+- **Rollout**: Rich is built on `main` behind the setting `rich.enabled` (default `false` until the Rich review gate, then `true`). Off: no switcher button, View menu item, palette command or `Mod+5`; `--view rich`, `defaultView: rich` and a saved per-file `rich` view open as Editor. This keeps `main` releasable (0.1.x fixes) while the phase is in progress.
+- **Older versions**: a 0.1.x reading `view: rich` from per-file state or `defaultView: rich` from settings MUST fall back to Editor (no error, no lost state). Checked in the spike (§14); fixed in a 0.1.x release if it fails, before Rich ships.
+- **Layout**: one pane, the text in a centered column whose width is the Preview's content width (R §2), the Preview's background and typography (§8). No gutter: no line numbers, no fold markers in a gutter (§9).
+- **Switching keeps the position** (E §6): Editor ↔ Rich keep the top visible source line and the cursor; Rich ↔ Preview and Rich ↔ Split use the existing mapping (an editor pane is an editor pane, only heights differ).
+- Split stays source + Preview. A "Rich + Preview" split is pointless and not offered.
+
+## 4. Inline rendering and reveal
+
+**Reveal rule**: the markdown markers of an inline span are shown when **any selection range** (every cursor of a multi-cursor) touches the span (cursor inside it or right at its edge); otherwise they are hidden. Spans are the smallest construct: in `**bold _it_**`, the cursor in `it` reveals `_ _` and `** **` (it is inside both).
+
+| Construct | Rendered (cursor away) | Revealed (cursor touching) |
+|---|---|---|
+| `**bold**`, `_it_`, `~~strike~~` | styled text, markers hidden | markers shown, dimmed, styled text kept |
+| `` `code` `` | code-span box | backticks shown dimmed inside the box |
+| `[text](url "t")`, `[text][ref]` | link-colored `text` | whole source, `(url)` dimmed |
+| `<https://…>`, bare autolink | link-colored URL | angle brackets shown |
+| `![alt](src)` | the image, as its own line box if alone on its line (R image rules, `pome-file://`, remote image setting E §7) | source line above the image (the image stays) |
+| `$x$`, `` $`x`$ `` | Temml MathML | source, the formula as a small popup under it (live while typing) |
+| `[^1]` | superscript number (as in the Preview) | source |
+| `:tada:` | emoji | source |
+| inline raw HTML (`<kbd>`, `<br>`…) | source, dimmed (never rendered inline: it would need sanitizing per span) | same |
+| hard break (two trailing spaces, `\`) | a dim `↵` at line end | the spaces / backslash |
+| `\*` escapes | the character, backslash hidden | backslash shown |
+
+- **Links**: a click places the cursor (editing first); `Mod+Click` follows the link (E §5.6 "follow link", same rules as Preview links E §7); hover shows the URL as a tooltip.
+- **Cursor motion** is over source characters: hidden markers are revealed as soon as the cursor reaches the span, then the cursor steps through them one by one (so `Backspace` after `**` deletes a `*`, as in the Editor). No atomic jumps over markers.
+- **Selection and clipboard**: selections are source ranges; copy copies the markdown (as in the Editor). Hidden markers inside a selection are revealed (the selection touches them), so what is copied is always visible.
+- **Expected reflow**: revealing inline markers adds characters, so a paragraph may re-wrap as the cursor enters or leaves a span, and `↑` / `↓` keep their goal column in source characters, not pixels. Accepted (as in Obsidian / Typora); not a bug.
+
+## 5. Blocks
+
+**Line-prefix blocks** (the line stays text; the prefix is restyled):
+
+| Block | Rendered | Source shown |
+|---|---|---|
+| ATX heading `## T` | heading size / weight / spacing of the Preview, `##` hidden | `##` when a cursor is on the line, dimmed, in the left margin (outdented, the text doesn't move) |
+| Setext heading | heading style, the `===` line shown dimmed (small) | always (rare; no hiding) |
+| `- item`, `* item`, `+ item` | a bullet glyph per level (Preview style) | the marker when a cursor is on it (between line start and the item's text) |
+| `1. item` | the number as typed | always |
+| `- [ ] task` | a checkbox (click toggles, one undo step, as E §7 task boxes) | `[ ]` source when a cursor is on it |
+| `> quote` | left bar + quote style, `>` hidden | `>` when a cursor is on the line |
+| `> [!NOTE]` alerts | alert box with icon and title (R alerts), `[!NOTE]` line replaced by the title | the source line when a cursor is on it |
+| `---` rule | a horizontal rule | the source when a cursor is on the line |
+| fenced code | a code box (Preview code style), the language as a small label, content highlighted (the editor's fence grammars, E §5.4) and always editable as text; fence lines shown dimmed and small | fence lines full size when a cursor is on them |
+| indented code | code box | always text |
+
+Wrapped lines hang under their text (bullets, quotes, as E §5.4).
+
+**Replaced blocks** (a widget stands for the block's lines; the source comes back when **any selection touches the block's lines**: click on it, arrows into it, find match, go to line, jump):
+
+| Block | Widget |
+|---|---|
+| table | the editable grid of §6 (exception: the grid is the editing surface; source on demand) |
+| display math `$$…$$`, ```` ```math ```` | Temml display math; revealed: source + the rendered result under it, live |
+| ```` ```mermaid ```` | the diagram (Mermaid, lazy, cache of E §8); revealed: source + last good diagram under it, updated after render |
+| raw HTML block (`<details>`, `<div align>`…) | the sanitized HTML of the render; links inside follow on `Mod+Click` only |
+| front matter | the collapsed key / value table of E §7 |
+| footnote definitions `[^1]: …` | kept as styled text (small, dimmed label `1`), not replaced |
+| link reference definitions `[x]: url` | dimmed small text |
+
+- Clicking a widget places the cursor at the start of its block's source (math, HTML) or, for Mermaid / images, at the start too; `Mod+Click` on a link inside a widget follows it. Double-click on an image or diagram opens the Preview's zoom viewer (R zoom).
+- Arrow keys: `↓` from the line above a replaced block enters its first source line (revealing it), `↑` from below enters its last line; the widget is never skipped as one unit, so every source line is reachable with the keyboard.
+- A widget whose render failed (or is pending, §2) shows the styled source instead.
+
+## 6. Table grid editing
+
+Delivered in two stages: first a table is a replaced block like display math (rendered table, source when a selection touches it, §5); the grid below comes in its own step. If the spike (§14) shows cell editing can't be made reliable, Rich ships with the first stage and the grid moves to §11.
+
+- A table outside the cursor is a rendered grid (Preview table style). Clicking a cell, or arrowing into the table, **edits that cell in place**: the cell becomes an editing field with its markdown source shown (inline reveal rule of §4 inside the cell); the other cells stay rendered.
+- Keys in a cell: `Tab` / `Shift+Tab` next / previous cell (`Tab` in the last cell adds a row); `Enter` the cell below (in the last row adds a row); `↑` / `↓` the cell above / below, out of the table past the first / last row; `←` / `→` at a cell's edges move to the neighbouring cell, past the first / last cell leave the table; `Esc` leaves the cell (cursor after the table).
+- A `|` typed in a cell is written `\|`; `Shift+Enter` in a cell inserts `<br>` (shown as a line break in the grid, as source when the cell is edited).
+- Structure: on hover, a thin `+` between rows / columns inserts one; a row / column handle opens a small menu (insert before / after, delete, column alignment left / center / right / none). Same operations in the palette (existing table commands, E §5.3).
+- Every grid edit is a normal transaction on the document: undo / redo, multi-step undo grouping as for typing, dirty state, autosave. Cell edits change only that cell's text; structural operations (row / column / alignment) also run "Format table" on it, so the source stays aligned.
+- **"Edit table as source"** (palette, and `Mod+Enter` in a cell) reveals the whole table as markdown; leaving the table's lines brings the grid back.
+- A table the grid can't represent faithfully (escaped pipes in code spans it can't split, ragged rows the renderer pads) still edits as a grid, writing only the cells the user changed; if a row can't be mapped to cells at all, the table falls back to source.
+- Multi-cursor: a selection spanning several cells / the table edges shows the table as source (the grid has a single caret).
+
+## 7. Slash menu
+
+- In Rich, typing `/` at the start of a block (an empty line, or the start of an empty list item / quote line) with a single cursor opens the **insert picker** (E §5.3, the `;;` list and snippets) at the cursor. Typing filters it; `Enter` / `Tab` inserts; `Esc`, a space right after `/`, or a filter matching nothing leaves the typed text as is (`/usr/bin` at line start stays text).
+- One undo restores the text before `/` (as `;;`).
+- `;;` keeps working everywhere. The `/` trigger is Rich-only (in the Editor a leading `/` is too common in source). Setting `rich.slashMenu` (default on).
+- Items gain short Notion-style aliases for filtering: `h1` `h2` `h3`, `todo`, `quote`, `code`, `math`, `table`, `callout` / `note`, `divider`, `toggle` (`<details>`).
+
+## 8. Look
+
+- Typography from the Preview's tokens (`mdv.css`): body font and size, line height, heading scale, link color, code font, table / quote / alert / code box styles, the three themes and their palettes (E §10). Rich applies them through a Rich stylesheet scoped to the editor (`.cm-rich …`), generated from or kept in step with `mdv.css`; the visual baselines (`npm run visual`) get Rich screenshots of the corpus to catch drift. Today's harness only loads `preview.html`: Rich needs a new Playwright page that runs the editor shell with the Tauri API mocked (planned as part of the phase).
+- Proportional font for prose, monospace for code spans, fences and the source of revealed complex blocks.
+- Revealed markers: the editor's syntax colors, dimmed; they never shift the line's text horizontally for line prefixes (`#`, `>` go in the left margin) and do shift it for inline markers (they are real characters).
+- Spacing between blocks (margins of the Preview) comes from line decorations, so the cursor's line-based motion is unaffected.
+- `preview.justify` and hyphenation are not applied in Rich (justified text moves while typing).
+
+## 9. Commands and editor features in Rich
+
+- All editor commands work and act on the source: formatting toggles (`Mod+B`…), headings, lists, block moves, line operations, multi-cursor, find / replace (a match inside a replaced block reveals it), go to line / heading, completion, insert picker, smart paste, image paste / drop (the image shows at once), task toggles.
+- **Different in Rich**:
+  - no gutter: line numbers, fold markers and diagnostics gutter hidden; diagnostics keep their underline;
+  - folding: headings show a fold chevron in the left margin on hover (Notion toggle-heading feel); fold commands and persisted folds unchanged;
+  - rectangular (column) selection is unavailable (proportional text has no columns): `Alt+drag` and the column-selection keys act as normal selection; existing column selections convert to one range per line;
+  - rulers, indent guides, whitespace rendering, `editor.wrapColumn`, `editor.headingSizes` do not apply (the column width is the Preview's);
+  - context lines (E §5.4) apply in source lines, a tall widget counts as one line.
+- Status bar: same items (line / column refer to the source).
+- The cursor marker / scroll sync / jump to source (E §9) don't apply (no Preview pane). "Reveal in preview" switches to Split.
+
+## 10. Performance, reliability, accessibility
+
+- **Typing**: key press to screen < 16 ms in Rich on the 2 000-line corpus documents (inline decorations: viewport only, incremental on the Lezer tree; no render work on the keystroke path).
+- **Switch** Editor ↔ Rich < 100 ms on a 2 000-line document (reconfigure + first viewport decorations).
+- Complex block widgets appear within the render latency of E §8 (debounce + < 50 ms); a widget unchanged between renders is kept as is (no flicker, no re-highlight, no re-run of Temml / Mermaid).
+- **Bundle**: the Rich extension, its stylesheet and the grid are loaded on first use (E §13.1); Temml / Mermaid / highlight.js load in the main window only when a Rich document needs them. Main bundle growth ≤ 5 KB.
+- **Memory**: Rich in a window adds the math / diagram engines to the main webview when used; target: Rich on a typical 2 000-line doc ≤ the Split target (E §13), measured with `npm run e2e:memory`.
+- **Large files**: above the preview-pause threshold (E §13, 5 MB) complex blocks show as styled source (no render), with the existing banner; inline rendering stays (viewport-only).
+- **Accessibility**: the editable text is still text for screen readers; widgets get `aria-label`s (table grid: a real `table` with header cells; math: its MathML; diagram: "Mermaid diagram, N lines of source"); reduced motion: no fade on reveal. A setting `rich.revealAll` MAY show all markers (useful to learn / check the source, and for screen readers).
+- **Security**: Rich renders raw HTML only from the sanitized render output (§2); images via `pome-file://` with the same restrictions as the Preview; Mermaid `strict`. The main window's CSP may need `pome-file:` in `img-src` → check against `scripts/check-release.mjs`.
+
+## 11. Later (not in the first version of Rich)
+
+- Block handles (drag to move blocks, "turn into" menu), floating format toolbar on selection.
+- Editing math with a live side-by-side preview popup for display math; inline image resizing.
+- HTML → markdown paste (backlog E §5.3) matters more in Rich: SHOULD come with it or soon after.
+- Rich inside Split (Rich + Preview) if real use asks for it.
+
+## 12. Spec edits when adopted
+
+- E §1: replace the non-goal "No WYSIWYG editing in the preview" with "Rich view: rendered editing of the source (`RICH_SPEC.md`); the Preview stays read-only".
+- E §4.1 Zen (keeps the rendering of the view it was entered from, width from Rich), §6 Views (five views, switcher, `Mod+5`; `defaultView: auto` → `rich` below `1100px` one release later, §3), §3 CLI (`--view rich`), §11 settings (`rich.enabled`, `rich.slashMenu`, `rich.revealAll`), §13 targets (Rich rows), §13.1 (lazy Rich bundle), §14 (prose mode partly delivered by Rich: note it).
+- Done at adoption (2026-12-07): `dev/PLAN.md` backlog line → Phase 8; `DECISIONS.md`: the model choice (CM6 decorations over source, not a block editor) and the phase order.
+
+## 13. Owner decisions (2026-12-07)
+
+1. Shortcut `Mod+5`, `Mod+1…4` unchanged (§3). Name: **Rich** (chosen over Live, which clashes with the Preview's "live update", E §8).
+2. Zen keeps the rendering of the view it was entered from (§3).
+3. `Shift+Enter` in a table cell inserts `<br>` (§6).
+4. Click on an image / diagram edits (cursor to its source), double-click zooms (§5).
+5. `defaultView: auto` picks Rich instead of Editor below `1100px` (§3), from the release after Rich is on by default.
+6. A heading's revealed `##` goes in the left margin, the text doesn't move (§5).
+7. Rich is Phase 8, before Windows / Linux (Phase 9): the owner uses macOS daily, and Phase 9's per-engine CI / visual baselines then cover Rich in one pass.
+8. Trunk-based with `rich.enabled` (§3 "Rollout") rather than a long-lived feature branch.
+9. Tables ship as a source-revealing block first; the grid is a separate step (§6).
+
+## 14. Risks and a first spike
+
+The first step of the phase SHOULD be a spike (one session, throwaway branch) that answers:
+
+| Risk | Check | If it fails |
+|---|---|---|
+| Lezer and comrak disagree on block boundaries (lazy continuation, HTML blocks, lists) → widget mapped to wrong lines | run both on the render corpus, compare top-level block line ranges | complex blocks keyed on comrak ranges only, Lezer for inline only |
+| Cursor motion / IME around hidden markers and block widgets in WKWebView (CodeMirror replace decorations) | Japanese / accented input next to `**`, arrows into a math block, `↑`/`↓` across a tall Mermaid widget | reveal whole lines instead of spans (Typora-like) |
+| Grid cell editing inside a CodeMirror widget (focus, IME, undo grouping) | a cell editor prototype: typing, IME, undo, `Tab` | cells edit through the main editor selection (cursor placed in the hidden source, grid redrawn), no nested field |
+| Key-to-screen with decorations on a 2 000-line rich document | `bench/` keystroke script in Rich | coarser decoration updates (per changed block) |
+| Main-window memory with Temml / Mermaid / hljs loaded | `e2e:memory` with Rich on `mixed-2000` | draw complex widgets in the preview iframe and reuse its DOM / SVG |
+| WebKitGTK (Phase 9 engine, never checked: step 05 VM skipped) can't handle hidden markers / IME | the inline-reveal prototype in the UTM Linux VM, functional only (VM timings not trusted) | note for Phase 9; same fallback as the WKWebView row |
+| 0.1 breaks on a `rich` view in state / settings | a 0.1.0 build reading them (§3 "Older versions") | 0.1.x fix before Rich ships |
+
+The spike ends with a go / no-go and the fallbacks chosen, written in `DECISIONS.md`; the later briefs are adjusted to it.
