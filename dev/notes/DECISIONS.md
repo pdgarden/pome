@@ -20,3 +20,6 @@
 
 ## Current phase (gate 0.1 → Phase 8)
 
+- 2026-12-07 · plan · Rich view (backlog, gate 5) becomes Phase 8, Windows / Linux Phase 9 · owner uses macOS daily; Phase 9's per-engine CI / baselines then cover Rich in one pass · `RICH_SPEC.md` §13
+- 2026-12-07 · plan · Rich = CodeMirror decorations / widgets over the markdown source, not a block editor (ProseMirror / Tiptap) · no reformatting, shared undo / commands / state with the Editor · `RICH_SPEC.md` §2
+- 2026-12-07 · plan · Rich built on `main` behind `rich.enabled` (off until its gate), not on a long-lived branch · `main` stays releasable for 0.1.x, no big merge, owner can use it daily · `RICH_SPEC.md` §3
