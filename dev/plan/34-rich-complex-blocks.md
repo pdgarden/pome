@@ -10,7 +10,7 @@ Rich draws the blocks it can't draw from the Lezer tree (display math, Mermaid, 
 
 - `dev/spec/RICH_SPEC.md` §2 (two sources of rendering, same-source rule), §4 (rows for `$x$` and `![alt](src)`), §5 "Replaced blocks" + the paragraphs after it, §6 first paragraph (stage 1), §10 (widget latency, large files, security, bundle)
 - `dev/spec/EDITOR_SPEC.md` §7 (images, remote images, front matter), §8 (render pipeline, debounce, keys), §13 (large-file threshold); `dev/spec/RENDERING_SPEC.md` zoom, math, Mermaid sections
-- Earlier decisions: **32** (block-range result: Lezer vs comrak; memory and widget fallbacks), **33** (Rich compartment and stylesheet), **09** (top-level blocks and keys), **10** (wrappers), **12** (highlight queue, LRU), **13** (Temml / Mermaid engines, caches, error display, zoom), **15** (caches in the shell, remote image blocking, `IntersectionObserver` queues), **07** (large-file pause), **19** (image zoom from the source)
+- Earlier decisions: **32** (go: block ranges as specified, `StateField` + `↑` / `↓` handler, engines in the main window), **33** (Rich compartment and stylesheet), **09** (top-level blocks and keys), **10** (wrappers), **12** (highlight queue, LRU), **13** (Temml / Mermaid engines, caches, error display, zoom), **15** (caches in the shell, remote image blocking, `IntersectionObserver` queues), **07** (large-file pause), **19** (image zoom from the source)
 - `dev/notes/MEASUREMENTS.md`: preview update, memory, bundles rows
 - Code: `app/src/preview.ts`, `render-scheduler.ts`, `lru.ts`, `banners.ts`, `app/preview/math.ts`, `mermaid.ts`, `temml-engine.ts`, `mermaid-engine.ts`, `zoom.ts`, `resources.ts`, `remote.ts`, `tables.ts`, `crates/pome-render` (`Rendered.blocks`, `data-src-*`), `src-tauri/tauri.conf.json` (CSP), `scripts/check-release.mjs`
 
@@ -18,7 +18,7 @@ Rich draws the blocks it can't draw from the Lezer tree (display math, Mermaid, 
 
 - In:
   - **Render in Rich**: the render pipeline runs in Rich as in Split (same debounce, same `RenderScheduler`); its blocks go to Rich (and to the preview iframe only if it is shown). No render on the keystroke path.
-  - **Matching**: a widget for a block is used only when the render saw the same source for its lines (key = hash of the block's lines, as the diff keys); otherwise the block shows as styled source (no stale widget). Block ranges from comrak (`data-src-line` / `data-src-end`) or as the spike decided.
+  - **Matching**: a widget for a block is used only when the render saw the same source for its lines (key = hash of the block's lines, as the diff keys); otherwise the block shows as styled source (no stale widget). Block ranges from comrak (`data-src-line` / `data-src-end`), as decided in 32. Two constructs Lezer doesn't see as one block: **`$$` display math** (Lezer has no math: add a `$$` Lezer block parser, like `front-matter.ts`, so a paragraph ending right before `$$` isn't merged) and **an HTML block wrapping markdown** (`<details>` … `</details>`: one render element vs several Lezer blocks: the widget's range is the render's, the group revealed as a whole). Keep `app/src/rich/block-ranges.test.ts` green (update its expected disagreements when the `$$` parser lands).
   - **Widgets** (Rich §5 "Replaced blocks"): display math (`$$…$$`, ` ```math `), Mermaid (lazy, shared cache, theme-aware), raw HTML blocks (the sanitized render HTML only), front matter (collapsed key / value table), block images, tables (rendered Preview-style table, stage 1). Reveal when any selection touches the block's lines: math → source + live rendered result under it; Mermaid → source + last good diagram under it; others → source.
   - **Inline**: `$x$` as Temml MathML (revealed: source + small live popup), inline images (own line box when alone on a line, source line above when revealed). Remote images follow `preview.remoteImages` (blocked → placeholder with the same "Load remote images" affordance as the Preview, or a link to it).
   - **Interaction**: click on a widget → cursor at its block's source start (reveals it); `Mod+Click` on a link inside follows it; double-click on an image / diagram opens the zoom viewer (Preview's, adapted or shared); `↓` / `↑` enter the first / last source line, never skipping the block.
@@ -56,7 +56,9 @@ vitest: block matching (source hash equal → widget, different → source), rev
 - `estimatedHeight` on block widgets matters for scrolling and `↑` / `↓`: measure after drawing and keep it in the widget.
 - Mermaid SVGs went into a shadow root in the Preview (13) because their `<style>` leaked: do the same in the main window, it has the editor's styles.
 - Keep the engines' CSS (Temml fonts) out of the main bundle: load with the engine.
-- If the spike chose "draw complex widgets in the preview iframe" for memory, this step implements that path instead.
+- Spike (32): `↓` / `↑` enter a block widget only with a custom key handler (CodeMirror's vertical motion moves over a block widget as one unit); the prototype's `enterBlock` on `spike/rich` works (happy-dom + UI). Revealing a tall widget's source shifts the layout below: expected.
+- Spike (32): engines in the main window are fine for memory (Editor + Temml / Mermaid < Split on `rich-2000`); no iframe drawing. The prototype's block `StateField` walked the whole tree per selection change (+0.5 ms): walk only changed / visible ranges.
+- Inline `$…$` inside table cells: the table widget must draw it too (the spike's grid didn't).
 
 ## Finish
 
