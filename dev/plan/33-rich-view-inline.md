@@ -54,7 +54,9 @@ vitest on `EditorState`: reveal ranges for nested spans and multi-cursor (pure f
 
 ## Notes and pitfalls
 
-- Follow the spike's fallbacks (32): if it chose "reveal whole lines", the reveal rule here is per line, not per span; edit Rich §4 accordingly.
+- Spike (32): span reveal kept (no whole-line fallback). Inline reveal = a viewport `ViewPlugin` reading `update.selectionSet` (the prototype on `spike/rich`, `app/src/rich/spike.ts`, is a starting point, not code to merge); while `view.composing` only map the decorations, never rebuild them (dead keys worked that way, no flicker).
+- Spike gap: a heading's `#` stayed hidden with the caret at line 1 col 1 (line-prefix reveal wasn't built): the line-prefix rule is "cursor on the line", test the first line of the document.
+- Key-to-screen: `bench/measure-macos.mjs typing … --rich` on a **temp `HOME`** with `defaultView: editor` (`MEASUREMENTS.md` method; the real `HOME`'s view ate keys in 32). Spike baseline: p95 ~20 ms in Split with or without decorations.
 - The reveal must apply in the transaction that moves the selection (no frame showing the cursor inside a hidden range).
 - Heading `##` in the left margin: a widget outside the text flow (negative margin / absolutely placed), so the text doesn't shift (Rich §5, owner decision 6).
 - `↑` / `↓` keep the goal column in source characters (Rich §4 "Expected reflow"): don't fight CodeMirror's default.

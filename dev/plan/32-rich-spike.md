@@ -43,6 +43,11 @@ Only what is kept: the Lezer / comrak block-range comparison (if it becomes a te
 
 - **WebKitGTK (UTM Ubuntu VM, `dev/notes/LINUX_VM.md` §1–3 for the setup)**: build `spike/rich`, open `bench/docs/mixed-2000.md`, turn the prototype on, then: type in a paragraph next to `**bold**`; arrows through it; a dead-key accent (`^` + `e`) next to a hidden marker; IBus Japanese if installed (optional); scroll the whole document. Note anything that jumps, drops characters or freezes in `dev/notes/FEEDBACK.md`.
 - Try the inline prototype on your own notes on the Mac: does the reveal feel right (markers appearing as the cursor reaches a span, paragraph re-wrap)?
+- Not checked by Claude (2026-12-08), on the Mac with the spike build (`git worktree add ../pome-spike spike/rich`, `npm run tauri build -- --bundles app`, palette `Rich Spike: Toggle`):
+  - **Japanese** (enable Kotoeri / Japanese – Romaji in System Settings → Keyboard → Input Sources): type `nihongo` + `Space` + `Enter` right after `**bold**` and inside it; the candidate window stays, markers don't flicker, the text lands once.
+  - **Press-and-hold accents** (not scriptable: System Events has no auto-repeat): hold `e` next to `**bold**`, pick `é` with `2`.
+  - Your `settings.json`: `preview.tablesWide` was toggled by a mis-aimed bench run (`true` now): set it back if you had `false`.
+  - The WebKitGTK list above stays yours (Phase 9 if you skip it).
 
 ## Notes and pitfalls
 

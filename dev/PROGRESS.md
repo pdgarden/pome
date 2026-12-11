@@ -6,7 +6,7 @@ Living state of the implementation. Start every session with:
 
 ## Next step
 
-**32 — Rich spike** (`dev/plan/32-rich-spike.md`). Phase 8 lives on the local branch `feat/rich-view` (`AGENTS.md` → Git conventions): commit per step after `npm run ci:local`, never push without the owner's approval.
+**33 — Rich view + inline rendering** (`dev/plan/33-rich-view-inline.md`). Phase 8 lives on the local branch `feat/rich-view` (`AGENTS.md` → Git conventions): commit per step after `npm run ci:local`, never push without the owner's approval.
 
 ## Sources of truth
 
@@ -68,10 +68,10 @@ Status: `todo` · `in progress` · `done` · `blocked` · `skipped`. Rows of fin
 | 28–31 | **Phase 7**: repo + conventions, CI, E2E / visual tests, packaging + release (macOS) | `dev/plan/28`–`31` | done | 2026-12-06 | `build: macOS dmg, docs, release workflow (step 31)` (#7) |
 | — | **Review gate 0.1**: first macOS release, `v0.1.0` | | done | 2026-12-06 | `chore(release): v0.1.0` |
 | — | *Write Phase 8 briefs (32–36)* | `dev/plan/32`–`36` | done | 2026-12-08 | `docs(dev): phase 8 briefs` |
-| 32 | Rich spike (prototype on `spike/rich`, go / no-go) | `dev/plan/32` | todo | | |
+| 32 | Rich spike (prototype on `spike/rich`, go / no-go): **go** | `dev/plan/32` | done | 2026-12-08 | `docs(dev): rich spike, go / no-go (step 32)` |
 | 33 | Rich view + inline rendering, `rich.enabled` | `dev/plan/33` | todo | | |
 | 34 | Rich complex blocks from the render | `dev/plan/34` | todo | | |
-| 35 | Table grid editing (skipped if 32 says so) | `dev/plan/35` | todo | | |
+| 35 | Table grid editing (source styled as a grid, 32) | `dev/plan/35` | todo | | |
 | 36 | Slash menu, finish (baselines, targets, docs) | `dev/plan/36` | todo | | |
 | — | **Review gate Rich**: `rich.enabled` on by default, `v0.2.0` | | todo | | |
 | 37–39 | **Phase 9**: Windows & Linux hardening, CI / E2E, packaging | — | todo | | |
@@ -80,7 +80,7 @@ Backlog items pulled into a release get a row here (e.g. `B1`) placed where they
 
 ## Blocked / waiting on the owner
 
-- (none)
+- None.
 
 ## Open follow-ups
 
@@ -92,7 +92,9 @@ One line each, with the step that should handle it (or `?`). Removed when done.
 - Scroll sync maps top-level blocks only (linear inside long lists / tables) → revisit if the owner sees drift.
 - Settings / keybindings errors have no inline diagnostics (toast with lines; needs `@codemirror/lint` + Rust positions) → backlog.
 - A new window with keep running (no window open) paints the editor in ~300 ms vs the §13 150 ms (new tab: 35 ms) → pre-warmed window (MAY, backlog) if the owner wants it.
-- WebKitGTK typing / IME / scroll unchecked → 32 (functional, Rich spike), 37.
+- WebKitGTK typing / IME / scroll unchecked → owner's VM list (brief 32 Owner check), else 37.
+- `bench/measure-macos.mjs typing` uses the real `HOME` (its view can eat keys, 32): run on a temp `HOME` with a known view, or refuse outside Editor / Split → 33.
+- Owner: Japanese input and press-and-hold accents next to hidden markers, `preview.tablesWide` reset (brief 32 Owner check) → before 33's owner check.
 - Fence grammars: ~45 languages in the editor (hand list), the rest plain (preview has all 193) → add on request.
 - Main bundle 716 KB (+23.7 in 20, +28 in 21 vs ~10 target): `StreamLanguage` (~8 KB) rides in `@codemirror/language`; dropping legacy modes (shell, TOML…) or lazy palette-only table / list ops (~4 KB) would trim it; startup A/B shows no regression → `?`.
 - `pome` with no app running but another pome of the same bundle id open (an old build, a dev `POME_INSTANCE`): `open -a` activates that one and the command times out → not seen in 31; watch (remove old `.app` copies when installing the rc).
@@ -103,6 +105,8 @@ One line each, with the step that should handle it (or `?`). Removed when done.
 
 Newest first. Full logs (with each step's manual checks and numbers): `dev/archive/progress-phases-0-2.md`, `dev/archive/progress-phase-3.md`, `dev/archive/progress-phase-4.md`, `dev/archive/progress-phase-5.md`, `dev/archive/progress-phase-6.md`, `dev/archive/progress-phase-7.md`.
 
+- 2026-12-08 — 32 done: **go**, no scope cut; grid = source styled as a grid (main caret), 0.1.x `rich` fallback accepted (Rich §3 edited); briefs 33–35 adjusted; a mis-aimed typing bench toggled the owner's `preview.tablesWide`.
+- 2026-12-08 — 32 part 1: Lezer / comrak block-range test kept (agree except `<details>` groups, `$$`, footnotes), `typing --palette`; prototype + happy-dom checks on `spike/rich`; 0.1.0 check done; UI session next.
 - 2026-12-08 — Phase 8 briefs 32–36 written; the phase moves to one local branch `feat/rich-view` (commit per step, `npm run ci:local`, one PR at the gate), pushes only with the owner's approval.
 - 2026-12-07 — Rich view spec adopted (`dev/spec/RICH_SPEC.md`) as Phase 8 (32–36), Windows / Linux moved to Phase 9 (37–39); trunk-based behind `rich.enabled`.
 - 2026-12-06 — **Review gate 0.1 passed** by the owner (daily use of rc.1, no notes); `v0.1.0` released; phase compacted.

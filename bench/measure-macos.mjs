@@ -4,6 +4,9 @@
 //   node bench/measure-macos.mjs size
 //   node bench/measure-macos.mjs startup <file.md> [--runs 6] [--until 'preview first paint'] [--timeout 60]
 //   node bench/measure-macos.mjs typing  <file.md[:line]> [--keys 500] [--delay 0.06]
+//     [--palette '<command title>'] [--rich]
+//     (`--palette`: runs that palette command before typing, e.g. a view or a
+//      prototype; `--rich` = `--palette 'View: Rich'`, Rich §10, step 32)
 //   node bench/measure-macos.mjs forward [<file.md>] [--runs 10]
 //     (`pome other.md` with the app running: the command's exit and the
 //      forwarded tab's "request served" line, timed from the command's spawn)
@@ -213,6 +216,7 @@ async function typing(args) {
   const target = args[0] ?? `${join(ROOT, 'bench/docs/mixed-2000.md')}:1000`;
   const keys = Number(opt(args, 'keys', 500));
   const delay = Number(opt(args, 'delay', 0.06));
+  const command = args.includes('--rich') ? 'View: Rich' : opt(args, 'palette', null);
   const run = await launch(resolve(target));
   await waitFor(run.from, /^preview first paint/, 60_000);
   await sleep(1000);
@@ -220,6 +224,17 @@ async function typing(args) {
     `tell application "System Events" to set frontmost of (first process whose unix id is ${run.child.pid}) to true`,
   );
   await sleep(500);
+  if (command) {
+    // `keystroke` types characters through the current layout (AZERTY too).
+    osascript(`tell application "System Events"
+  keystroke "p" using {command down, shift down}
+  delay 0.4
+  keystroke ${JSON.stringify(command)}
+  delay 0.4
+  key code 36
+end tell`);
+    await sleep(1000);
+  }
   // Words of 5 letters and a space; every 60 keys a newline.
   osascript(`tell application "System Events"
   repeat with i from 1 to ${keys}
@@ -242,7 +257,8 @@ end tell`);
   removeBackups(resolve(target.replace(/:\d+(:\d+)?$/, '')));
   const keyLines = lines.filter((x) => x.what.startsWith('keys n='));
   console.log(
-    `Typing ${keys} keys in ${target} (one every ${delay * 1000} ms + AppleScript overhead)`,
+    `Typing ${keys} keys in ${target} (one every ${delay * 1000} ms + AppleScript overhead)` +
+      (command ? ` after "${command}"` : ''),
   );
   console.log(
     `  ${keyLines.at(-1)?.what ?? 'no key summary in the log (Accessibility permission?)'}`,

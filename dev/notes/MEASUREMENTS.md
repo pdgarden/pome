@@ -13,12 +13,14 @@ Machine: Apple M3 (2023, faster than the "2020-class laptop" of §13), macOS 26 
 | `pome file.md`, keep running, no window (new window) | < 150 ms | editor first paint **304 ms** median, command exits 18 ms, preview 511 ms (`warm` mode, 6 runs, 24) | 498 → 304 (preview after the editor's first paint, 24) | ✗ (a new window is a new webview; pre-warm is MAY, backlog) |
 | Quick Open (§4.3) | first results < 200 ms · filter < 16 ms | 50 000-file tree (capped from 60 000): first files **75 ms**, all 913 ms, cached root 135 ms; this repo 139 / 146 / 52 ms; filter 5–13 ms per key in the app (24) | — | ✓ |
 | Key press → screen | < 16 ms | p95 17 ms, p50 10 (`mixed-2000`, all display features on, step 21) | 36–41 (05) → 17 (09) → 19–22 (11–14) → 18 (15) → 19 (16) → 17 | ≈ (tail = next 60 Hz frame) |
+| Key press → screen, Rich (Rich §10) | < 16 ms | spike prototype (32, Split, 500 keys at line 1000): `mixed-2000` p50 12, p95 20–21 (off: 11 / 19–20); `rich-2000` p50 12, p95 22 (off: 11 / 24–26) | — | ≈ (+1 ms p50, p95 unchanged vs off; real Rich measured in 33 / 36) |
 | Preview update after debounce, 2 000 lines | < 50 ms | render + ipc + apply p95 19–25 ms, apply p95 2–5 ms (step 15, Mermaid excluded) | 52–54 (05) → 22 (09) → 23–25 | ✓ |
 | Mermaid draw while typing in a diagram | — | 34–42 ms per draw after each debounced render (13) | — | — |
 | Scrolling, 5 000 top-level blocks | no long frames | p95 17 ms, 0 long frames (15) | — | ✓ |
 | Scroll sync (Split, 2 000 lines) | no long frames | follower set p95 3 ms; preview p95 18 ms, 0 long; panes within 0.1 line (16) | — | ✓ |
 | Open a 10 MB / 200 000-line file | editable < 1 s | editor first paint 440–483 ms, preview paused (08) | frozen 8–15 s (05) → 0.9–1.3 s dev (07) → 0.44–0.48 s | ✓ |
 | Memory, one window (macOS) | Editor < 250 · Split < 320 · rich < 450 MiB; no growth | **289 MiB** Split / 228 Editor (`mixed-2000`, 16). WebKit floor (tiny doc, Editor) 181: GPU 71 + WebContent 77 + pome 28. Split adds the iframe (~26) + its DOM (~20) + highlighted code (~33); `rich-2000` Split 400 (math + Mermaid). **Long session (30)**: 10 min of typing, scrolling, ~1 000 view and ~500 tab switches (`mixed-2000` + `rich-2000`, Split): after WebKit reclaim (`org.WebKit.lowMemory`) 343 → 345 MiB, **retained growth 1 MiB**; the plain footprint climbs 345 → ~570 (garbage and freed pages kept until memory pressure, all returned) | 210 (05, 09) → 226–232 (08) → 288 (15) → 289 | ✓ (target revised in 16; no leak, 30) |
+| Memory, Rich (Rich §10) | Rich ≤ Split | spike (32), `rich-2000` scrolled through, plain / reclaimed: Editor + prototype (Temml, Mermaid in the main window) **423 / 236** vs Split 473 / 293, Editor 241 / 183 MiB. Split after a full scroll is above E §13's rich < 450 (400 was at startup) | — | ✓ (spike) |
 | Installed size | < 20 MB | 10.36 MiB (22) | 4.93 (01) → 7.45 (05) → 8.47 (12) → 9.88 (13) → 9.92 (15) | ✓ |
 | Render, `render_2000_lines` (criterion) | — | 5.77 ms (10) | — | ✓ |
 | CI run time (GitHub Actions, 29) | `checks` < ~5 min · `macos` < ~15 min (warm cache) | cold cache: `checks` 3m45s, `macos` 13m19s (clippy 3.6, test 3.9, `tauri build` 4.6 min) · warm: **`checks` 1m24s, `macos` 7m23s** | — | ✓ |
@@ -43,10 +45,10 @@ node bench/gen-tree.mjs && node bench/measure-macos.mjs quickopen   # bench/tree
 node bench/measure-macos.mjs warm                                    # keep running: close the last window, then pome file.md
 ```
 
-`typing` needs the screen unlocked and the terminal allowed under Privacy & Security → Accessibility. It kills a dirty app and then removes the crash backup it left (30).
+`typing` needs the screen unlocked and the terminal allowed under Privacy & Security → Accessibility. It kills a dirty app and then removes the crash backup it left (30). Keys go to whatever view the file opens in: run it on a temp `HOME` whose `defaultView` is `editor` / `split` (32: the owner's `defaultView: preview` turned `e` into a preview command ~470 times).
 
 Key-to-screen: the keydown's `timeStamp` → just after the next paint (`requestAnimationFrame` + a posted message). It doesn't include the OS input path, the compositor or the display. Keys come from System Events, one every ~60 ms.
 
 ## Linux VM
 
-Skipped at the Phase 0 gate (`dev/notes/LINUX_VM.md`). WebKitGTK is measured in step 32 (Phase 8).
+Skipped at the Phase 0 gate (`dev/notes/LINUX_VM.md`). WebKitGTK: the functional check of step 32 is the owner's (brief 32 Owner check); timings on real hardware in Phase 9 (37).
