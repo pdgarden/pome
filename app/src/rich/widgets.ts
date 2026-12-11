@@ -83,3 +83,33 @@ export class TextWidget extends WidgetType {
     return s;
   }
 }
+
+/**
+ * A heading's fold chevron (RICH_SPEC §9), in the left margin: shown on the
+ * line's hover, always when folded; left of the revealed `##` when shown.
+ * A click folds / unfolds its section (`rich/index.ts`).
+ */
+export class FoldWidget extends WidgetType {
+  constructor(
+    readonly folded: boolean,
+    /** The `## ` it stands left of, when revealed (its length), else 0. */
+    readonly marker: number,
+  ) {
+    super();
+  }
+  override eq(o: FoldWidget): boolean {
+    return o.folded === this.folded && o.marker === this.marker;
+  }
+  override toDOM(): HTMLElement {
+    const s = document.createElement('span');
+    s.className = this.folded ? 'cm-rich-fold cm-rich-folded' : 'cm-rich-fold';
+    s.setAttribute('role', 'button');
+    s.setAttribute('aria-label', this.folded ? 'Unfold section' : 'Fold section');
+    s.title = this.folded ? 'Unfold' : 'Fold';
+    if (this.marker) s.style.setProperty('--rich-marker', String(this.marker));
+    return s;
+  }
+  override ignoreEvent(): boolean {
+    return false;
+  }
+}

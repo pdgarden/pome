@@ -300,6 +300,19 @@ pub const DEFS: &[Def] = &[
                       remembered in Rich open in Editor. In progress: off by default.",
     },
     Def {
+        key: "rich.slashMenu",
+        kind: Kind::Bool(true),
+        description: "In Rich, `/` at the start of an empty line, list item or quote line opens \
+                      the insert picker (headings, lists, table, code, callout…). `;;` works \
+                      in every view.",
+    },
+    Def {
+        key: "rich.revealAll",
+        kind: Kind::Bool(false),
+        description: "In Rich, show every markdown marker (`**`, `#`, `>`, link targets…), not \
+                      only where the cursor is. Images, math, diagrams and tables stay drawn.",
+    },
+    Def {
         key: "app.restoreFolderTabs",
         kind: Kind::Bool(true),
         description: "`pome folder` (and `pome` alone, for the current folder) reopens the \
@@ -750,6 +763,8 @@ mod tests {
         assert_eq!(parse("{}")["rich.enabled"], false);
         let p = parse(r#"{"rich": {"enabled": true}, "defaultView": "rich"}"#);
         assert_eq!(p["rich.enabled"], true);
+        assert_eq!(p["rich.slashMenu"], true);
+        assert_eq!(p["rich.revealAll"], false);
         assert_eq!(p["defaultView"], "rich");
         assert!(p.warnings.is_empty(), "{:?}", p.warnings);
         let s = schema();

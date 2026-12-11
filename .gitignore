@@ -18,3 +18,6 @@ node_modules/
 .claude/settings.local.json
 /bench/docs/large-200k.md
 /bench/tree.noindex/
+
+# Rich visual baselines: local until CI makes them at the Rich gate (step 36)
+/e2e/visual/__screenshots__/rich-*

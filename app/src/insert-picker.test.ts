@@ -10,11 +10,11 @@ import {
   type PickerItem,
   sizedTable,
 } from './insert-picker';
-import { insertPicker, insertSession, startInsertSession } from './insert-trigger';
+import { insertPicker, insertSession, slashMenu, startInsertSession } from './insert-trigger';
 import { show } from './test-state';
 
 /** A state with the cursor at `¦` (or the end), markdown + front matter, picker on `trigger`. */
-function make(marked: string, trigger = ';;'): EditorState {
+function make(marked: string, trigger = ';;', slash = false): EditorState {
   const at = marked.indexOf('¦');
   const doc = marked.replace('¦', '');
   return EditorState.create({
@@ -25,9 +25,13 @@ function make(marked: string, trigger = ';;'): EditorState {
       markdownSupport(),
       history(),
       insertPicker(trigger),
+      slash ? slashMenu.of(true) : [],
     ],
   });
 }
+
+/** Rich with the slash menu on (RICH_SPEC §7). */
+const rich = (marked: string): EditorState => make(marked, ';;', true);
 
 /** Types `text` one character at a time, as the keyboard does. */
 function type(state: EditorState, text: string): EditorState {
@@ -242,5 +246,89 @@ describe('insert picker snippets', () => {
     expect(insertSession(s)).toMatchObject({ from: 2, len: 0 });
     s = accept(s, 'h1');
     expect(show(s)).toBe('a\n\n# ¦');
+  });
+});
+
+describe('slash menu (RICH_SPEC §7)', () => {
+  const slashOpens = (marked: string, state = rich(marked)): boolean => {
+    const s = type(state, '/');
+    const session = insertSession(s);
+    return !!session && !insertExcluded(s, session.from);
+  };
+
+  it('opens at the start of an empty line, list item or quote line', () => {
+    expect(slashOpens('¦')).toBe(true);
+    expect(slashOpens('para\n\n¦')).toBe(true);
+    expect(slashOpens('- ¦')).toBe(true);
+    expect(slashOpens('  1. ¦')).toBe(true);
+    expect(slashOpens('- [ ] ¦')).toBe(true);
+    expect(slashOpens('> ¦')).toBe(true);
+    expect(slashOpens('> - ¦')).toBe(true);
+  });
+
+  it('stays text mid-line, before text, in code, with several cursors, in the Editor, off', () => {
+    expect(slashOpens('see ¦')).toBe(false);
+    expect(slashOpens('- item ¦')).toBe(false);
+    expect(slashOpens('¦usr')).toBe(false);
+    expect(slashOpens('```\n¦\n```')).toBe(false);
+    const multi = rich('\n').update({
+      selection: EditorSelection.create([EditorSelection.cursor(0), EditorSelection.cursor(1)]),
+    }).state;
+    const typed = multi.update(
+      multi.changeByRange((r) => ({
+        changes: { from: r.head, insert: '/' },
+        range: EditorSelection.cursor(r.head + 1),
+      })),
+      { userEvent: 'input.type' },
+    ).state;
+    expect(typed.doc.toString()).toBe('/\n/');
+    expect(insertSession(typed)).toBeNull();
+    // The Editor (no `slashMenu`), `rich.slashMenu: false`: a plain `/`.
+    expect(slashOpens('¦', make(''))).toBe(false);
+  });
+
+  it('/usr/bin at a line start stays text; a space or Esc-like end leaves it', () => {
+    let s = type(rich(''), '/usr');
+    expect(insertSession(s)).not.toBeNull();
+    expect(filterItems('usr')).toEqual([]);
+    s = type(s, '/bin');
+    expect(show(s)).toBe('/usr/bin¦');
+    expect(insertSession(type(rich(''), '/ '))).toBeNull();
+  });
+
+  it('/tab inserts a table, one undo restores the line', () => {
+    let s = type(rich('Intro\n\n'), '/tab');
+    expect(insertSession(s)).toMatchObject({ from: 7, len: 1 });
+    s = accept(s, 'table');
+    expect(show(s)).toBe(
+      'Intro\n\n| «Column 1» | Column 2 | Column 3 |\n| -------- | -------- | -------- |\n|          |          |          |\n|          |          |          |',
+    );
+    expect(show(run(s, undo))).toBe('Intro\n\n¦');
+    expect(show(run(run(s, undo), redo))).toContain('| Column 2 |');
+  });
+
+  it('an empty list item or quote line turns into the block', () => {
+    expect(show(accept(type(rich('- a\n- ¦'), '/h2'), 'h2'))).toBe('- a\n\n## ¦');
+    expect(show(accept(type(rich('> ¦'), '/co'), 'code'))).toBe('```¦\n\n```');
+    expect(show(accept(type(rich('- a\n- ¦'), '/todo'), 'task'))).toBe('- a\n- [ ] ¦');
+    expect(show(accept(type(rich('> ¦'), '/bul'), 'bullet'))).toBe('> - ¦');
+    expect(show(accept(type(rich('- a\n  - ¦'), '/num'), 'numbered'))).toBe('- a\n  1. ¦');
+    // The `;;` trigger in an empty item too.
+    expect(show(accept(type(make('- ¦'), ';;'), 'quote'))).toBe('> ¦');
+  });
+
+  it('Notion aliases find their item first', () => {
+    const first = (q: string): string | undefined => filterItems(q)[0]?.item.id;
+    expect(first('h1')).toBe('h1');
+    expect(first('h3')).toBe('h3');
+    expect(first('todo')).toBe('task');
+    expect(first('quote')).toBe('quote');
+    expect(first('code')).toBe('code');
+    expect(first('math')).toBe('math');
+    expect(first('table')).toBe('table');
+    expect(first('callout')).toBe('alert-note');
+    expect(first('note')).toBe('alert-note');
+    expect(first('divider')).toBe('hr');
+    expect(first('toggle')).toBe('details');
   });
 });

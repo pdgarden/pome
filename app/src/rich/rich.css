@@ -765,3 +765,43 @@
   margin: 4px 0;
   background: var(--rich-border);
 }
+
+/* A heading's fold chevron (§9): left of the text (of its revealed `##`), on hover. */
+.cm-rich .cm-rich-fold {
+  position: absolute;
+  width: 1rem;
+  height: 1rem;
+  margin-top: calc((1lh - 1rem) / 2);
+  transform: translateX(calc(-100% - 0.3rem - var(--rich-marker, 0) * 0.5rem));
+  cursor: pointer;
+  opacity: 0;
+  transition: opacity 0.12s;
+  color: var(--rich-muted);
+}
+.cm-rich .cm-rich-fold::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: currentColor;
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M4 6l4 4 4-4' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")
+    center / contain no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M4 6l4 4 4-4' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")
+    center / contain no-repeat;
+}
+.cm-rich .cm-rich-folded::before {
+  transform: rotate(-90deg);
+}
+.cm-rich .cm-line:hover > .cm-rich-fold,
+.cm-rich .cm-rich-folded {
+  opacity: 0.7;
+}
+.cm-rich .cm-rich-fold:hover {
+  opacity: 1;
+  color: var(--rich-fg);
+}
+@media (prefers-reduced-motion: reduce) {
+  .cm-rich .cm-rich-fold,
+  .cm-rich .cm-rich-block-mermaid::after {
+    transition: none;
+  }
+}

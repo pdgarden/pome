@@ -7,8 +7,8 @@
  * inline math and images; the stylesheet (`rich.css`) scoped to `.cm-rich`.
  */
 import { isolateHistory } from '@codemirror/commands';
-import { syntaxTree } from '@codemirror/language';
-import { type Extension, StateEffect } from '@codemirror/state';
+import { foldable, foldedRanges, foldEffect, syntaxTree, unfoldEffect } from '@codemirror/language';
+import { type EditorState, type Extension, type Line, StateEffect } from '@codemirror/state';
 import {
   Decoration,
   type DecorationSet,
@@ -35,6 +35,7 @@ export { createRichRender, type RichRender } from './render';
 import { createRichRender, type RichRender } from './render';
 import { convertFileSrc } from '@tauri-apps/api/core';
 import type { Banners } from '../banners';
+import { revealAll } from '../editor-display';
 
 /** Emoji shortcodes (`tada` → 🎉) from the render's table (`emoji_shortcodes`); `null` = none. */
 export type EmojiLookup = (names: string[]) => Promise<(string | null)[]>;
@@ -98,6 +99,42 @@ function toggleTaskAt(view: EditorView, pos: number): boolean {
   return true;
 }
 
+/** A heading line's section: folded, open, or `null` (nothing to fold). */
+function sectionFolded(state: EditorState, line: Line): boolean | null {
+  const r = foldable(state, line.from, line.to);
+  if (!r) return null;
+  let folded = false;
+  foldedRanges(state).between(r.from, r.from, (a, b) => {
+    if (a === r.from && b === r.to) folded = true;
+  });
+  return folded;
+}
+
+/** The chevron of a heading folds / unfolds its section (§9), the cursor left alone. */
+function toggleSectionAt(view: EditorView, pos: number): boolean {
+  const line = view.state.doc.lineAt(pos);
+  const effects: StateEffect<unknown>[] = [];
+  foldedRanges(view.state).between(line.to, line.to, (from, to) => {
+    if (from === line.to) effects.push(unfoldEffect.of({ from, to }));
+  });
+  if (!effects.length) {
+    const r = foldable(view.state, line.from, line.to);
+    if (!r) return false;
+    effects.push(foldEffect.of(r));
+  }
+  view.dispatch({ effects });
+  return true;
+}
+
+const foldClicks = EditorView.domEventHandlers({
+  mousedown(e, view) {
+    const chevron = (e.target as HTMLElement | null)?.closest?.('.cm-rich-fold');
+    if (!chevron || e.button !== 0) return false;
+    e.preventDefault();
+    return toggleSectionAt(view, view.posAtDOM(chevron));
+  },
+});
+
 const taskClicks = EditorView.domEventHandlers({
   mousedown(e, view) {
     const box = (e.target as HTMLElement | null)?.closest?.('.cm-rich-task');
@@ -132,6 +169,8 @@ function decorationsPlugin(emojis: Emojis, env: DrawEnv, blocks: RichBlocks): Ex
           u.selectionSet ||
           u.viewportChanged ||
           syntaxTree(u.startState) !== syntaxTree(u.state) ||
+          u.startState.facet(revealAll) !== u.state.facet(revealAll) ||
+          foldedRanges(u.startState) !== foldedRanges(u.state) ||
           u.transactions.some((tr) =>
             tr.effects.some(
               (e) =>
@@ -147,6 +186,8 @@ function decorationsPlugin(emojis: Emojis, env: DrawEnv, blocks: RichBlocks): Ex
         return Decoration.set(
           richDecorations(view.state, view.visibleRanges, {
             grid: activeGridFrom(view.state),
+            revealAll: view.state.facet(revealAll),
+            folded: (line) => sectionFolded(view.state, line),
             emoji: (n) => emojis.get(n, view),
             math: (tex, display, popup) => new MathWidget(tex, display, env, popup),
             image: res
@@ -239,6 +280,7 @@ export function richExtension(o: RichOptions): Extension {
     richGrid(),
     decorationsPlugin(new Emojis(o.emoji), env, blocks),
     taskClicks,
+    foldClicks,
     imageClicks(env),
     EditorView.editorAttributes.of({ class: 'cm-rich' }),
   ];

@@ -7,7 +7,7 @@
  * on a change; per-line work is viewport-only.
  */
 import { foldGutter, HighlightStyle, indentUnit, syntaxHighlighting } from '@codemirror/language';
-import { RangeSetBuilder, type EditorState, type Extension } from '@codemirror/state';
+import { Facet, RangeSetBuilder, type EditorState, type Extension } from '@codemirror/state';
 import {
   crosshairCursor,
   Decoration,
@@ -22,6 +22,7 @@ import {
   type ViewUpdate,
 } from '@codemirror/view';
 import { tags as t } from '@lezer/highlight';
+import { slashMenu } from './insert-trigger';
 
 export type WhitespaceMode = 'none' | 'boundary' | 'trailing' | 'all';
 export type CursorBlinking = 'blink' | 'smooth' | 'solid';
@@ -55,7 +56,14 @@ export interface EditorDisplay {
    * decorations themselves come from the Rich extension (`rich/`).
    */
   rich: boolean;
+  /** Rich: `/` opens the insert picker (`rich.slashMenu`, RICH_SPEC §7). */
+  slashMenu: boolean;
+  /** Rich: every marker shown (`rich.revealAll`, RICH_SPEC §10). */
+  revealAll: boolean;
 }
+
+/** Rich shows every marker (`rich.revealAll`): read by the Rich decorations. */
+export const revealAll = Facet.define<boolean, boolean>({ combine: (v) => v.some(Boolean) });
 
 /** Display defaults of §5.4 (the settings' defaults, `settings.rs`). */
 export const DEFAULT_DISPLAY: EditorDisplay = {
@@ -75,6 +83,8 @@ export const DEFAULT_DISPLAY: EditorDisplay = {
   zen: false,
   zenHint: true,
   rich: false,
+  slashMenu: true,
+  revealAll: false,
 };
 
 /** The Preview's body font (RENDERING_SPEC §2, `github-markdown.css`), for Rich. */
@@ -371,6 +381,8 @@ function richDisplay(d: EditorDisplay): Extension[] {
             : {},
     }),
     EditorView.lineWrapping,
+    d.slashMenu ? slashMenu.of(true) : [],
+    d.revealAll ? revealAll.of(true) : [],
   ];
 }
 

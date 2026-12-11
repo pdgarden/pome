@@ -7,6 +7,10 @@
  * front matter, URLs), the list and the snippets load on first use
  * (`insert-picker.ts`).
  *
+ * In Rich (RICH_SPEC §7), `/` at the start of an empty block (an empty line,
+ * an empty list item or quote line) is a second trigger (`slashMenu`, set by
+ * the display compartment while Rich is shown with `rich.slashMenu` on).
+ *
  * One undo step undoes a whole insertion including the trigger: typing the
  * trigger's first character starts a new history event, and the session
  * remembers the undo depth before it, so accepting first undoes the typed
@@ -39,6 +43,8 @@ export interface InsertSession {
   from: number;
   /** Trigger length; 0 when opened from the palette. */
   len: number;
+  /** The trigger typed, when it isn't the setting's (`/`, the slash menu). */
+  mark?: string;
   /** Undo depth before the trigger was typed (`null`: nothing to undo). */
   depth: number | null;
 }
@@ -51,6 +57,23 @@ interface FieldValue {
 
 /** The trigger string, `""` = off. */
 const triggerFacet = Facet.define<string, string>({ combine: (v) => v[0] ?? '' });
+
+/** The slash menu is on (Rich with `rich.slashMenu`, RICH_SPEC §7). */
+export const slashMenu = Facet.define<boolean, boolean>({ combine: (v) => v.some(Boolean) });
+
+/**
+ * What may come before a slash trigger on its line: nothing, or the prefix
+ * of an empty quote line / list item (`> `, `- `, `1. `, `- [ ] `).
+ */
+const EMPTY_BLOCK =
+  /^[ \t]*(?:>[ \t]?)*[ \t]*(?:(?:[-+*]|\d{1,9}[.)])[ \t]+(?:\[[ xX]\][ \t]+)?)?$/;
+
+/** A `/` typed in `tr` (ending at `head`) opens the slash menu: on, alone in an empty block. */
+function slashTyped(tr: Transaction, head: number, text: string): boolean {
+  if (text !== '/' || !tr.startState.facet(slashMenu)) return false;
+  const line = tr.newDoc.lineAt(head);
+  return head === line.to && EMPTY_BLOCK.test(tr.newDoc.sliceString(line.from, head - 1));
+}
 
 export const startInsertSession = StateEffect.define<InsertSession>();
 export const endInsertSession = StateEffect.define<null>();
@@ -74,7 +97,7 @@ function holds(state: EditorState, s: InsertSession, trigger: string): boolean {
   if (sel.ranges.length > 1 || !sel.main.empty) return false;
   const head = sel.main.head;
   if (head < s.from + s.len) return false;
-  if (s.len && state.sliceDoc(s.from, s.from + s.len) !== trigger) return false;
+  if (s.len && state.sliceDoc(s.from, s.from + s.len) !== (s.mark ?? trigger)) return false;
   return !/\s/.test(state.sliceDoc(s.from + s.len, head));
 }
 
@@ -88,15 +111,18 @@ const insertField = StateField.define<FieldValue>({
         session = { ...session, from: tr.changes.mapPos(session.from, session.len ? 1 : -1) };
       prefix = prefix && { ...prefix, pos: tr.changes.mapPos(prefix.pos, 1) };
     }
-    const typed = trigger && tr.docChanged ? typedAt(tr) : null;
+    const typed = (trigger || tr.startState.facet(slashMenu)) && tr.docChanged ? typedAt(tr) : null;
     if (typed) {
       const { head } = typed;
       const sofar = prefix ? tr.state.sliceDoc(prefix.pos, head) : '';
       if (!prefix || !sofar || !trigger.startsWith(sofar)) prefix = null;
-      if (!prefix && typed.text.endsWith(trigger.charAt(0)))
+      if (!prefix && trigger && typed.text.endsWith(trigger.charAt(0)))
         prefix = { pos: head - 1, depth: undoDepth(tr.startState) };
       const from = head - trigger.length;
-      if (!session && from >= 0 && tr.state.sliceDoc(from, head) === trigger) {
+      if (!session && slashTyped(tr, head, typed.text)) {
+        session = { from: head - 1, len: 1, mark: '/', depth: undoDepth(tr.startState) };
+        prefix = null;
+      } else if (!session && trigger && from >= 0 && tr.state.sliceDoc(from, head) === trigger) {
         session = {
           from,
           len: trigger.length,
@@ -122,9 +148,11 @@ export function insertSession(state: EditorState): InsertSession | null {
 /** Typing the trigger's first character starts a new undo event (see top). */
 const isolateTrigger = EditorState.transactionExtender.of((tr) => {
   const trigger = tr.startState.facet(triggerFacet);
-  if (!trigger || !tr.docChanged) return null;
+  if (!tr.docChanged || (!trigger && !tr.startState.facet(slashMenu))) return null;
   const typed = typedAt(tr);
-  return typed && typed.text === trigger.charAt(0)
+  if (!typed) return null;
+  const first = trigger && typed.text === trigger.charAt(0);
+  return first || slashTyped(tr, typed.head, typed.text)
     ? { annotations: isolateHistory.of('before') }
     : null;
 });

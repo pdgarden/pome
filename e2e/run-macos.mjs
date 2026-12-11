@@ -32,6 +32,7 @@ const ORDER = [
   'quick-open',
   'layout-keys',
   'rich-views',
+  'rich-edit',
 ];
 
 requireApp();

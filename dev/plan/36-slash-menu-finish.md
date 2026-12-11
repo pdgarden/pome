@@ -48,6 +48,10 @@ vitest: slash trigger contexts (empty line, empty list item / quote line, mid-li
 - Write a new document from scratch in Rich using only `/` for structure (headings, lists, a table, a code block, a callout).
 - Fold a section with the chevron; reopen the file.
 - Read `docs/guide.md`'s Rich section in the Help menu: anything missing?
+- In an empty list item, `/h2`: the item turns into a heading; `- /todo` stays in the list as a task.
+- The chevron: its place left of a heading (and left of the `##` when the cursor is on the line), on an `h1` and an `h3`; a folded heading keeps it shown.
+- `"rich.revealAll": true` in the settings: every marker shown at once; images, math, diagrams, tables still drawn. Then back to `false`.
+- Not checked by Claude: the chevron's and the slash popup's look in the app (only the WebKit harness and tests), Japanese IME typing `/` (a full-width `／` doesn't open the menu), VoiceOver on the widgets' labels.
 - Then the **review gate Rich** (`dev/PROGRESS.md`): use Rich daily, notes in `dev/notes/FEEDBACK.md`.
 
 ## Notes and pitfalls

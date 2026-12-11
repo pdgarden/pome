@@ -6,7 +6,7 @@ Living state of the implementation. Start every session with:
 
 ## Next step
 
-**36 — Slash menu, finish** (`dev/plan/36-slash-menu-finish.md`). Phase 8 lives on the local branch `feat/rich-view` (`AGENTS.md` → Git conventions): commit per step after `npm run ci:local`, never push without the owner's approval.
+**Review gate Rich**: the owner uses Rich daily (notes in `dev/notes/FEEDBACK.md`; main bundle +7.1 KB accepted); then `rich.enabled` default on, history rewrite if wanted, gate PR to `main` (CI `update-visual` for the Rich baselines), `v0.2.0`. Phase 8 lives on the local branch `feat/rich-view` (`AGENTS.md` → Git conventions): never push without the owner's approval.
 
 ## Sources of truth
 
@@ -72,7 +72,7 @@ Status: `todo` · `in progress` · `done` · `blocked` · `skipped`. Rows of fin
 | 33 | Rich view + inline rendering, `rich.enabled` | `dev/plan/33` | done | 2026-12-08 | `feat(editor): rich view and inline rendering (step 33)` |
 | 34 | Rich complex blocks from the render | `dev/plan/34` | done | 2026-12-08 | `feat(editor): rich complex blocks from the render (step 34)` |
 | 35 | Table grid editing (source styled as a grid, 32) | `dev/plan/35` | done | 2026-12-08 | `feat(editor): table grid editing in rich (step 35)` |
-| 36 | Slash menu, finish (baselines, targets, docs) | `dev/plan/36` | todo | | |
+| 36 | Slash menu, finish (baselines, targets, docs) | `dev/plan/36` | done | 2026-12-09 | `feat(editor): slash menu, rich finish (step 36)` |
 | — | **Review gate Rich**: `rich.enabled` on by default, `v0.2.0` | | todo | | |
 | 37–39 | **Phase 9**: Windows & Linux hardening, CI / E2E, packaging | — | todo | | |
 
@@ -94,8 +94,10 @@ One line each, with the step that should handle it (or `?`). Removed when done.
 - A new window with keep running (no window open) paints the editor in ~300 ms vs the §13 150 ms (new tab: 35 ms) → pre-warmed window (MAY, backlog) if the owner wants it.
 - WebKitGTK typing / IME / scroll unchecked → owner's VM list (brief 32 Owner check), else 37.
 - Rich: tables / `$$` inside list items or quotes stay styled source (only top-level render blocks drawn) → owner's call after 34's check.
-- Rich main bundle +7.0 KB over the phase vs ≤ 5 (34: math parser, 35: table ops at a cell) → trim in 36 if possible.
-- Rich key-to-screen measured only under load (≈ Editor, both > 16 ms): idle re-measure → 36.
+- Rich main bundle +7.1 KB over the phase vs ≤ 5 (math parser in the editor language, Rich plumbing; 36 moved the palette table ops out) → owner's call at the Rich gate.
+- Rich visual baselines are local only (git-ignored `e2e/visual/__screenshots__/rich-*`) → at the gate PR: CI `update-visual`, commit them, drop the `.gitignore` line.
+- `docs/guide.md` says Rich is "off by default for now", the `rich.enabled` description "In progress" → edit both when the gate turns it on.
+- E2E `crash-backup` timed out once in a full run (36), passed alone twice → watch.
 - Rich: ordered list numbers ≥ 10 overflow the marker slot; code lines in lists use the code font's `em` for their indent → watch.
 - Fence grammars: ~45 languages in the editor (hand list), the rest plain (preview has all 193) → add on request.
 - Main bundle 716 KB (+23.7 in 20, +28 in 21 vs ~10 target): `StreamLanguage` (~8 KB) rides in `@codemirror/language`; dropping legacy modes (shell, TOML…) or lazy palette-only table / list ops (~4 KB) would trim it; startup A/B shows no regression → `?`.
@@ -107,6 +109,8 @@ One line each, with the step that should handle it (or `?`). Removed when done.
 
 Newest first. Full logs (with each step's manual checks and numbers): `dev/archive/progress-phases-0-2.md`, `dev/archive/progress-phase-3.md`, `dev/archive/progress-phase-4.md`, `dev/archive/progress-phase-5.md`, `dev/archive/progress-phase-6.md`, `dev/archive/progress-phase-7.md`.
 
+- 2026-12-09 — 36 owner check: passed (bundle +7.1 KB accepted; IME / VoiceOver left unchecked, trusted); fix-up: auto save `afterDelay` waits while a completion popup is open (its final newline closed the picker at the end of a file).
+- 2026-12-09 — 36 done: slash menu (`/` in an empty block in Rich, `rich.slashMenu`, empty items turn into the block, full aliases rank first), heading fold chevron, `rich.revealAll`, Rich visual harness (46 local baselines, git-ignored until the gate), E2E `rich-edit`, guide Rich section, spec edits; palette table ops lazy; typing / memory re-measured (≈ Editor, Rich < Split).
 - 2026-12-09 — 35 owner check fix-ups: clicks land in the cell under the pointer (WebKit hit the next cell), `Esc` selects the whole cell (arrows move cell to cell, `Esc` again leaves), `Cmd+A` selects the cell first; then drag selection in a cell (broken by the click fix) via the browser's caret hit test, checked in WebKit (Playwright); Japanese IME left unchecked by the owner (trusted). Owner check 35 passed.
 - 2026-12-08 — 35 done: the cursor's top-level table edits as a grid (source lines styled as cells, caret clamp, cell keys, `\|` / `<br>` / paste escaping, hover `+` and handle menus), click on a drawn cell lands in it; align / "Edit as Source" palette commands; table edits isolated in undo (Editor too).
 - 2026-12-08 — 34 owner check fix-ups: `<summary>` click toggles (it revealed the source) and open `<details>` stay open, code-line background translucent (hid the selection, from 33), `mermaid` label on hover; remote images, Japanese IME and the large file left unchecked by the owner (trusted). Owner check 34 passed.
