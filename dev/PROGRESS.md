@@ -6,7 +6,7 @@ Living state of the implementation. Start every session with:
 
 ## Next step
 
-**Write Phase 8 briefs** (32–36: Rich view, `dev/spec/RICH_SPEC.md`) per the procedure below; show them to the owner, then stop.
+**32 — Rich spike** (`dev/plan/32-rich-spike.md`). Phase 8 lives on the local branch `feat/rich-view` (`AGENTS.md` → Git conventions): commit per step after `npm run ci:local`, never push without the owner's approval.
 
 ## Sources of truth
 
@@ -67,8 +67,12 @@ Status: `todo` · `in progress` · `done` · `blocked` · `skipped`. Rows of fin
 | — | **Review gate Phase 6**: polish | | done | 2026-12-05 | `phase 6 review gate` |
 | 28–31 | **Phase 7**: repo + conventions, CI, E2E / visual tests, packaging + release (macOS) | `dev/plan/28`–`31` | done | 2026-12-06 | `build: macOS dmg, docs, release workflow (step 31)` (#7) |
 | — | **Review gate 0.1**: first macOS release, `v0.1.0` | | done | 2026-12-06 | `chore(release): v0.1.0` |
-| — | *Write Phase 8 briefs (32–36)* | | todo | | |
-| 32–36 | **Phase 8** (after 0.1): Rich view (spike, view + inline, complex blocks, table grid, slash menu + finish), behind `rich.enabled` | — | todo | | |
+| — | *Write Phase 8 briefs (32–36)* | `dev/plan/32`–`36` | done | 2026-12-08 | `docs(dev): phase 8 briefs` |
+| 32 | Rich spike (prototype on `spike/rich`, go / no-go) | `dev/plan/32` | todo | | |
+| 33 | Rich view + inline rendering, `rich.enabled` | `dev/plan/33` | todo | | |
+| 34 | Rich complex blocks from the render | `dev/plan/34` | todo | | |
+| 35 | Table grid editing (skipped if 32 says so) | `dev/plan/35` | todo | | |
+| 36 | Slash menu, finish (baselines, targets, docs) | `dev/plan/36` | todo | | |
 | — | **Review gate Rich**: `rich.enabled` on by default, `v0.2.0` | | todo | | |
 | 37–39 | **Phase 9**: Windows & Linux hardening, CI / E2E, packaging | — | todo | | |
 
@@ -99,6 +103,7 @@ One line each, with the step that should handle it (or `?`). Removed when done.
 
 Newest first. Full logs (with each step's manual checks and numbers): `dev/archive/progress-phases-0-2.md`, `dev/archive/progress-phase-3.md`, `dev/archive/progress-phase-4.md`, `dev/archive/progress-phase-5.md`, `dev/archive/progress-phase-6.md`, `dev/archive/progress-phase-7.md`.
 
+- 2026-12-08 — Phase 8 briefs 32–36 written; the phase moves to one local branch `feat/rich-view` (commit per step, `npm run ci:local`, one PR at the gate), pushes only with the owner's approval.
 - 2026-12-07 — Rich view spec adopted (`dev/spec/RICH_SPEC.md`) as Phase 8 (32–36), Windows / Linux moved to Phase 9 (37–39); trunk-based behind `rich.enabled`.
 - 2026-12-06 — **Review gate 0.1 passed** by the owner (daily use of rc.1, no notes); `v0.1.0` released; phase compacted.
 - **Phase 7 — macOS first release 0.1 (steps 28–31, 2026-12-05 → 06).** Public repo `pdgarden/pome` (one squashed commit), `AGENTS.md`, trunk-based PRs + Conventional Commits; CI (Linux checks, macOS `.app`, visual baselines, fuzz / bench on `main`, release checks); macOS E2E (8 scenarios), layout tests, memory check after WebKit reclaim; universal ad hoc signed `.dmg`, Open With, Help guide / shortcuts sheet, git-cliff changelog, release workflow. Deviations: version 0.1.0 (not 1.0.0), no Homebrew tap. Details: `dev/archive/progress-phase-7.md`.
