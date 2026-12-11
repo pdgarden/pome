@@ -9,8 +9,14 @@
  * Cells are split as the renderer does (GFM, comrak): on every pipe not
  * escaped with `\`, inside code spans too.
  */
+import { isolateHistory } from '@codemirror/commands';
 import { ensureSyntaxTree, syntaxTree } from '@codemirror/language';
-import { EditorSelection, type EditorState, type StateCommand } from '@codemirror/state';
+import {
+  EditorSelection,
+  type EditorState,
+  type StateCommand,
+  StateEffect,
+} from '@codemirror/state';
 import type { SyntaxNode } from '@lezer/common';
 
 // --- Display width -----------------------------------------------------------
@@ -140,20 +146,42 @@ function locate(text: string, offset: number): { col: number; inner: number } {
   return { col: Math.max(0, pipes - lead), inner: Math.max(0, offset - start) };
 }
 
-function parseAlign(cell: string): Align {
+export function parseAlign(cell: string): Align {
   const l = cell.startsWith(':');
   const r = cell.endsWith(':');
   return l && r ? 'center' : l ? 'left' : r ? 'right' : 'none';
 }
 
-function tableNode(state: EditorState, pos: number): SyntaxNode | null {
+function tableNode(state: EditorState, pos: number, ensure = true): SyntaxNode | null {
   const tree =
-    ensureSyntaxTree(state, Math.min(state.doc.length, pos + 5000), 100) ?? syntaxTree(state);
+    (ensure && ensureSyntaxTree(state, Math.min(state.doc.length, pos + 5000), 100)) ||
+    syntaxTree(state);
   for (const side of [-1, 1] as const)
     for (let n: SyntaxNode | null = tree.resolveInner(pos, side); n; n = n.parent)
       if (n.name === 'Table') return n;
   return null;
 }
+
+/**
+ * The lines of the table holding `pos` (trailing blank lines left out), and
+ * whether it is a top-level block (not in a list item or a quote).
+ */
+export function tableBounds(
+  state: EditorState,
+  pos: number,
+  ensure = true,
+): { from: number; to: number; top: boolean } | null {
+  const node = tableNode(state, pos, ensure);
+  if (!node) return null;
+  const doc = state.doc;
+  const first = doc.lineAt(node.from);
+  let last = doc.lineAt(node.to);
+  while (last.number > first.number && !last.text.trim()) last = doc.line(last.number - 1);
+  return { from: first.from, to: last.to, top: node.parent?.name === 'Document' };
+}
+
+/** "Edit table as source" (Rich §6): the table starting at this offset shows its source. */
+export const tableAsSource = StateEffect.define<number>({ map: (v, m) => m.mapPos(v) });
 
 /** The table holding `pos`, parsed, with the cursor's cell; `null` outside a table. */
 export function tableAt(state: EditorState, pos: number): { table: Table; cell: Cell } | null {
@@ -269,14 +297,17 @@ function apply(
           : EditorSelection.range(t.from + span[0], t.from + span[1]),
       scrollIntoView: true,
       userEvent: 'input.format',
+      // Its own undo step: typing right after it doesn't join it.
+      annotations: isolateHistory.of('full'),
     }),
   );
   return true;
 }
 
-function single(state: EditorState): { table: Table; cell: Cell } | null {
-  if (state.readOnly || state.selection.ranges.length > 1) return null;
-  return tableAt(state, state.selection.main.head);
+/** The table and cell at `at` (default: the single cursor's). */
+function single(state: EditorState, at?: number): { table: Table; cell: Cell } | null {
+  if (state.readOnly || (at === undefined && state.selection.ranges.length > 1)) return null;
+  return tableAt(state, at ?? state.selection.main.head);
 }
 
 /** Palette "Format Table" (§5.3); the cursor stays in its cell. */
@@ -343,9 +374,9 @@ export const tableEnter: StateCommand = ({ state, dispatch }) => {
 // --- Rows and columns (palette) ---------------------------------------------
 
 /** Palette: a row above / below the cursor's (never above the header). */
-export function insertRow(where: 'above' | 'below'): StateCommand {
+export function insertRow(where: 'above' | 'below', pos?: number): StateCommand {
   return ({ state, dispatch }) => {
-    const at = single(state);
+    const at = single(state, pos);
     if (!at) return false;
     const { table: t, cell } = at;
     let index = cell.row <= 1 ? 0 : cell.row - 2 + (where === 'below' ? 1 : 0);
@@ -356,9 +387,9 @@ export function insertRow(where: 'above' | 'below'): StateCommand {
 }
 
 /** Palette: a column left / right of the cursor's. */
-export function insertColumn(where: 'left' | 'right'): StateCommand {
+export function insertColumn(where: 'left' | 'right', pos?: number): StateCommand {
   return ({ state, dispatch }) => {
-    const at = single(state);
+    const at = single(state, pos);
     if (!at) return false;
     const { table: t, cell } = at;
     const i = cell.col + (where === 'right' ? 1 : 0);
@@ -369,26 +400,57 @@ export function insertColumn(where: 'left' | 'right'): StateCommand {
   };
 }
 
-/** Palette: deletes the cursor's body row (the header stays). */
-export const deleteRow: StateCommand = ({ state, dispatch }) => {
-  const at = single(state);
-  if (!at || at.cell.row < 2) return false;
-  const { table: t, cell } = at;
-  t.body.splice(cell.row - 2, 1);
-  const row = Math.min(cell.row, t.body.length + 1);
-  return apply(state, dispatch, t, { row: row < 2 ? 0 : row, col: cell.col });
-};
+/** Palette: deletes the cursor's (or `pos`'s) body row (the header stays). */
+export function deleteRowAt(pos?: number): StateCommand {
+  return ({ state, dispatch }) => {
+    const at = single(state, pos);
+    if (!at || at.cell.row < 2) return false;
+    const { table: t, cell } = at;
+    t.body.splice(cell.row - 2, 1);
+    const row = Math.min(cell.row, t.body.length + 1);
+    return apply(state, dispatch, t, { row: row < 2 ? 0 : row, col: cell.col });
+  };
+}
 
-/** Palette: deletes the cursor's column (a table keeps one). */
-export const deleteColumn: StateCommand = ({ state, dispatch }) => {
-  const at = single(state);
-  if (!at || at.table.header.length < 2) return false;
-  const { table: t, cell } = at;
-  t.header.splice(cell.col, 1);
-  t.aligns.splice(cell.col, 1);
-  for (const row of t.body) row.splice(cell.col, 1);
-  const col = Math.min(cell.col, t.header.length - 1);
-  return apply(state, dispatch, t, { row: cell.row === 1 ? 0 : cell.row, col });
+export const deleteRow: StateCommand = deleteRowAt();
+
+/** Palette: deletes the cursor's (or `pos`'s) column (a table keeps one). */
+export function deleteColumnAt(pos?: number): StateCommand {
+  return ({ state, dispatch }) => {
+    const at = single(state, pos);
+    if (!at || at.table.header.length < 2) return false;
+    const { table: t, cell } = at;
+    t.header.splice(cell.col, 1);
+    t.aligns.splice(cell.col, 1);
+    for (const row of t.body) row.splice(cell.col, 1);
+    const col = Math.min(cell.col, t.header.length - 1);
+    return apply(state, dispatch, t, { row: cell.row === 1 ? 0 : cell.row, col });
+  };
+}
+
+export const deleteColumn: StateCommand = deleteColumnAt();
+
+/** Palette: the cursor's (or `pos`'s) column aligned left / center / right / none (Rich §6). */
+export function setAlignment(align: Align, pos?: number): StateCommand {
+  return ({ state, dispatch }) => {
+    const at = single(state, pos);
+    if (!at) return false;
+    const { table: t, cell } = at;
+    t.aligns[cell.col] = align;
+    return apply(state, dispatch, t, {
+      row: cell.row === 1 ? 0 : cell.row,
+      col: cell.col,
+      inner: cell.row === 1 ? 0 : cell.inner,
+    });
+  };
+}
+
+/** Palette "Table: Edit as Source" (Rich §6): the whole table as markdown in Rich. */
+export const editTableAsSource: StateCommand = ({ state, dispatch }) => {
+  const b = tableBounds(state, state.selection.main.head);
+  if (!b) return false;
+  dispatch(state.update({ effects: tableAsSource.of(b.from) }));
+  return true;
 };
 
 /** The cursor is in a table (Tab's precedence, palette `when`). */

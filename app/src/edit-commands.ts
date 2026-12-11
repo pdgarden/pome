@@ -39,6 +39,7 @@ import {
   ChangeSet,
   CharCategory,
   EditorSelection,
+  Facet,
   type ChangeSpec,
   type EditorState,
   type SelectionRange,
@@ -181,6 +182,24 @@ export const skipOccurrence: StateCommand = ({ state, dispatch }) => {
     }),
   );
   return true;
+};
+
+/**
+ * Narrows Select All: the range to select first (a Rich grid cell, RICH_SPEC
+ * §6), or `null` for the whole document.
+ */
+export const selectAllScope =
+  Facet.define<(state: EditorState) => { from: number; to: number } | null>();
+
+/** `Mod+A`: a scope's range when one applies (the cell), else the document. */
+export const selectAllScoped: StateCommand = ({ state, dispatch }) => {
+  for (const scope of state.facet(selectAllScope)) {
+    const r = scope(state);
+    if (!r) continue;
+    dispatch(state.update({ selection: EditorSelection.range(r.from, r.to), userEvent: 'select' }));
+    return true;
+  }
+  return selectAll({ state, dispatch });
 };
 
 /** `Mod+Shift+L`: every occurrence of the selection (or the cursor's word). */
@@ -548,7 +567,7 @@ export interface EditCommand {
 export const EDIT_COMMANDS: readonly EditCommand[] = [
   { id: 'edit.undo', title: 'Undo', run: undo },
   { id: 'edit.redo', title: 'Redo', run: redo },
-  { id: 'edit.selectAll', title: 'Select All', run: selectAll },
+  { id: 'edit.selectAll', title: 'Select All', run: selectAllScoped },
   { id: 'selection.addCursorAbove', title: 'Add Cursor Above', run: addCursorAbove },
   { id: 'selection.addCursorBelow', title: 'Add Cursor Below', run: addCursorBelow },
   {

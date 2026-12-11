@@ -17,7 +17,15 @@ import {
   toggleList,
   toggleTask,
 } from './md-format';
-import { deleteColumn, deleteRow, formatTableCommand, insertColumn, insertRow } from './md-table';
+import {
+  deleteColumn,
+  deleteRow,
+  editTableAsSource,
+  formatTableCommand,
+  insertColumn,
+  insertRow,
+  setAlignment,
+} from './md-table';
 import { pasteText } from './md-paste';
 import { openInsertPicker } from './insert-trigger';
 
@@ -94,4 +102,9 @@ export const MD_COMMANDS: readonly EditCommand[] = [
   },
   { id: 'table.deleteRow', title: 'Table: Delete Row', run: deleteRow },
   { id: 'table.deleteColumn', title: 'Table: Delete Column', run: deleteColumn },
+  { id: 'table.alignLeft', title: 'Table: Align Column Left', run: setAlignment('left') },
+  { id: 'table.alignCenter', title: 'Table: Align Column Center', run: setAlignment('center') },
+  { id: 'table.alignRight', title: 'Table: Align Column Right', run: setAlignment('right') },
+  { id: 'table.alignNone', title: 'Table: Remove Column Alignment', run: setAlignment('none') },
+  { id: 'table.editAsSource', title: 'Table: Edit as Source (Rich)', run: editTableAsSource },
 ];

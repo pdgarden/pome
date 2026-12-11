@@ -217,7 +217,39 @@ describe('Rich block widgets (Rich §5)', () => {
     render(view);
     const table = widgets(view)[1];
     table?.dispatchEvent(new MouseEvent('mousedown', { button: 0, detail: 1, bubbles: true }));
-    expect(view.state.selection.main.head).toBe(view.state.doc.line(7).from);
+    // A table: the block's start, clamped into its first cell (the grid, step 35).
+    expect(view.state.selection.main.head).toBe(view.state.doc.line(7).from + 2);
+    view.destroy();
+  });
+
+  it('a click on a drawn table cell puts the cursor in that cell (the grid, §6)', () => {
+    const view = richView(DOC);
+    applyRender(
+      view,
+      DOC,
+      [
+        {
+          key: 't',
+          line: 7,
+          end: 9,
+          html: '<div class="table"><div class="table-wrap"><table><thead><tr><th>a</th><th>b</th></tr></thead><tbody><tr><td>1</td><td>2</td></tr></tbody></table></div></div>',
+        },
+      ],
+      res,
+    );
+    const td = widgets(view)[0]?.querySelectorAll('td')[1];
+    td?.dispatchEvent(new MouseEvent('mousedown', { button: 0, detail: 1, bubbles: true }));
+    expect(view.state.selection.main.head).toBe(view.state.doc.line(9).from + 7);
+    // The table is now the grid: pipes hidden, cells as boxes, the cell edited.
+    const rows = view.contentDOM.querySelectorAll('.cm-rich-grow');
+    expect(rows.length).toBe(2);
+    expect(
+      [...(rows[0]?.querySelectorAll('.cm-rich-cell') ?? [])].map((c) => c.textContent),
+    ).toEqual([' a', ' b']);
+    expect(rows[1]?.querySelector('.cm-rich-cell-active')?.getAttribute('aria-label')).toBe(
+      'Table cell, row 2, column 2',
+    );
+    expect(view.contentDOM.textContent).not.toContain('|---|');
     view.destroy();
   });
 

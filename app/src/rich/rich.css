@@ -627,3 +627,141 @@
     sans-serif;
   pointer-events: none;
 }
+
+/* Table grid (step 35, RICH_SPEC §6): the edited table's source lines as a
+   grid, cells as boxes with the Preview's table look; pipes, padding and the
+   delimiter row are hidden by decorations (`grid.ts`). */
+.cm-rich .cm-line.cm-rich-grow {
+  display: grid;
+  font-size: 15px;
+  line-height: 1.5;
+  font-variant: tabular-nums;
+  text-indent: 0;
+}
+.cm-rich .cm-rich-grow > .cm-rich-cell {
+  min-width: 0;
+  /* The leading space kept in the source is part of the left padding. */
+  padding: 6px 13px 6px 9px;
+  margin: 0 -1px -1px 0;
+  border: 1px solid var(--rich-border);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  text-align: left;
+}
+/* Hidden ranges (empty spans) and widget buffers: out of the grid's flow. */
+.cm-rich .cm-rich-grow > :not(.cm-rich-cell) {
+  position: absolute;
+}
+.cm-rich .cm-rich-ghead > .cm-rich-cell {
+  font-weight: 600;
+}
+.cm-rich .cm-rich-geven > .cm-rich-cell {
+  background-color: var(--rich-block-bg);
+}
+.cm-rich .cm-rich-grow > .cm-rich-align-center {
+  text-align: center;
+}
+.cm-rich .cm-rich-grow > .cm-rich-align-right {
+  text-align: right;
+}
+.cm-rich.cm-rich-grid-on .cm-selectionLayer {
+  display: none;
+}
+.cm-rich .cm-rich-grow .cm-rich-cell-selection {
+  background-color: var(--selection);
+}
+.cm-rich .cm-rich-grow > .cm-rich-cell-active {
+  box-shadow: inset 0 0 0 2px var(--rich-link);
+}
+/* A picked cell (`Esc`): selected as a whole, no caret. */
+.cm-rich .cm-rich-grow > .cm-rich-cell-picked {
+  background-color: var(--selection);
+}
+.cm-rich.cm-rich-grid-picked .cm-cursorLayer {
+  display: none;
+}
+.cm-rich .cm-rich-grow > .cm-rich-cell-missing {
+  background-image: repeating-linear-gradient(
+    -45deg,
+    transparent 0 6px,
+    var(--rich-border-muted) 6px 7px
+  );
+}
+.cm-rich .cm-rich-grow .cm-rich-code-span {
+  white-space: pre-wrap;
+}
+
+/* Hover controls over the grid: `+` between rows / columns, handles, menus. */
+.cm-rich-grid-ui {
+  position: absolute;
+  inset: 0 auto auto 0;
+  width: 0;
+  height: 0;
+  z-index: 5;
+}
+.cm-rich-grid-ui > button {
+  position: absolute;
+  width: 18px;
+  height: 18px;
+  padding: 0;
+  border: 1px solid var(--rich-border);
+  border-radius: 9px;
+  background: var(--bg);
+  color: var(--rich-muted);
+  font-size: 12px;
+  line-height: 16px;
+  text-align: center;
+  cursor: pointer;
+  opacity: 0;
+  transition: opacity 0.1s;
+}
+.cm-rich-grid-ui > .cm-rich-grid-plus {
+  width: 14px;
+  height: 14px;
+  line-height: 12px;
+  border-radius: 7px;
+}
+.cm-rich:has(.cm-rich-grow:hover) .cm-rich-grid-ui > button,
+.cm-rich-grid-ui:hover > button {
+  opacity: 0.55;
+}
+.cm-rich-grid-ui > button:hover,
+.cm-rich-grid-ui > button:focus-visible {
+  opacity: 1;
+  color: var(--rich-link);
+  border-color: var(--rich-link);
+}
+@media (prefers-reduced-motion: reduce) {
+  .cm-rich-grid-ui > button {
+    transition: none;
+  }
+}
+.cm-rich-grid-menu {
+  position: absolute;
+  min-width: 170px;
+  padding: 4px 0;
+  border: 1px solid var(--rich-border);
+  border-radius: 6px;
+  background: var(--bg);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.18);
+  font-size: 13px;
+}
+.cm-rich-grid-menu > .cm-rich-grid-item {
+  display: block;
+  width: 100%;
+  padding: 3px 12px;
+  border: 0;
+  background: none;
+  color: var(--rich-fg);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.cm-rich-grid-menu > .cm-rich-grid-item:hover {
+  background: var(--rich-block-bg);
+}
+.cm-rich-grid-sep {
+  height: 1px;
+  margin: 4px 0;
+  background: var(--rich-border);
+}

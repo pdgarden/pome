@@ -24,6 +24,8 @@ export interface RichHooks {
   math?: (tex: string, display: boolean, popup: boolean) => WidgetType | null;
   /** An image (`block`: alone on its line); `null` = left as source. */
   image?: (src: string, alt: string, block: boolean) => WidgetType | null;
+  /** The start of the table edited as a grid (`grid.ts`): its cells rendered inline. */
+  grid?: number;
 }
 
 /** Any selection range touches `[from, to]` (inside, or at an edge). */
@@ -259,6 +261,8 @@ function blankLines(b: Builder): void {
 function enter(b: Builder, node: SyntaxNode): boolean | undefined {
   const name = node.name;
   const { state } = b;
+  // The table edited as a grid: `grid.ts` lays out its lines, cells render inline.
+  if (name === 'Table' && b.hooks.grid === state.doc.lineAt(node.from).from) return undefined;
   const source = SOURCE_BLOCKS[name];
   if (source !== undefined) {
     b.eachLine(node.from, node.to, (l) => {
