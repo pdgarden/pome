@@ -9,6 +9,8 @@ rust-version.workspace = true
 [dependencies]
 ammonia = "4.2"
 comrak = { version = "1.2", default-features = false, features = ["shortcodes"] }
+# The shortcode table comrak uses (same crate and version): `emoji()` for the Rich view.
+emojis = "0.9"
 serde.workspace = true
 serde_json = { workspace = true, features = ["preserve_order"] }
 toml = { version = "1.2", features = ["preserve_order"] }

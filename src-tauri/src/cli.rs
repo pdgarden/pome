@@ -25,7 +25,9 @@ Options:
                                 pome quits first): EDITOR=\"pome --wait\"
   -n, --new-window              open in a new window
   -r, --reuse-window            open in the last focused window
-  --view editor|preview|split   initial view (overrides the remembered one)
+  --view editor|rich|split|preview
+                                initial view (overrides the remembered one;
+                                rich needs the rich.enabled setting)
   --readonly                    open read-only
   --version                     print the version
   --help                        print this help
@@ -43,6 +45,7 @@ pub struct OpenTarget {
 #[serde(rename_all = "camelCase")]
 pub enum View {
     Editor,
+    Rich,
     Split,
     Preview,
 }
@@ -129,12 +132,17 @@ where
                 "--view" => {
                     let v = inline
                         .or_else(|| args.next())
-                        .ok_or("--view needs a value: editor, preview or split")?;
+                        .ok_or("--view needs a value: editor, rich, split or preview")?;
                     cli.view = Some(match v.as_str() {
                         "editor" => View::Editor,
+                        "rich" => View::Rich,
                         "split" => View::Split,
                         "preview" => View::Preview,
-                        _ => return Err(format!("--view {v}: expected editor, preview or split")),
+                        _ => {
+                            return Err(format!(
+                                "--view {v}: expected editor, rich, split or preview"
+                            ));
+                        }
                     });
                 }
                 // macOS adds a process serial number when launched by the Finder (old systems).
@@ -363,6 +371,8 @@ mod tests {
         assert_eq!(cli.view, Some(View::Preview));
         assert!(cli.readonly);
         assert_eq!(open(&["--view=split"]).view, Some(View::Split));
+        assert_eq!(open(&["--view", "rich"]).view, Some(View::Rich));
+        assert_eq!(serde_json::to_string(&View::Rich).unwrap(), "\"rich\"");
         assert_eq!(open(&[]), Cli::default());
     }
 

@@ -33,3 +33,11 @@
 - 2026-12-08 · 32 · Memory: engines in the main window kept (no iframe drawing) · Editor + prototype 423 / 236 MiB (plain / reclaimed) < Split 473 / 293 on `rich-2000`
 - 2026-12-08 · 32 · WebKitGTK: not run (VM, owner's list in brief 32) → noted for Phase 9 (37), same fallback as WKWebView if it fails
 - 2026-12-08 · 32 · 0.1.x reading `rich`: accepted as is, no 0.1.x fix (owner) · falls back to `defaultView` (`auto`), an unknown `defaultView` warns; only a downgrade produces it · `RICH_SPEC.md` §3
+- 2026-12-08 · 33 · Rich = a 5th `View` value showing the editor pane; one `rich` compartment (lazy extension) switched with the display compartment in one transaction · state untouched, Editor ↔ Rich keeps the top line by the existing snapshot · `RICH_SPEC.md` §2, E §6
+- 2026-12-08 · 33 · `rich.enabled` off: `usableView` maps `rich` → `editor` (CLI, `defaultView`, per-file view and Zen); the menu item is removed / inserted by `set_menu_checks` (key present = shown); JSON tabs never Rich · E §6, §11
+- 2026-12-08 · 33 · Inline + line-prefix decorations from one tree pass over the viewport (`rich/decorate.ts`), one line decoration per line (indents in em, quote bars as a background); `[text]` without a definition stays text; `[^n]` numbered by first reference · `RICH_SPEC.md` §4, §5
+- 2026-12-08 · 33 · Emoji `:name:` drawn from the render's own table (`emojis` crate, comrak's, via `emoji_shortcodes`), async and cached · no table in the frontend bundle
+- 2026-12-08 · 33 · Alerts have no icon in Rich (the Preview has none either) · `RICH_SPEC.md` §5
+- 2026-12-08 · 33 · Column selection moved into the display compartment (off in Rich); link underline through `--syn-link-decoration` (none in Rich) · `RICH_SPEC.md` §9
+- 2026-12-08 · 33 · `bench/measure-macos.mjs typing` runs on a temp `HOME` with `--view` (default split) and `rich.enabled`; `--rich` = Editor then "View: Rich" · the real `HOME`'s view ate keys (32)
+- 2026-12-08 · 33 · Owner check: a blank line with a cursor keeps its full height (the caret was ~half height on short blank lines); bullets drawn in CSS and the task box drawn like the Preview's (native glyphs / checkbox differed) · `RICH_SPEC.md` §8

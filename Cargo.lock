@@ -3055,6 +3055,7 @@ dependencies = [
  "ammonia",
  "comrak",
  "criterion",
+ "emojis",
  "insta",
  "proptest",
  "serde",

@@ -4,9 +4,11 @@
 //   node bench/measure-macos.mjs size
 //   node bench/measure-macos.mjs startup <file.md> [--runs 6] [--until 'preview first paint'] [--timeout 60]
 //   node bench/measure-macos.mjs typing  <file.md[:line]> [--keys 500] [--delay 0.06]
-//     [--palette '<command title>'] [--rich]
-//     (`--palette`: runs that palette command before typing, e.g. a view or a
-//      prototype; `--rich` = `--palette 'View: Rich'`, Rich §10, step 32)
+//     [--view split|editor|preview] [--palette '<command title>'] [--rich]
+//     (on a temp HOME whose settings open the file in `--view`, default split,
+//      with `rich.enabled`: the keys never reach a view the user set (32);
+//      `--palette`: runs that palette command before typing; `--rich` =
+//      Editor, then `--palette 'View: Rich'`, Rich §10)
 //   node bench/measure-macos.mjs forward [<file.md>] [--runs 10]
 //     (`pome other.md` with the app running: the command's exit and the
 //      forwarded tab's "request served" line, timed from the command's spawn)
@@ -28,21 +30,13 @@
 // it needs the Accessibility permission (System Settings → Privacy &
 // Security → Accessibility). Build first: `npm run tauri build`.
 import { execFileSync, spawn } from 'node:child_process';
-import {
-  existsSync,
-  mkdirSync,
-  readdirSync,
-  readFileSync,
-  rmSync,
-  statSync,
-  writeFileSync,
-} from 'node:fs';
-import { homedir } from 'node:os';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { homedir, tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import {
   APP,
   BIN,
-  dataDir,
+  configDir,
   footprints,
   median,
   ms,
@@ -68,27 +62,6 @@ function opt(args, name, dflt) {
   return i >= 0 ? args[i + 1] : dflt;
 }
 
-/**
- * Removes the crash backups of `file` (the app is killed with unsaved
- * typing): the user's next start would offer to restore them.
- */
-function removeBackups(file) {
-  const dir = join(dataDir(homedir()), 'backups');
-  if (!existsSync(dir)) return 0;
-  let n = 0;
-  for (const name of readdirSync(dir)) {
-    try {
-      if (JSON.parse(readFileSync(join(dir, name), 'utf8')).path === file) {
-        rmSync(join(dir, name));
-        n++;
-      }
-    } catch {
-      // not a backup, or being written
-    }
-  }
-  return n;
-}
-
 const ENV = { ...process.env, POME_DEBUG_PERF: '1', POME_INSTANCE: 'bench' };
 /** Apps started by this script (only these are ever killed). */
 const started = new Set();
@@ -99,13 +72,14 @@ function quitAll() {
 }
 
 /** Launches pome on `file`; returns the child, the launch time and the log offset. */
-async function launch(file, extra = []) {
+async function launch(file, extra = [], home = null) {
   quitAll();
   await sleep(800);
   const webkitBefore = new Set(webkitPids());
-  const from = logSize();
+  const from = home ? new PerfLog(home).size() : logSize();
   const t0 = now();
-  const child = spawn(BIN, [...extra, file], { env: ENV, stdio: 'ignore' });
+  const env = home ? { ...ENV, HOME: home } : ENV;
+  const child = spawn(BIN, [...extra, file], { env, stdio: 'ignore' });
   started.add(child);
   return { child, t0, from, webkitBefore };
 }
@@ -216,9 +190,24 @@ async function typing(args) {
   const target = args[0] ?? `${join(ROOT, 'bench/docs/mixed-2000.md')}:1000`;
   const keys = Number(opt(args, 'keys', 500));
   const delay = Number(opt(args, 'delay', 0.06));
-  const command = args.includes('--rich') ? 'View: Rich' : opt(args, 'palette', null);
-  const run = await launch(resolve(target));
-  await waitFor(run.from, /^preview first paint/, 60_000);
+  const rich = args.includes('--rich');
+  const command = rich ? 'View: Rich' : opt(args, 'palette', null);
+  const view = rich ? 'editor' : opt(args, 'view', 'split');
+  // A temp HOME with a known view: typed letters never run a view's single
+  // keys in the user's settings (Preview: `e` toggles full-width tables, 32).
+  const home = mkdtempSync(join(tmpdir(), 'pome-typing-'));
+  mkdirSync(configDir(home), { recursive: true });
+  writeFileSync(
+    join(configDir(home), 'settings.json'),
+    JSON.stringify({ defaultView: view, 'rich.enabled': true }),
+  );
+  const hlog = new PerfLog(home);
+  const run = await launch(resolve(target), [], home);
+  await hlog.waitFor(
+    run.from,
+    view === 'editor' ? /^editor first paint/ : /^preview first paint/,
+    60_000,
+  );
   await sleep(1000);
   osascript(
     `tell application "System Events" to set frontmost of (first process whose unix id is ${run.child.pid}) to true`,
@@ -248,16 +237,16 @@ end tell`);
     delay ${delay}
   end repeat
 end tell`);
-  await waitFor(run.from, new RegExp(`^keys n=${keys}`), 10_000).catch(() => {});
+  await hlog.waitFor(run.from, new RegExp(`^keys n=${keys}`), 10_000).catch(() => {});
   await sleep(1500); // last render
-  const lines = logLines(run.from);
+  const lines = hlog.lines(run.from);
   run.child.kill('SIGKILL');
-  // Killed with the typed text unsaved: drop its crash backup (step 30).
+  // Killed with the typed text unsaved: its crash backup is in the temp HOME.
   await sleep(500);
-  removeBackups(resolve(target.replace(/:\d+(:\d+)?$/, '')));
+  rmSync(home, { recursive: true, force: true });
   const keyLines = lines.filter((x) => x.what.startsWith('keys n='));
   console.log(
-    `Typing ${keys} keys in ${target} (one every ${delay * 1000} ms + AppleScript overhead)` +
+    `Typing ${keys} keys in ${target}, ${view} view (one every ${delay * 1000} ms + AppleScript overhead)` +
       (command ? ` after "${command}"` : ''),
   );
   console.log(

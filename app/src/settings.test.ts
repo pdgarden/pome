@@ -30,4 +30,19 @@ describe('initialView', () => {
     expect(initialView(base)).toBe('split');
     expect(initialView({ ...base, setting: 'preview' })).toBe('preview');
   });
+
+  it('Rich only with rich.enabled, never for JSON (RICH_SPEC §3)', () => {
+    const on = { ...base, richEnabled: true };
+    expect(initialView({ ...base, cli: 'rich' })).toBe('editor');
+    expect(initialView({ ...base, remembered: 'rich' })).toBe('editor');
+    expect(initialView({ ...base, setting: 'rich' })).toBe('editor');
+    expect(initialView({ ...on, cli: 'rich' })).toBe('rich');
+    expect(initialView({ ...on, remembered: 'rich' })).toBe('rich');
+    expect(initialView({ ...on, setting: 'rich' })).toBe('rich');
+    expect(initialView({ ...on, json: true, remembered: 'rich' })).toBe('editor');
+    // `auto` doesn't pick Rich yet (§3: one release after Rich is on).
+    expect(initialView({ ...on, windowWidth: 800 })).toBe('editor');
+    expect(resolveDefaultView('rich', 500)).toBe('editor');
+    expect(resolveDefaultView('rich', 500, true)).toBe('rich');
+  });
 });

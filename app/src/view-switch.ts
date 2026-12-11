@@ -2,7 +2,8 @@
  * Switching view keeps the position (EDITOR_SPEC §6): positions are read
  * before the switch and applied after layout (next frame).
  *
- * - A pane shown before and after keeps its top line (its width changes).
+ * - A pane shown before and after keeps its top line (its width changes);
+ *   Editor ↔ Rich keep the editor's top source line (its look changes).
  * - Editor → Preview / Split: the preview shows the cursor's line at the
  *   cursor's height if the cursor was visible, else the editor's top line at
  *   the top. Into Split with scroll sync on, the sync mapping places it
@@ -16,13 +17,14 @@
  */
 import type { StateEffect } from '@codemirror/state';
 import { EditorView } from '@codemirror/view';
-import type { View } from './layout';
+import { editorShown, previewShown, type View } from './layout';
 import { perfLog } from './perf';
 import type { Preview } from './preview';
 import { editorHeightOf, editorLineAt, type ScrollSync } from './scroll-sync';
 import type { Side } from './sync-map';
 
-const shows = (view: View, side: Side): boolean => view === 'split' || view === side;
+const shows = (view: View, side: Side): boolean =>
+  side === 'editor' ? editorShown(view) : previewShown(view);
 
 /** Positions read before a switch. */
 export interface SwitchCapture {
@@ -97,6 +99,7 @@ export class ViewSwitcher {
 
   /** Called before the switch; returns what to run after layout. */
   switching(from: View, to: View): () => void {
+    const start = performance.now();
     const cap = this.capture(from);
     const actions = planViewSwitch(from, to, cap, this.o.syncOn());
     // The snapshot is taken now, while the editor still has its old size.
@@ -104,12 +107,12 @@ export class ViewSwitcher {
     return () => {
       for (const a of actions) this.apply(a, snapshot);
       // A frame later: CodeMirror has applied its scroll effects by then.
-      requestAnimationFrame(() => this.log(from, to, cap, actions));
+      requestAnimationFrame(() => this.log(from, to, cap, actions, performance.now() - start));
     };
   }
 
-  /** `view · from → to · actions · editor line · cursor line · preview line` (`debug.perf`). */
-  private log(from: View, to: View, cap: SwitchCapture, actions: SwitchAction[]): void {
+  /** `view · from → to · ms · actions · editor line · cursor line · preview line` (`debug.perf`). */
+  private log(from: View, to: View, cap: SwitchCapture, actions: SwitchAction[], ms: number): void {
     const { view } = this.o;
     const preview = this.o.preview();
     const s = view.scrollDOM;
@@ -120,7 +123,8 @@ export class ViewSwitcher {
     const p = shown('preview') ? (preview?.topLine()?.toFixed(1) ?? 'pending') : '—';
     const before = `editor ${cap.editor?.top.toFixed(1) ?? '—'} · preview ${cap.preview?.top.toFixed(1) ?? '—'}`;
     perfLog(
-      `view · ${from} → ${to} · ${actions.map((a) => a.kind).join(' + ') || 'none'} · ` +
+      `view · ${from} → ${to} · ${ms.toFixed(1)} ms · ` +
+        `${actions.map((a) => a.kind).join(' + ') || 'none'} · ` +
         `before ${before} · after editor ${top} · cursor ${view.state.doc.lineAt(view.state.selection.main.head).number} · preview ${p}`,
     );
   }

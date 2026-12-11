@@ -119,6 +119,7 @@ release, then the second.
 | `⌘2` | View: Editor Only |
 | `⌘3` | View: Split |
 | `⌘4` | View: Preview Only |
+| `⌘5` | View: Rich |
 | `F6` | Focus Next Pane |
 | `⇧F6` | Focus Previous Pane |
 | `⌥⌘K T` | Theme: Cycle Auto / Light / Dark |

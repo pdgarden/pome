@@ -3,8 +3,12 @@ import {
   computeRects,
   defaultView,
   dragDivider,
+  editorShown,
   layoutTree,
+  nextInCycle,
+  paneOf,
   paneOrder,
+  previewShown,
   splitSize,
   type LayoutNode,
   type ViewState,
@@ -22,6 +26,17 @@ describe('layoutTree / computeRects', () => {
     expect(computeRects(layoutTree({ ...base, view: 'preview' }), area).panes).toEqual({
       preview: area,
     });
+  });
+
+  it('Rich is the editor pane alone (RICH_SPEC §3)', () => {
+    expect(computeRects(layoutTree({ ...base, view: 'rich' }), area).panes).toEqual({
+      editor: area,
+    });
+    expect(paneOf('rich')).toBe('editor');
+    expect(paneOf('split')).toBeNull();
+    expect(editorShown('rich') && !previewShown('rich')).toBe(true);
+    expect(nextInCycle('rich')).toBe('split');
+    expect(nextInCycle('preview')).toBe('editor');
   });
 
   it('split side by side, editor left by default', () => {

@@ -1,6 +1,7 @@
 /**
  * Pane layout (EDITOR_SPEC §6, §14): the window is a small tree of panes.
- * The first release builds three layouts from the view state (Editor / Split / Preview);
+ * Layouts come from the view state (Editor and Rich: the editor pane alone,
+ * Split, Preview);
  * the tree and `computeRects` take any number of panes, so a third pane can
  * be added without a rewrite.
  *
@@ -10,7 +11,8 @@
  */
 
 export type PaneId = 'editor' | 'preview';
-export type View = 'editor' | 'split' | 'preview';
+/** `rich`: the editor pane showing the rendered document (RICH_SPEC §3). */
+export type View = 'editor' | 'rich' | 'split' | 'preview';
 /** `row` = side by side, `column` = stacked. */
 export type Orientation = 'row' | 'column';
 
@@ -27,13 +29,38 @@ export interface ViewState {
   ratio: number;
 }
 
-export const VIEWS: readonly View[] = ['editor', 'split', 'preview'];
+/** Every view (well-formed values of the state and settings). */
+export const VIEWS: readonly View[] = ['editor', 'rich', 'split', 'preview'];
+/** "View: Cycle Editor / Split / Preview" (Rich isn't in the cycle). */
+export const CYCLE: readonly View[] = ['editor', 'split', 'preview'];
+
+/** The pane a single-pane view shows (Split: `null`). */
+export function paneOf(view: View): PaneId | null {
+  return view === 'split' ? null : view === 'preview' ? 'preview' : 'editor';
+}
+
+/** The editor pane is shown (Editor, Rich, Split). */
+export function editorShown(view: View): boolean {
+  return view !== 'preview';
+}
+
+/** The preview pane is shown (Split, Preview). */
+export function previewShown(view: View): boolean {
+  return view === 'split' || view === 'preview';
+}
+
+/** The next view of "Cycle" (Rich counts as Editor). */
+export function nextInCycle(view: View): View {
+  const i = CYCLE.indexOf(view === 'rich' ? 'editor' : view);
+  return CYCLE[(i + 1) % CYCLE.length] as View;
+}
 /** Minimum pane size along the split axis (§6: 320 px wide; stacked: see DECISIONS). */
 export const MIN_PANE = { row: 320, column: 160 } as const;
 export const DIVIDER_HIT = 6;
 
 export function layoutTree(s: ViewState): LayoutNode {
-  if (s.view !== 'split') return { kind: 'pane', pane: s.view };
+  const single = paneOf(s.view);
+  if (single) return { kind: 'pane', pane: single };
   const editor: LayoutNode = { kind: 'pane', pane: 'editor' };
   const preview: LayoutNode = { kind: 'pane', pane: 'preview' };
   return {

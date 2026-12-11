@@ -1,6 +1,6 @@
 /**
  * Status bar (EDITOR_SPEC §10), 24 px: window root folder, window count (when several), chord hint, cursor position, dirty /
- * read-only indicator, indentation, encoding, line endings, view switcher (Zen + the three views), theme toggle. Items run commands;
+ * read-only indicator, indentation, encoding, line endings, view switcher (Zen | Editor | Rich | Split | Preview), theme toggle. Items run commands;
  * more items come with their features. Buttons never take focus, so the
  * focused pane (and the `when` contexts) stay as they are.
  */
@@ -28,6 +28,8 @@ export interface StatusState {
   root: string;
   /** Windows of the process: an item when there are several (§4.1). */
   windows: number;
+  /** `rich.enabled` (and a markdown tab): the Rich button is shown (RICH_SPEC §3). */
+  richEnabled: boolean;
 }
 
 export interface StatusBarOptions {
@@ -38,6 +40,7 @@ export interface StatusBarOptions {
 
 const VIEW_BUTTONS: [View, string, string][] = [
   ['editor', 'Editor', 'view.editor'],
+  ['rich', 'Rich', 'view.rich'],
   ['split', 'Split', 'view.split'],
   ['preview', 'Preview', 'view.preview'],
 ];
@@ -50,6 +53,7 @@ const TITLES: Record<string, string> = {
   'view.toggleScrollSync': 'Scroll the editor and the preview together',
   'window.switch': 'Switch window',
   'view.toggleZen': 'Zen: the text alone (Esc twice to leave)',
+  'view.rich': 'Rich: the document rendered as you write',
 };
 
 /** Last component of a folder path (`/a/b/` → `b`). */
@@ -138,6 +142,8 @@ export class StatusBar {
     this.eol.textContent = s.eol;
     for (const [view, b] of this.viewButtons)
       b.setAttribute('aria-pressed', String(view === s.view));
+    const rich = this.viewButtons.get('rich');
+    if (rich) rich.hidden = !s.richEnabled;
     this.sync.textContent = `Sync: ${s.syncScroll ? 'On' : 'Off'}`;
     this.sync.setAttribute('aria-pressed', String(s.syncScroll));
     this.sync.hidden = s.view !== 'split';

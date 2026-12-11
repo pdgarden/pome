@@ -7,8 +7,9 @@ import {
   computeRects,
   dragDivider,
   layoutTree,
+  nextInCycle,
+  paneOf,
   paneOrder,
-  VIEWS,
   viewWithout,
   type DividerRect,
   type PaneId,
@@ -48,7 +49,7 @@ export class Views {
 
   constructor(private readonly o: ViewsOptions) {
     this.state = { ...o.initial };
-    this.focused = o.initial.view === 'preview' ? 'preview' : 'editor';
+    this.focused = paneOf(o.initial.view) ?? 'editor';
     new ResizeObserver(() => this.layout()).observe(o.workspace);
     this.layout();
   }
@@ -67,7 +68,8 @@ export class Views {
     this.state = { ...this.state, view };
     this.layout();
     perfLog(`view · ${view} · ${this.visible.join(' + ') || 'editor'}`);
-    if (view === 'editor' || view === 'preview') this.focus(view);
+    const pane = paneOf(view);
+    if (pane) this.focus(pane);
     else if (before !== 'split') this.focus(this.focused);
     this.o.onChange();
     if (before === view) return Promise.resolve();
@@ -89,13 +91,14 @@ export class Views {
   show(view: View): void {
     if (this.state.view === view) return;
     this.state = { ...this.state, view };
-    if (view !== 'split') this.focused = view;
+    const pane = paneOf(view);
+    if (pane) this.focused = pane;
     this.layout();
     this.o.onChange();
   }
 
   cycleView(): void {
-    void this.setView(VIEWS[(VIEWS.indexOf(this.state.view) + 1) % VIEWS.length] as View);
+    void this.setView(nextInCycle(this.state.view));
   }
 
   swapSides(): void {

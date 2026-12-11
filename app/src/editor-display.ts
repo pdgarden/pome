@@ -9,6 +9,7 @@
 import { foldGutter, HighlightStyle, indentUnit, syntaxHighlighting } from '@codemirror/language';
 import { RangeSetBuilder, type EditorState, type Extension } from '@codemirror/state';
 import {
+  crosshairCursor,
   Decoration,
   type DecorationSet,
   EditorView,
@@ -16,6 +17,7 @@ import {
   layer,
   type LayerMarker,
   lineNumbers,
+  rectangularSelection,
   ViewPlugin,
   type ViewUpdate,
 } from '@codemirror/view';
@@ -47,6 +49,12 @@ export interface EditorDisplay {
   zen: boolean;
   /** Zen's faint background outside the column (`zen.columnHint`). */
   zenHint: boolean;
+  /**
+   * The Rich view (RICH_SPEC §8, §9): the Preview's column and type, no
+   * gutters, rulers, guides, whitespace marks or column selection; the
+   * decorations themselves come from the Rich extension (`rich/`).
+   */
+  rich: boolean;
 }
 
 /** Display defaults of §5.4 (the settings' defaults, `settings.rs`). */
@@ -66,7 +74,16 @@ export const DEFAULT_DISPLAY: EditorDisplay = {
   cursorWidth: 2,
   zen: false,
   zenHint: true,
+  rich: false,
 };
+
+/** The Preview's body font (RENDERING_SPEC §2, `github-markdown.css`), for Rich. */
+export const RICH_FONT =
+  '-apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans", Helvetica, Arial, sans-serif, "Apple Color Emoji", "Segoe UI Emoji"';
+/** The Preview's size, line height and text width (`mdv.css`: 17 px, 1.7, `--measure` 52em). */
+export const RICH_SIZE = { fontSize: 17, lineHeight: 1.7, measure: '52em' } as const;
+/** Rich's side padding (the text keeps it in a narrow pane). */
+const RICH_PAD = '24px';
 
 /** `.cm-line`'s horizontal padding (CodeMirror's base theme: 6 px left, 2 px right). */
 const LINE_PAD_LEFT = 6;
@@ -316,7 +333,49 @@ function zenHint(columnWidth: string): string {
   return `linear-gradient(90deg, ${stops.join(', ')})`;
 }
 
+/**
+ * `Alt+Shift+Drag` or a middle drag selects a column (§5.1); not in Rich,
+ * where proportional text has no columns (RICH_SPEC §9).
+ */
+const columnSelection = [
+  rectangularSelection({
+    eventFilter: (e) => (e.altKey && e.shiftKey && e.button === 0) || e.button === 1,
+  }),
+  crosshairCursor({ key: 'Alt' }),
+];
+
+/** Rich's display (RICH_SPEC §3, §8, §9): the Preview's centered column and type. */
+function richDisplay(d: EditorDisplay): Extension[] {
+  const blinking = reducedMotion() ? 'solid' : d.cursorBlinking;
+  const column = `${RICH_SIZE.measure} + 2 * ${RICH_PAD}`;
+  const scroller: Record<string, string> = {
+    fontFamily: RICH_FONT,
+    lineHeight: String(RICH_SIZE.lineHeight),
+  };
+  if (d.zen && d.zenHint) scroller.backgroundImage = zenHint(column);
+  return [
+    EditorView.theme({
+      '&': { fontSize: `${RICH_SIZE.fontSize}px` },
+      '.cm-scroller': scroller,
+      '.cm-content': {
+        maxWidth: `calc(${column})`,
+        margin: '0 auto',
+        padding: `32px ${RICH_PAD} ${d.scrollPastEnd ? 'calc(50cqh - 4px)' : '32px'}`,
+      },
+      '.cm-cursor, .cm-dropCursor': { borderLeftWidth: `${d.cursorWidth}px` },
+      '&.cm-focused > .cm-scroller > .cm-cursorLayer':
+        blinking === 'smooth'
+          ? { animationTimingFunction: 'ease-in-out' }
+          : blinking === 'solid'
+            ? { animationName: 'none !important' }
+            : {},
+    }),
+    EditorView.lineWrapping,
+  ];
+}
+
 export function displayExtensions(d: EditorDisplay): Extension[] {
+  if (d.rich) return richDisplay(d);
   const softWrap = wraps(d);
   const wrapColumn = softWrap && d.wrapColumn > 0 ? Math.round(d.wrapColumn) : 0;
   const blinking = reducedMotion() ? 'solid' : d.cursorBlinking;
@@ -354,6 +413,7 @@ export function displayExtensions(d: EditorDisplay): Extension[] {
     d.zen ? [] : folds,
     d.headingSizes ? syntaxHighlighting(headingSizes) : [],
     rulers(d.zen ? [] : d.rulers),
+    columnSelection,
     lineDecorations({
       hanging: softWrap,
       guides: d.indentGuides,

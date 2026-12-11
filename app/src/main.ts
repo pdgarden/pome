@@ -21,11 +21,12 @@ import { menuAccelerators } from './menu-keys';
 import {
   createEditorState,
   initialScroll,
+  richOf,
   setEditorCompletion,
   setEditorDark,
-  setEditorDisplay,
   setEditorKeys,
   setEditorLanguage,
+  setEditorMode,
   windowConfigEffects,
   type WindowConfig,
 } from './editor';
@@ -71,7 +72,7 @@ import { linkAt, type SourceLink } from './link-at';
 import { goBack, goForward, recordStop } from './nav-history';
 import type { Heading } from './bridge';
 import { editorKeymap } from './editor-keys';
-import { type PaneId, type View, type ViewState } from './layout';
+import { paneOf, previewShown, type PaneId, type View, type ViewState } from './layout';
 import {
   afterNextPaint,
   installKeyLatency,
@@ -96,6 +97,7 @@ import {
   initialView,
   problemsMessage,
   resolveDefaultView,
+  usableView,
   type Settings,
   type SettingsPayload,
 } from './settings';
@@ -191,6 +193,30 @@ let shownDirty = '';
 /** `open-request`s that arrived before the window was ready. */
 const earlyRequests: OpenRequestEvent[] = [];
 let findModule: typeof FindPanel | null = null;
+/** The Rich view's extension (RICH_SPEC §2), loaded on first use (§13.1). */
+let richExt: Extension | null = null;
+let richLoading: Promise<void> | null = null;
+
+/** Loads the Rich chunk (extension + stylesheet) once. */
+function loadRich(): Promise<void> {
+  richLoading ??= import('./rich').then((m) => {
+    richExt = m.richExtension({
+      emoji: (names) => invoke<(string | null)[]>('emoji_shortcodes', { names }),
+    });
+    perfLog('rich · loaded');
+  });
+  return richLoading;
+}
+
+/** `rich.enabled` (RICH_SPEC §3 "Rollout"). */
+function richEnabled(): boolean {
+  return settings?.['rich.enabled'] ?? false;
+}
+
+/** The active tab is shown in Rich, with its extension loaded. */
+function richActive(): boolean {
+  return views?.state.view === 'rich' && richExt !== null;
+}
 let switcherModule: typeof TabSwitcher | null = null;
 
 /** The active tab (`undefined` only before the first one). */
@@ -255,6 +281,8 @@ function context(): Context {
     canEditAnyway: cur()?.session.canEditAnyway,
     multipleTabs: tabs.size > 1,
     canInstallCli: req?.canInstallCli,
+    // Rich is for markdown: not settings.json / other JSON (RICH_SPEC §3).
+    richEnabled: richEnabled() && !cur()?.json,
   };
 }
 
@@ -395,7 +423,7 @@ async function jumpToSource(req: JumpRequest): Promise<void> {
  */
 async function revealInPreview(): Promise<void> {
   if (!view || !views) return;
-  if (views.state.view === 'editor') await views.setView('split');
+  if (!previewShown(views.state.view)) await views.setView('split');
   const line = view.state.doc.lineAt(view.state.selection.main.head).number;
   curPreview()?.whenShown((page) => {
     page.reveal(line);
@@ -426,6 +454,7 @@ function refreshStatus(): void {
     indentation: indentationLabel(indentation),
     root: windowRoot,
     windows: windowCount,
+    richEnabled: richEnabled() && !cur()?.json,
   });
   refreshMenuChecks();
 }
@@ -437,9 +466,11 @@ let shownChecks = '';
 function refreshMenuChecks(): void {
   if (!views || !mac || !document.hasFocus()) return;
   const v = views.state.view;
-  const checks = {
+  // View → Rich is in the menu only while this key is (`menu.rs`).
+  const checks: Record<string, boolean> = {
     'view.toggleZen': zen,
     'view.editor': v === 'editor' && !zen,
+    ...(richEnabled() ? { 'view.rich': v === 'rich' && !zen } : {}),
     'view.split': v === 'split',
     'view.preview': v === 'preview',
   };
@@ -502,8 +533,9 @@ function registerCommands(): void {
   r('view.toggleZen', 'View: Zen', toggleZen);
   r('view.editor', 'View: Editor Only', () => {
     if (zen) setZen(false);
-    else v()?.setView('editor');
+    void v()?.setView('editor');
   });
+  r('view.rich', 'View: Rich', showRich, 'richEnabled');
   r('view.split', 'View: Split', () => v()?.setView('split'));
   r('view.preview', 'View: Preview Only', () => v()?.setView('preview'));
   r('view.cycle', 'View: Cycle Editor / Split / Preview', () => v()?.cycleView());
@@ -593,7 +625,7 @@ function registerCommands(): void {
   r('app.openLogFolder', 'Developer: Open Log Folder', openLogFolder);
   // Preview (RENDERING_SPEC §16): single keys with the preview focused, and
   // the palette (18) whenever a preview is shown.
-  const shown = "view != 'editor'";
+  const shown = "view != 'editor' && view != 'rich'";
   const p = (): ReturnType<Preview['page']> => curPreview()?.page() ?? null;
   r('preview.toggleToc', 'Preview: Toggle Table of Contents', togglePreviewToc, shown);
   r('preview.nextHeading', 'Preview: Next Heading', () => p()?.jumpHeading(1), shown);
@@ -817,9 +849,35 @@ function toggleWordWrap(): void {
 
 function applyDisplay(): void {
   if (!view || !settings) return;
-  setEditorDisplay(view, editorDisplay(settings, zen));
+  const rich = richActive();
+  setEditorMode(view, editorDisplay(settings, zen, rich), rich ? (richExt ?? []) : []);
   view.requestMeasure();
   configChanged();
+}
+
+/**
+ * The editor's mode follows the active tab's view (RICH_SPEC §2): Rich's
+ * decorations and display, or the source's; reconfigured only when it
+ * differs (a view switch, a tab with another view). Loads Rich if needed.
+ */
+function syncMode(): void {
+  if (!view) return;
+  if (views?.state.view === 'rich' && !richExt) {
+    void loadRich().then(syncMode);
+    return;
+  }
+  const want = richActive() ? richExt : null;
+  const has = richOf(view.state);
+  const isRich = has !== undefined && has === richExt && richExt !== null;
+  if ((want !== null) !== isRich) applyDisplay();
+}
+
+/** `Mod+5` (RICH_SPEC §3): the Rich view, its chunk loaded first. */
+async function showRich(): Promise<void> {
+  if (!richEnabled() || cur()?.json) return;
+  await loadRich();
+  if (zen) setZen(false);
+  await views?.setView('rich');
 }
 
 /** The window configuration changed: background tabs catch up on activation. */
@@ -833,7 +891,7 @@ function configChanged(): void {
 function windowConfig(tab: Tab, s: Settings): WindowConfig {
   return {
     dark: theme.appearance === 'dark',
-    display: editorDisplay(s, zen),
+    display: editorDisplay(s, zen, tab.view === 'rich' && richExt !== null),
     completion: completionFor(tab.json, s),
     keys: editorKeys(),
   };
@@ -865,7 +923,8 @@ function setZen(on: boolean, { back, from, quiet }: ZenChange = {}): void {
   if (on === zen) return;
   if (on && views) {
     zenFrom = from ?? views.state.view;
-    if (views.state.view !== 'editor') views.setView('editor');
+    const shown = zenView();
+    if (views.state.view !== shown) void views.setView(shown);
   }
   zen = on;
   perfLog(`zen · ${on ? 'on' : 'off'}`);
@@ -878,7 +937,12 @@ function setZen(on: boolean, { back, from, quiet }: ZenChange = {}): void {
   sync?.previewLayoutChanged();
   refreshMenuChecks();
   stateSaver.trigger();
-  if (!on && back && back !== 'editor') views?.setView(back);
+  if (!on && back && views && back !== views.state.view) void views.setView(back);
+}
+
+/** The view Zen shows (§4.1): Rich when entered from Rich (RICH_SPEC §3), else the Editor. */
+function zenView(): View {
+  return zenFrom === 'rich' ? 'rich' : 'editor';
 }
 
 /** `Esc Esc` (two within 500 ms) leaves Zen mode; the first `Esc` keeps its action. */
@@ -1143,7 +1207,7 @@ async function followLink(ed: EditorView, link: SourceLink): Promise<void> {
 /** An image of the source in the preview's zoom viewer; from Editor view, Split first. */
 async function zoomImage(line: number, href: string): Promise<void> {
   if (!views) return;
-  if (views.state.view === 'editor') await views.setView('split');
+  if (!previewShown(views.state.view)) await views.setView('split');
   curPreview()?.whenShown((page) => {
     if (page.zoomImage(line, href)) views?.focus('preview');
     else toasts.show('This image isn’t shown in the preview', { durationMs: 3000 });
@@ -1152,7 +1216,7 @@ async function zoomImage(line: number, href: string): Promise<void> {
 
 /** RENDERING_SPEC §18: from Split or Preview view (the preview must be shown). */
 async function printPreview(): Promise<void> {
-  const page = views?.state.view !== 'editor' ? curPreview()?.page() : null;
+  const page = views && previewShown(views.state.view) ? curPreview()?.page() : null;
   if (!page) {
     toasts.show('Switch to Split or Preview view to print the preview.', { durationMs: 4000 });
     return;
@@ -1254,7 +1318,8 @@ function applySettings(p: SettingsPayload): void {
   settings = p.values;
   theme.set(settings.theme, { light: settings['theme.light'], dark: settings['theme.dark'] });
   const tab = cur();
-  if (view) setEditorDisplay(view, editorDisplay(settings, zen));
+  if (before && before['rich.enabled'] && !settings['rich.enabled']) leaveRich();
+  applyDisplay();
   for (const t of tabs.tabs) applyIndentation(t);
   refreshTabs();
   if (
@@ -1273,7 +1338,7 @@ function applySettings(p: SettingsPayload): void {
   for (const t of tabs.tabs) t.session.autoSave.setMode(settings['files.autoSave']);
   setPerfEnabled(perfForced || settings['debug.perf']);
   if (before && before.defaultView !== settings.defaultView && views && tab && !tab.json)
-    void views.setView(resolveDefaultView(settings.defaultView, window.innerWidth));
+    void views.setView(resolveDefaultView(settings.defaultView, window.innerWidth, richEnabled()));
   const problems = problemsMessage(p);
   if (problems && problems !== shownProblems) {
     toasts.show(problems, {
@@ -1282,6 +1347,17 @@ function applySettings(p: SettingsPayload): void {
     });
   }
   shownProblems = problems;
+}
+
+/** `rich.enabled` turned off: every tab in Rich (or Zen from Rich) shows the Editor (RICH_SPEC §3). */
+function leaveRich(): void {
+  for (const t of tabs.tabs) {
+    if (t.active) continue;
+    t.view = usableView(t.view, false);
+    t.zenFrom = usableView(t.zenFrom, false);
+  }
+  zenFrom = usableView(zenFrom, false);
+  if (views?.state.view === 'rich') void views.setView('editor');
 }
 
 /** After Save As: the new path's `.editorconfig` (§5.4). */
@@ -1410,6 +1486,7 @@ function createTab(o: OpenedDocument, s: Settings, t: Target = {}): Tab {
       json,
       setting: s.defaultView,
       windowWidth: window.innerWidth,
+      richEnabled: s['rich.enabled'],
     }),
     fileState,
     editorconfig: o.editorconfig,
@@ -1434,9 +1511,9 @@ function createTab(o: OpenedDocument, s: Settings, t: Target = {}): Tab {
   tab.configGen = configGen;
   // Zen remembered (§6), unless a view was asked for (`--view`, a link).
   if (fileState.zen && !o.view && !t.view) {
-    tab.view = 'editor';
+    tab.zenFrom = usableView(fileState.zen, s['rich.enabled'] && !json);
+    tab.view = tab.zenFrom === 'rich' ? 'rich' : 'editor';
     tab.zen = true;
-    tab.zenFrom = fileState.zen;
   }
   tab.previewLine = fileState.previewLine;
   tab.scroll =
@@ -1537,7 +1614,7 @@ const LIVE_PREVIEWS = 3;
 function updatePreview(): void {
   const tab = cur();
   if (!started || !views || !tab) return;
-  const shown = views.state.view !== 'editor';
+  const shown = previewShown(views.state.view);
   if (shown || tab.preview) {
     const p = ensurePreview(tab);
     p.setView(views.state.view);
@@ -1586,13 +1663,14 @@ function activate(tab: Tab): void {
   views.show(tab.view);
   // Zen is per tab (§4.1): its own, put back quietly.
   setZen(tab.zen, { from: tab.zenFrom, quiet: true });
+  syncMode();
   updatePreview();
   sync?.viewChanged();
   void syncWindow();
   refreshStatus();
   refreshTabs();
   // Its own focused pane, the shown one outside Split (§6).
-  const pane = tab.view === 'split' ? tab.focused : tab.view;
+  const pane = paneOf(tab.view) ?? tab.focused;
   if (started) views.focus(pane);
   else views.markFocused(pane);
   perfLog(`tab · switch · ${(performance.now() - start).toFixed(1)} ms`);
@@ -2451,6 +2529,8 @@ async function start(): Promise<void> {
     for (const t of opened) tabs.insert(t);
     const first = (req.active === null ? undefined : opened[req.active]) ?? opened.at(-1);
     if (!first) throw new Error('no document');
+    // A tab opening in Rich: its chunk before the first paint (no source flash).
+    if (first.view === 'rich') await loadRich();
     // The view starts with the active tab's state (`activate` below puts it back).
     const editor = new EditorView({ state: first.state, parent: editorPane });
     view = editor;
@@ -2471,8 +2551,9 @@ async function start(): Promise<void> {
       focusPane,
       switching: (from, to) => switcher?.switching(from, to),
       onChange: () => {
-        // Zen shows the Editor (§4.1): any other view leaves it.
-        if (zen && views && views.state.view !== 'editor') setZen(false);
+        // Zen shows the Editor, or Rich (§4.1): any other view leaves it.
+        if (zen && views && views.state.view !== zenView()) setZen(false);
+        syncMode();
         updatePreview();
         sync?.viewChanged();
         stateSaver.trigger();

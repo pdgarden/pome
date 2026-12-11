@@ -21,7 +21,6 @@ import {
   type TransactionSpec,
 } from '@codemirror/state';
 import {
-  crosshairCursor,
   drawSelection,
   dropCursor,
   EditorView,
@@ -29,7 +28,6 @@ import {
   highlightSpecialChars,
   keymap,
   type KeyBinding,
-  rectangularSelection,
   type ViewUpdate,
 } from '@codemirror/view';
 import { styleTags, tags as t } from '@lezer/highlight';
@@ -130,7 +128,8 @@ const highlight = HighlightStyle.define([
   { tag: t.strong, fontWeight: '600' },
   { tag: t.strikethrough, textDecoration: 'line-through' },
   { tag: [t.link, t.url], color: 'var(--syn-link)' },
-  { tag: t.link, textDecoration: 'underline' },
+  // Rich sets `--syn-link-decoration: none` (the Preview's links).
+  { tag: t.link, textDecoration: 'var(--syn-link-decoration, underline)' },
   { tag: t.monospace, color: 'var(--syn-code)' },
   { tag: t.list, color: 'var(--syn-list)' },
   { tag: [t.processingInstruction, t.contentSeparator, t.meta], color: 'var(--syn-mark)' },
@@ -161,6 +160,25 @@ const display = new Compartment();
 
 export function setEditorDisplay(view: StateHost, d: EditorDisplay): void {
   view.dispatch({ effects: display.reconfigure(displayExtensions(d)) });
+}
+
+/**
+ * The Rich view's decorations (RICH_SPEC §2): the lazy `rich/` extension, or
+ * nothing in the other views. Switched with the display (`setEditorMode`),
+ * the state (text, selections, history, folds) untouched.
+ */
+const rich = new Compartment();
+
+/** The Rich extension in a state's configuration (`[]` / `undefined`: not Rich). */
+export function richOf(state: EditorState): Extension | undefined {
+  return rich.get(state);
+}
+
+/** Display and Rich decorations in one transaction (a view switch Editor ↔ Rich). */
+export function setEditorMode(view: StateHost, d: EditorDisplay, richExt: Extension): void {
+  view.dispatch({
+    effects: [display.reconfigure(displayExtensions(d)), rich.reconfigure(richExt)],
+  });
 }
 
 /** Markdown, or another language (`settings.json`), switched in place. */
@@ -287,12 +305,8 @@ function extensions(o: EditorStateOptions): Extension[] {
     navHistory,
     ...(o.onFollowLink ? [followOnModClick(isMac(), o.onFollowLink)] : []),
     // §5.1: `Alt+Click` adds a cursor (`Mod+Click` is "follow link", §5.6);
-    // `Alt+Shift+Drag` or a middle drag selects a column.
+    // column selection is in the display compartment (not in Rich).
     EditorView.clickAddsSelectionRange.of((e) => e.altKey && !e.shiftKey),
-    rectangularSelection({
-      eventFilter: (e) => (e.altKey && e.shiftKey && e.button === 0) || e.button === 1,
-    }),
-    crosshairCursor({ key: 'Alt' }),
     indentOnInput(),
     syntaxHighlighting(highlight),
     bracketMatching(),
@@ -305,6 +319,7 @@ function extensions(o: EditorStateOptions): Extension[] {
     // Folds (§5.4), remembered per file (§11); markers in the display compartment.
     codeFolding(),
     display.of(displayExtensions(o.display ?? DEFAULT_DISPLAY)),
+    rich.of([]),
     indentationExtension(o.indentation ?? { insertSpaces: true, size: 2 }),
     language.of(markdownSupport()),
     markdownKeys,
