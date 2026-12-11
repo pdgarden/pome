@@ -58,6 +58,8 @@ Each tab has a view, remembered per file:
 
 The status bar shows the tab's view: click it for the list of views. Every view is also in **View** and the palette (`⇧⌘P`, "View: …"); to give Editor or Split a key, add it in `keybindings.json` (below), e.g. `{ "key": "cmd+3", "command": "view.split" }`.
 
+`⌘;` cycles through the views listed in the setting `cycleViews`, Rich and Preview by default: `"cycleViews": ["rich", "split", "preview"]` adds Split.
+
 **Zen** (`⌥⌘K` then `Z`, again to leave) hides everything but the text, over the Editor or Rich: switching between those two keeps it, Split or Preview leaves it, and `Esc` twice exits.
 
 `F6` moves the focus between panes. In the preview, single keys work: `T` contents, `J` / `K` headings, `/` find, `?` all of them. `⌘`-click in the preview jumps to the source line. Type `;;` in the editor to insert a table, a link, a code block…

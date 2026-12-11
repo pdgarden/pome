@@ -16,6 +16,7 @@ export interface Settings {
   'theme.light': Palette;
   'theme.dark': Palette;
   defaultView: 'auto' | View;
+  cycleViews: View[];
   tabBar: 'auto' | 'always' | 'never';
   'editor.fontFamily': string;
   'editor.fontSize': number;

@@ -166,6 +166,7 @@ const LAYOUTS: Layout[] = [
       ']': { code: 'Digit9', alt: true },
       '\\': { code: 'Minus', alt: true },
       ',': { code: 'Comma' },
+      ';': { code: 'Comma', shift: true },
       '.': { code: 'Period' },
       ü: { code: 'BracketLeft' },
       '#': { code: 'Backslash' },

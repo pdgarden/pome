@@ -31,8 +31,6 @@ export interface ViewState {
 
 /** Every view (well-formed values of the state and settings). */
 export const VIEWS: readonly View[] = ['editor', 'rich', 'split', 'preview'];
-/** "View: Cycle Editor / Split / Preview" (Rich isn't in the cycle). */
-export const CYCLE: readonly View[] = ['editor', 'split', 'preview'];
 
 /** The pane a single-pane view shows (Split: `null`). */
 export function paneOf(view: View): PaneId | null {
@@ -49,10 +47,16 @@ export function previewShown(view: View): boolean {
   return view === 'split' || view === 'preview';
 }
 
-/** The next view of "Cycle" (Rich counts as Editor). */
-export function nextInCycle(view: View): View {
-  const i = CYCLE.indexOf(view === 'rich' ? 'editor' : view);
-  return CYCLE[(i + 1) % CYCLE.length] as View;
+/**
+ * The next view of "View: Cycle Views" (§6): the one after `view` in the
+ * `cycleViews` list, the first one from a view not in it. With Rich off, a
+ * listed `rich` counts as Editor.
+ */
+export function nextInCycle(view: View, list: readonly View[], richEnabled: boolean): View {
+  const cycle = [...new Set(list.map((v) => (v === 'rich' && !richEnabled ? 'editor' : v)))];
+  if (cycle.length === 0) return view;
+  const i = cycle.indexOf(view);
+  return cycle[(i + 1) % cycle.length] as View;
 }
 /** Minimum pane size along the split axis (§6: 320 px wide; stacked: see DECISIONS). */
 export const MIN_PANE = { row: 320, column: 160 } as const;
