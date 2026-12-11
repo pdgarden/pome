@@ -73,7 +73,7 @@ Status: `todo` · `in progress` · `done` · `blocked` · `skipped`. Rows of fin
 | 34 | Rich complex blocks from the render | `dev/plan/34` | done | 2026-12-08 | `feat(editor): rich complex blocks from the render (step 34)` |
 | 35 | Table grid editing (source styled as a grid, 32) | `dev/plan/35` | done | 2026-12-08 | `feat(editor): table grid editing in rich (step 35)` |
 | 36 | Slash menu, finish (baselines, targets, docs) | `dev/plan/36` | done | 2026-12-09 | `feat(editor): slash menu, rich finish (step 36)` |
-| — | **Review gate Rich**: `rich.enabled` on by default, `v0.2.0` | | todo | | |
+| — | **Review gate Rich**: `rich.enabled` on by default, `v0.2.0` | | done | 2026-12-11 | `chore(release): v0.2.0` (#13) |
 | P1–P2 | **Phase 8.5**: polish from the owner's notes (navigation keys, window bar, status bar, auto save delay, one palette list, emoji popup) → `0.3.0` | — | todo | | |
 | 37–39 | **Phase 9**: Windows & Linux hardening, CI / E2E, packaging | — | todo | | |
 
