@@ -306,10 +306,10 @@ pub const DEFS: &[Def] = &[
     },
     Def {
         key: "rich.enabled",
-        kind: Kind::Bool(false),
+        kind: Kind::Bool(true),
         description: "The Rich view (`Mod+1`): the document rendered as you write, the markdown \
                       markers shown only where the cursor is. Off: no Rich view, files \
-                      remembered in Rich open in Editor. In progress: off by default.",
+                      remembered in Rich open in Editor.",
     },
     Def {
         key: "rich.slashMenu",
@@ -789,10 +789,10 @@ mod tests {
 
     #[test]
     fn rich_settings() {
-        assert_eq!(parse("{}")["rich.enabled"], false);
+        assert_eq!(parse("{}")["rich.enabled"], true);
         assert_eq!(parse("{}")["defaultView"], "rich");
-        let p = parse(r#"{"rich": {"enabled": true}, "defaultView": "rich"}"#);
-        assert_eq!(p["rich.enabled"], true);
+        let p = parse(r#"{"rich": {"enabled": false}, "defaultView": "rich"}"#);
+        assert_eq!(p["rich.enabled"], false);
         assert_eq!(p["rich.slashMenu"], true);
         assert_eq!(p["rich.revealAll"], false);
         assert_eq!(p["defaultView"], "rich");

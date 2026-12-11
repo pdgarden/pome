@@ -61,6 +61,15 @@ Spec: `dev/spec/RICH_SPEC.md` ("Rich §n" below). Built on the local branch `fea
 
 Then **review gate Rich**: `rich.enabled` default on → release `0.2.0`.
 
+### Phase 8.5 — Polish (owner's notes, after `v0.2.0`)
+
+From `dev/notes/FEEDBACK.md` → "Rich gate use (2026-12-11)". Briefs written after the Rich gate, on a normal branch per step (trunk-based again). Release `0.3.0` (breaking settings change in P2).
+
+| # | Step | Spec | Size |
+|---|---|---|---|
+| P1 | **Tabs & windows navigation, status bar**: `Mod+1` / `Mod+2` previous / next tab (view keys lose their default), window bar bottom left + `Mod+3` / `Mod+4` previous / next window, selected characters / lines, auto save delay setting | §4.1, §4.2, §6, §10, §11 | M |
+| P2 | **One palette list + emoji popup**: GitHub light / dark, Solarized light / dark as one theme choice (settings migration, `auto` / toggles redesigned); `:` shortcode popup (insert picker rules) | §5.3, §10, §11, `RENDERING_SPEC.md` §3 | M |
+
 ### Phase 9 — Windows & Linux
 
 Briefs written after the Rich gate; scope may change with what 0.1 / 0.2 teach. Covers the Rich view on WebView2 / WebKitGTK too.

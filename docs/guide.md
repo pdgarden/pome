@@ -52,7 +52,7 @@ Each tab has a view, remembered per file:
 | View | Shortcut | |
 |---|---|---|
 | Editor | | source only |
-| Rich | `⌘1` | the document rendered as you write (below; setting `rich.enabled`); the default view (Editor while Rich is off) |
+| Rich | `⌘1` | the document rendered as you write (below); the default view |
 | Split | | source and preview side by side, scroll synced |
 | Preview | `⌘2` | rendered only |
 
@@ -68,7 +68,7 @@ The status bar shows the tab's view: click it for the list of views. Every view 
 
 ## Rich
 
-Rich shows the document as the preview draws it (headings at size, **bold** in bold, tables, math, diagrams) while you type in it. The markdown is still the document: nothing is converted, and what you type is what is saved. Turn it on with `"rich.enabled": true` in the settings (off by default for now); then `⌘1`, the status bar's view menu or **View → Rich**.
+Rich shows the document as the preview draws it (headings at size, **bold** in bold, tables, math, diagrams) while you type in it. The markdown is still the document: nothing is converted, and what you type is what is saved. New tabs open in Rich; otherwise `⌘1`, the status bar's view menu or **View → Rich**. To turn Rich off, set `"rich.enabled": false` in the settings (files remembered in Rich then open in the Editor); to keep Rich but open files as source, set `"defaultView": "editor"`.
 
 - **Markers show where the cursor is.** Put the cursor in a bold word and its `**` appear, dimmed; on a heading line its `##` appear in the left margin. Move away and they hide again. The cursor steps through them like any character.
 - **Blocks**: math, Mermaid diagrams, HTML blocks and front matter are drawn; click (or arrow into) one to edit its source, the drawing stays under it while you type. Double-click an image or a diagram to zoom. Click a checkbox to tick it. `⌘`-click a link to follow it.
@@ -77,7 +77,7 @@ Rich shows the document as the preview draws it (headings at size, **bold** in b
 - **Folding**: hover a heading for its chevron in the left margin; a click folds or unfolds the section. Folds are remembered per file.
 - **Different from the Editor**: no line numbers, gutter, rulers or column (box) selection (`⌥⇧`-drag selects normally); the text column is the preview's width. Everything else (shortcuts, find, multi-cursor, palette commands) acts on the markdown as in the Editor. **Reveal in Preview** switches to Split.
 
-Rich settings: `rich.enabled`, `rich.slashMenu` (the `/` menu, on), `rich.revealAll` (always show every marker, off). Zen over Rich stays rendered.
+Rich settings: `rich.enabled` (on), `rich.slashMenu` (the `/` menu, on), `rich.revealAll` (always show every marker, off). Zen over Rich stays rendered.
 
 ## Settings
 
