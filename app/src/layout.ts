@@ -152,7 +152,7 @@ export function viewWithout(pane: PaneId): View {
   return pane === 'editor' ? 'preview' : 'editor';
 }
 
-/** §6 default view: `split` if the window is at least 1100 px wide, else `editor`. */
+/** §6 `defaultView: auto`: `split` if the window is at least 1100 px wide, else `rich`. */
 export function defaultView(windowWidth: number): View {
-  return windowWidth >= 1100 ? 'split' : 'editor';
+  return windowWidth >= 1100 ? 'split' : 'rich';
 }

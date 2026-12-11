@@ -5,6 +5,7 @@ describe('settings', () => {
   it('resolves the auto default view by window width (§6)', () => {
     expect(resolveDefaultView('auto', 1100)).toBe('split');
     expect(resolveDefaultView('auto', 1099)).toBe('editor');
+    expect(resolveDefaultView('auto', 1099, true)).toBe('rich');
     expect(resolveDefaultView('preview', 500)).toBe('preview');
   });
 
@@ -40,8 +41,10 @@ describe('initialView', () => {
     expect(initialView({ ...on, remembered: 'rich' })).toBe('rich');
     expect(initialView({ ...on, setting: 'rich' })).toBe('rich');
     expect(initialView({ ...on, json: true, remembered: 'rich' })).toBe('editor');
-    // `auto` doesn't pick Rich yet (§3: one release after Rich is on).
-    expect(initialView({ ...on, windowWidth: 800 })).toBe('editor');
+    // `auto` picks Rich instead of Editor on a narrow window (gate G1).
+    expect(initialView({ ...on, windowWidth: 800 })).toBe('rich');
+    expect(initialView({ ...base, windowWidth: 800 })).toBe('editor');
+    expect(initialView({ ...on, setting: 'rich', json: true })).toBe('editor');
     expect(resolveDefaultView('rich', 500)).toBe('editor');
     expect(resolveDefaultView('rich', 500, true)).toBe('rich');
   });

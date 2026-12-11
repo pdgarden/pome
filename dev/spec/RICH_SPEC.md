@@ -34,12 +34,12 @@ Conventions: as `EDITOR_SPEC.md` (**MUST** / **SHOULD** / **MAY**, `Mod`, "Previ
 
 ## 3. The view
 
-- Views become: **Zen | Editor | Rich | Split | Preview** (status bar switcher, View menu, palette).
-- Shortcut: `Mod+5` (existing `Mod+1…4` unchanged, so muscle memory and `keybindings.json` overrides survive; the numbers don't follow the switcher order).
+- Views become: **Editor | Rich | Split | Preview** (status bar compact switcher, View menu, palette); Zen is a toggle over Editor or Rich (E §4.1), Rich gate G1.
+- Shortcut: `Mod+1` (Rich gate G1: default keys only for Rich, `Mod+2` Preview and the Zen toggle `Mod+Alt+K Z`; Editor and Split are bindable in `keybindings.json`).
 - Rich is per tab and remembered per file like the other views (E §6, §11); `defaultView` accepts `rich`; `--view rich` on the CLI.
-- `defaultView: auto` picks **Rich instead of Editor** (`split` if the window is ≥ `1100px` wide, else `rich`, was `editor`), but only from the release **after** the one that turns Rich on by default: a new view is not forced on users the day it ships. Users who want source by default set `defaultView: editor`.
-- **Zen** keeps the rendering of the view it was entered from: from Rich, Rich without chrome; from Editor (or Split, Preview), source. Zen from Rich uses the Rich column width (the Preview's, not `editor.wrapColumn`); `Mod+1` again goes back to Rich; per-file state records Zen with "entered from Rich" (as it already records the view Zen was entered from, E §6).
-- **Rollout**: Rich is built on the branch `feat/rich-view` (merged into `main` at the Rich review gate, `AGENTS.md` → Git conventions) behind the setting `rich.enabled` (default `false` while the phase is in progress, `true` from the gate). Off: no switcher button, View menu item, palette command or `Mod+5`; `--view rich`, `defaultView: rich` and a saved per-file `rich` view open as Editor. The setting stays after the gate as the way to turn Rich off.
+- **Rich is the default view** (Rich gate G1, reversing the "one release later" plan): `defaultView` defaults to `rich` (Editor while `rich.enabled` is off), and `auto` picks **Rich instead of Editor** (`split` if the window is ≥ `1100px` wide, else `rich`). Users who want source by default set `defaultView: editor`.
+- **Zen** over Rich is Rich without chrome; over the Editor, source. Zen over Rich uses the Rich column width (the Preview's, not `editor.wrapColumn`); Editor ↔ Rich keep Zen on; per-file state records the view and whether Zen is on (E §11).
+- **Rollout**: Rich is built on the branch `feat/rich-view` (merged into `main` at the Rich review gate, `AGENTS.md` → Git conventions) behind the setting `rich.enabled` (default `false` while the phase is in progress, `true` from the gate). Off: no switcher menu item, View menu item, palette command or `Mod+1`; `--view rich`, `defaultView: rich` and a saved per-file `rich` view open as Editor. The setting stays after the gate as the way to turn Rich off.
 - **Older versions**: a 0.1.x reading `view: rich` from per-file state drops it silently and opens the file in `defaultView` (`auto`: Split on a wide window), keeping the file's other state; `defaultView: rich` in settings shows the usual settings warning and uses `auto`. No error, no lost text; the `rich` choice itself is lost once 0.1.x rewrites the state. Checked in the spike (§14, 0.1.0) and accepted by the owner: only a downgrade produces these values.
 - **Layout**: one pane, the text in a centered column whose width is the Preview's content width (R §2), the Preview's background and typography (§8). No gutter: no line numbers, no fold markers in a gutter (§9).
 - **Switching keeps the position** (E §6): Editor ↔ Rich keep the top visible source line and the cursor; Rich ↔ Preview and Rich ↔ Split use the existing mapping (an editor pane is an editor pane, only heights differ).
@@ -75,7 +75,7 @@ Conventions: as `EDITOR_SPEC.md` (**MUST** / **SHOULD** / **MAY**, `Mod`, "Previ
 | Block | Rendered | Source shown |
 |---|---|---|
 | ATX heading `## T` | heading size / weight / spacing of the Preview, `##` hidden | `##` when a cursor is on the line, dimmed, in the left margin (outdented, the text doesn't move) |
-| Setext heading | heading style, the `===` line shown dimmed (small) | always (rare; no hiding) |
+| Setext heading | heading style, the `===` line shown dimmed (small); exception: while a cursor is on an underline holding only `-` / `- ` (a list item being typed after a paragraph), the lines stay a paragraph and a list item line at normal size (the file and the Preview still read an h2) | always (rare; no hiding) |
 | `- item`, `* item`, `+ item` | a bullet glyph per level (Preview style) | the marker when a cursor is on it (between line start and the item's text) |
 | `1. item` | the number as typed | always |
 | `- [ ] task` | a checkbox (click toggles, one undo step, as E §7 task boxes) | `[ ]` source when a cursor is on it |
@@ -122,6 +122,7 @@ Delivered in two stages: first a table is a replaced block like display math (re
 - In Rich, typing `/` at the start of a block (an empty line, or the start of an empty list item / quote line) with a single cursor opens the **insert picker** (E §5.3, the `;;` list and snippets) at the cursor. Typing filters it; `Enter` / `Tab` inserts; `Esc`, a space right after `/`, or a filter matching nothing leaves the typed text as is (`/usr/bin` at line start stays text).
 - In an empty list item or quote line, a block item **turns the line into** the block (Notion): the marker is replaced (`- /h2` → `## `); a list item keeps the indentation and quote markers before it and takes its own marker (`> - /todo` → `> - [ ] `). Same with `;;` there.
 - One undo restores the text before `/` (as `;;`).
+- Look: the shared completion popup, its "Compact" rows (E §10): glyph, name, markdown pill.
 - `;;` keeps working everywhere. The `/` trigger is Rich-only (in the Editor a leading `/` is too common in source). Setting `rich.slashMenu` (default on).
 - Items gain short Notion-style aliases for filtering: `h1` `h2` `h3`, `todo`, `quote`, `code`, `math`, `table`, `callout` / `note`, `divider`, `toggle` (`<details>`); an alias typed in full ranks its item first (`note` → the Note alert, not the footnote).
 
@@ -173,7 +174,7 @@ Delivered in two stages: first a table is a replaced block like display math (re
 
 ## 13. Owner decisions (2026-12-07)
 
-1. Shortcut `Mod+5`, `Mod+1…4` unchanged (§3). Name: **Rich** (chosen over Live, which clashes with the Preview's "live update", E §8).
+1. Shortcut `Mod+5`, `Mod+1…4` unchanged (§3; replaced at Rich gate G1: `Mod+1` Rich, `Mod+2` Preview). Name: **Rich** (chosen over Live, which clashes with the Preview's "live update", E §8).
 2. Zen keeps the rendering of the view it was entered from (§3).
 3. `Shift+Enter` in a table cell inserts `<br>` (§6).
 4. Click on an image / diagram edits (cursor to its source), double-click zooms (§5).

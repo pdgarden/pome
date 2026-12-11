@@ -174,6 +174,26 @@ describe('line prefixes (RICH_SPEC §5)', () => {
     expect(s.lines[2]).toBe('cm-rich-setext');
   });
 
+  it('text then a lone `-` under the cursor: a list item in progress, no heading (G2)', () => {
+    for (const src of ['Hello\n-|', 'Hello\n- |', 'Hello\n|-', '> Hello\n> - |']) {
+      const s = summarize(src);
+      expect(s.lines[1]).toMatch(/cm-rich-plain/);
+      expect(s.lines[1]).not.toMatch(/cm-rich-h/);
+      expect(s.lines[2]).toMatch(/cm-rich-item/);
+      expect(s.lines[2]).not.toMatch(/cm-rich-setext/);
+      expect(s.marks['cm-rich-mark cm-rich-prefix']?.[0]?.trim()).toBe('-');
+    }
+    expect(summarize('Hello\n- |').styles[2]).toBe(
+      `padding-left: ${LIST_EM}em; text-indent: -${LIST_EM}em`,
+    );
+    // Cursor elsewhere, or a longer underline: still a setext heading.
+    const away = summarize('Hello\n-\n\n|x');
+    expect(away.lines[1]).toBe('cm-rich-h cm-rich-h2');
+    expect(away.lines[2]).toBe('cm-rich-setext');
+    expect(summarize('Hello\n--|').lines[1]).toBe('cm-rich-h cm-rich-h2');
+    expect(summarize('Hello\n=|').lines[1]).toBe('cm-rich-h cm-rich-h1');
+  });
+
   it('bullets per level, hanging indents, source at the cursor', () => {
     const s = summarize('- a\n  - b\n\n|x');
     expect(s.widgets).toEqual(['BulletWidget:- ', 'BulletWidget:  - ']);

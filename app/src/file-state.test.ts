@@ -41,10 +41,13 @@ describe('file state', () => {
       previewLine: 2.5,
     });
     expect(sanitize({ view: 'preview' }).view).toBe('preview');
-    expect(sanitize({ view: 'editor', zen: 'split' }).zen).toBe('split');
-    expect(sanitize({ zen: true }).zen).toBeUndefined();
+    expect(sanitize({ view: 'editor', zen: true })).toEqual({ view: 'editor', zen: true });
+    expect(sanitize({ zen: false }).zen).toBeUndefined();
+    expect(sanitize({ zen: 'nope' }).zen).toBeUndefined();
+    // Zen was a view before gate G1: the view it came from becomes `true`.
+    expect(sanitize({ view: 'editor', zen: 'split' })).toEqual({ view: 'editor', zen: true });
     // Rich (RICH_SPEC §3) is kept: `rich.enabled` decides when the file opens.
-    expect(sanitize({ view: 'rich', zen: 'rich' })).toEqual({ view: 'rich', zen: 'rich' });
+    expect(sanitize({ view: 'rich', zen: 'rich' })).toEqual({ view: 'rich', zen: true });
   });
 
   it('round-trips selections (main first) and folds', () => {

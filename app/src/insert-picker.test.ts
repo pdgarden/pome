@@ -7,6 +7,7 @@ import {
   insertExcluded,
   insertTransactions,
   ITEMS,
+  pickerOptions,
   type PickerItem,
   sizedTable,
 } from './insert-picker';
@@ -330,5 +331,25 @@ describe('slash menu (RICH_SPEC §7)', () => {
     expect(first('note')).toBe('alert-note');
     expect(first('divider')).toBe('hr');
     expect(first('toggle')).toBe('details');
+  });
+});
+
+describe('picker rows (gate G4, Compact)', () => {
+  it('every row has a glyph and its markdown pill; alerts carry their tone', () => {
+    const rows = pickerOptions('');
+    expect(rows).toHaveLength(ITEMS.length);
+    for (const r of rows) {
+      expect(r.insertGlyph).toMatch(/^(?:<svg [^>]*aria-hidden="true">.*<\/svg>|H[1-3]|∑|¹|1\.)$/);
+      expect(r.insertIcon).not.toBe('');
+      expect(r.detail).toBeUndefined();
+    }
+    expect(rows.filter((r) => r.insertTone).map((r) => r.insertTone)).toEqual([
+      'note',
+      'tip',
+      'important',
+      'warning',
+      'caution',
+    ]);
+    expect(pickerOptions('4x3')[0]).toMatchObject({ label: 'Table 4 × 3', insertIcon: '|-|' });
   });
 });

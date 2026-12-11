@@ -10,8 +10,8 @@ import { VIEWS, type View } from './layout';
 
 export interface FileState {
   view?: View;
-  /** In Zen (§6): the view it was entered from (`Mod+1` / `Esc Esc` go back there). */
-  zen?: View;
+  /** In Zen (§4.1), a toggle over Editor or Rich (`view`). */
+  zen?: boolean;
   /** Offsets, main selection first. */
   selections?: { anchor: number; head: number }[];
   /** 1-based first visible editor line. */
@@ -30,8 +30,10 @@ export function sanitize(raw: unknown): FileState {
   const s: FileState = {};
   if (typeof r.view === 'string' && (VIEWS as readonly string[]).includes(r.view))
     s.view = r.view as View;
-  if (typeof r.zen === 'string' && (VIEWS as readonly string[]).includes(r.zen))
-    s.zen = r.zen as View;
+  // Before Rich gate G1, Zen was a view: `zen` held the view it was entered
+  // from and `view` the one shown (Editor or Rich), which stays.
+  if (r.zen === true || (typeof r.zen === 'string' && (VIEWS as readonly string[]).includes(r.zen)))
+    s.zen = true;
   if (Array.isArray(r.selections)) {
     const sel = r.selections.filter(
       (x): x is { anchor: number; head: number } =>

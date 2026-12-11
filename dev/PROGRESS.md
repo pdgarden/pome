@@ -6,7 +6,7 @@ Living state of the implementation. Start every session with:
 
 ## Next step
 
-**Review gate Rich**: the owner uses Rich daily (notes in `dev/notes/FEEDBACK.md`; main bundle +7.1 KB accepted); then `rich.enabled` default on, history rewrite if wanted, gate PR to `main` (CI `update-visual` for the Rich baselines), `v0.2.0`. Phase 8 lives on the local branch `feat/rich-view` (`AGENTS.md` → Git conventions): never push without the owner's approval.
+**Review gate Rich**: the owner uses Rich daily (notes in `dev/notes/FEEDBACK.md`; main bundle +7.1 KB accepted). **Gate notes 2026-12-10 (FEEDBACK → "Review gate Rich", G1–G4)**: decided; fix one note per session (G2 done, G3 rolled back: won't fix; G4 done; G1 done, owner checked; next: **`rich.enabled` default on**), each a fix-up commit on `feat/rich-view` with its spec edit; then `rich.enabled` default on, history rewrite if wanted, gate PR to `main` (CI `update-visual` for the Rich baselines), `v0.2.0`. Phase 8 lives on the local branch `feat/rich-view` (`AGENTS.md` → Git conventions): never push without the owner's approval.
 
 ## Sources of truth
 
@@ -109,6 +109,10 @@ One line each, with the step that should handle it (or `?`). Removed when done.
 
 Newest first. Full logs (with each step's manual checks and numbers): `dev/archive/progress-phases-0-2.md`, `dev/archive/progress-phase-3.md`, `dev/archive/progress-phase-4.md`, `dev/archive/progress-phase-5.md`, `dev/archive/progress-phase-6.md`, `dev/archive/progress-phase-7.md`.
 
+- 2026-12-10 — Rich gate G1: views Editor | Rich | Split | Preview, Zen a toggle over Editor / Rich (`Mod+Alt+K Z`), compact status bar switcher (native menu), `Mod+1` Rich / `Mod+2` Preview, `defaultView` default `rich`; per-file `zen` migrated to a boolean; E2E `views` / `rich-views` rewritten. Owner checked.
+- 2026-12-10 — Rich gate G4: owner picked "C · Compact" from the proposals (now `dev/archive/slash-menu-proposals.html`); completion popup in theme colors, glyph + markdown pill rows (E §10, Rich §7). Owner checked.
+- 2026-12-10 — Rich gate G3: selection clamped to the text column, then reverted at the owner's request (preferred as before); won't fix.
+- 2026-12-10 — Rich gate G2 fixed: `text` + a lone `-` / `- ` line under a cursor draws as paragraph + list item in progress, not a setext h2 (Rich §5); fix-up: the paragraph's heading bold reset too. Owner checked.
 - 2026-12-09 — 36 owner check: passed (bundle +7.1 KB accepted; IME / VoiceOver left unchecked, trusted); fix-up: auto save `afterDelay` waits while a completion popup is open (its final newline closed the picker at the end of a file).
 - 2026-12-09 — 36 done: slash menu (`/` in an empty block in Rich, `rich.slashMenu`, empty items turn into the block, full aliases rank first), heading fold chevron, `rich.revealAll`, Rich visual harness (46 local baselines, git-ignored until the gate), E2E `rich-edit`, guide Rich section, spec edits; palette table ops lazy; typing / memory re-measured (≈ Editor, Rich < Split).
 - 2026-12-09 — 35 owner check fix-ups: clicks land in the cell under the pointer (WebKit hit the next cell), `Esc` selects the whole cell (arrows move cell to cell, `Esc` again leaves), `Cmd+A` selects the cell first; then drag selection in a cell (broken by the click fix) via the browser's caret hit test, checked in WebKit (Playwright); Japanese IME left unchecked by the owner (trusted). Owner check 35 passed.

@@ -87,13 +87,62 @@ export function insertExcluded(state: EditorState, from: number): boolean {
 
 // --- Items -------------------------------------------------------------------
 
+type AlertTone = 'note' | 'tip' | 'important' | 'warning' | 'caution';
+
+/** 16 × 16 stroke / fill glyphs in `currentColor` (the accent, or an alert's tone). */
+const svg = (
+  body: string,
+  attrs = 'fill="none" stroke="currentColor" stroke-width="1.5"',
+): string =>
+  `<svg viewBox="0 0 16 16" ${attrs} stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${body}</svg>`;
+const FILL = 'fill="currentColor"';
+const G = {
+  link: svg(
+    '<path d="M6.5 9.5l3-3"/><path d="M7.2 4.8l1-1a2.6 2.6 0 013.7 3.7l-1 1"/><path d="M8.8 11.2l-1 1a2.6 2.6 0 01-3.7-3.7l1-1"/>',
+  ),
+  image: svg(
+    '<rect x="2" y="3" width="12" height="10" rx="1.5"/><circle cx="5.8" cy="6.3" r="1.1"/><path d="M2.5 12l3.8-3.6 2.6 2.4 1.8-1.6L13.5 12"/>',
+    'fill="none" stroke="currentColor" stroke-width="1.4"',
+  ),
+  table: svg(
+    '<rect x="2" y="3" width="12" height="10" rx="1.5"/><path d="M2 6.5h12M2 9.8h12M6.2 3v10M9.8 3v10"/>',
+    'fill="none" stroke="currentColor" stroke-width="1.4"',
+  ),
+  code: svg('<path d="M5.5 4.5L2 8l3.5 3.5M10.5 4.5L14 8l-3.5 3.5"/>'),
+  mermaid: svg(
+    '<rect x="1.5" y="2" width="5" height="4" rx="1"/><rect x="9.5" y="10" width="5" height="4" rx="1"/><path d="M4 6v6h5.5"/><path d="M8 10.5l1.5 1.5L8 13.5"/>',
+    'fill="none" stroke="currentColor" stroke-width="1.4"',
+  ),
+  task: svg(
+    '<rect x="2.5" y="2.5" width="11" height="11" rx="2.5"/><path d="M5.3 8.2l1.9 1.9 3.6-4"/>',
+  ),
+  bullet: svg(
+    '<circle cx="3" cy="4.5" r="1.3"/><circle cx="3" cy="11.5" r="1.3"/><rect x="6" y="3.8" width="8.5" height="1.4" rx=".7"/><rect x="6" y="10.8" width="8.5" height="1.4" rx=".7"/>',
+    FILL,
+  ),
+  quote: svg(
+    '<rect x="2" y="2.5" width="1.8" height="11" rx=".9"/><rect x="6" y="4" width="8" height="1.4" rx=".7"/><rect x="6" y="7.3" width="8" height="1.4" rx=".7"/><rect x="6" y="10.6" width="5" height="1.4" rx=".7"/>',
+    FILL,
+  ),
+  alert: svg(
+    '<circle cx="8" cy="8" r="6"/><path d="M8 7.2v3.8"/><circle cx="8" cy="5" r=".5" fill="currentColor"/>',
+  ),
+  hr: svg('<rect x="1.5" y="7.3" width="13" height="1.4" rx=".7"/>', FILL),
+  details: svg(
+    '<path d="M4 3.5l5 4.5-5 4.5z"/><rect x="10" y="7.3" width="4.5" height="1.4" rx=".7"/>',
+    FILL,
+  ),
+};
+
 export interface PickerItem {
   id: string;
   label: string;
-  /** Short hint shown after the label. */
-  hint: string;
-  /** The markdown it inserts, in short (the row's icon). */
+  /** The markdown it inserts, in short (the row's source pill). */
   icon: string;
+  /** The row's drawn glyph: inline SVG or a short text (RICH_SPEC §7). */
+  glyph: string;
+  /** Alerts: their Preview color (`--alert-*`, shell.css). */
+  tone?: AlertTone;
   /**
    * More words that find it (`ol`, `todo`…); one typed in full ranks its
    * item first (Notion's slash names, RICH_SPEC §7: `h1`, `todo`, `callout`…).
@@ -119,11 +168,12 @@ function tableTemplate(cols = 3, rows = 2): string {
   return `${f.text.slice(0, a)}\${${f.text.slice(a, b)}}${f.text.slice(b)}`;
 }
 
-const alert = (kind: string, hint: string): PickerItem => ({
+const alert = (kind: string): PickerItem => ({
   id: `alert-${kind.toLowerCase()}`,
   label: `Alert: ${kind}`,
-  hint,
   icon: '[!]',
+  glyph: G.alert,
+  tone: kind.toLowerCase() as AlertTone,
   alias: `callout admonition${kind === 'Note' ? ' note' : ''}`,
   block: true,
   template: () => `> [!${kind.toUpperCase()}]\n> \${}`,
@@ -132,8 +182,8 @@ const alert = (kind: string, hint: string): PickerItem => ({
 const heading = (n: number): PickerItem => ({
   id: `h${n}`,
   label: `Heading ${n}`,
-  hint: '#'.repeat(n),
   icon: '#'.repeat(n),
+  glyph: `H${n}`,
   alias: `h${n} title`,
   block: true,
   template: () => `${'#'.repeat(n)} \${}`,
@@ -143,8 +193,8 @@ export const ITEMS: readonly PickerItem[] = [
   {
     id: 'link',
     label: 'Link',
-    hint: '[text](url)',
     icon: '[]()',
+    glyph: G.link,
     alias: 'url href',
     block: false,
     template: () => '[${text}](${url})${}',
@@ -152,8 +202,8 @@ export const ITEMS: readonly PickerItem[] = [
   {
     id: 'image',
     label: 'Image',
-    hint: '![alt](path)',
     icon: '![]',
+    glyph: G.image,
     alias: 'picture img',
     block: false,
     template: () => '![${alt text}](${path})${}',
@@ -161,8 +211,8 @@ export const ITEMS: readonly PickerItem[] = [
   {
     id: 'table',
     label: 'Table',
-    hint: '3 × 2 · or type a size: 5x3',
     icon: '|-|',
+    glyph: G.table,
     alias: 'grid',
     block: true,
     template: () => tableTemplate(),
@@ -170,8 +220,8 @@ export const ITEMS: readonly PickerItem[] = [
   {
     id: 'code',
     label: 'Code Block',
-    hint: '```lang',
     icon: '```',
+    glyph: G.code,
     alias: 'fence snippet',
     block: true,
     template: () => '```${1:}\n${2:}\n```',
@@ -179,8 +229,8 @@ export const ITEMS: readonly PickerItem[] = [
   {
     id: 'math',
     label: 'Math Block',
-    hint: '$$ … $$',
     icon: '$$',
+    glyph: '∑',
     alias: 'latex equation formula',
     block: true,
     template: () => '$$\n${}\n$$',
@@ -188,8 +238,8 @@ export const ITEMS: readonly PickerItem[] = [
   {
     id: 'mermaid',
     label: 'Mermaid Diagram',
-    hint: '```mermaid',
     icon: '◇→',
+    glyph: G.mermaid,
     alias: 'chart flowchart graph',
     block: true,
     template: () => '```mermaid\n${}\n```',
@@ -197,16 +247,16 @@ export const ITEMS: readonly PickerItem[] = [
   {
     id: 'footnote',
     label: 'Footnote',
-    hint: '[^n] + definition at the end',
     icon: '[^]',
+    glyph: '¹',
     alias: 'reference fn',
     block: false,
   },
   {
     id: 'task',
     label: 'Task List',
-    hint: '- [ ]',
     icon: '[ ]',
+    glyph: G.task,
     alias: 'todo checkbox checklist',
     block: true,
     template: () => '- [ ] ${}',
@@ -214,8 +264,8 @@ export const ITEMS: readonly PickerItem[] = [
   {
     id: 'bullet',
     label: 'Bullet List',
-    hint: '-',
     icon: '-',
+    glyph: G.bullet,
     alias: 'ul unordered',
     block: true,
     template: () => '- ${}',
@@ -223,8 +273,8 @@ export const ITEMS: readonly PickerItem[] = [
   {
     id: 'numbered',
     label: 'Numbered List',
-    hint: '1.',
     icon: '1.',
+    glyph: '1.',
     alias: 'ol ordered',
     block: true,
     template: () => '1. ${}',
@@ -232,25 +282,25 @@ export const ITEMS: readonly PickerItem[] = [
   {
     id: 'quote',
     label: 'Quote',
-    hint: '>',
     icon: '>',
+    glyph: G.quote,
     alias: 'blockquote',
     block: true,
     template: () => '> ${}',
   },
-  alert('Note', 'useful information'),
-  alert('Tip', 'helpful advice'),
-  alert('Important', 'key information'),
-  alert('Warning', 'needs attention'),
-  alert('Caution', 'negative outcomes'),
+  alert('Note'),
+  alert('Tip'),
+  alert('Important'),
+  alert('Warning'),
+  alert('Caution'),
   heading(1),
   heading(2),
   heading(3),
   {
     id: 'hr',
     label: 'Horizontal Rule',
-    hint: '---',
     icon: '---',
+    glyph: G.hr,
     alias: 'divider separator line',
     block: true,
     template: () => '---\n\n${}',
@@ -258,8 +308,8 @@ export const ITEMS: readonly PickerItem[] = [
   {
     id: 'details',
     label: 'Details',
-    hint: '<details> collapsible',
     icon: '▸',
+    glyph: G.details,
     alias: 'collapsible summary toggle',
     block: true,
     template: () => '<details>\n<summary>${Summary}</summary>\n\n${}\n\n</details>',
@@ -274,6 +324,8 @@ const EMPTY_ITEM =
 
 export interface PickerCompletion extends Completion {
   insertIcon: string;
+  insertGlyph: string;
+  insertTone?: string;
   /** Label ranges matched by the filter (`getMatch`). */
   matched: number[];
 }
@@ -305,8 +357,8 @@ export function sizedTable(query: string): PickerItem | null {
   return {
     id: 'table',
     label: `Table ${cols} × ${rows}`,
-    hint: `${cols} column${cols > 1 ? 's' : ''} × ${rows} row${rows > 1 ? 's' : ''}`,
     icon: '|-|',
+    glyph: G.table,
     block: true,
     template: () => tableTemplate(cols, rows),
   };
@@ -339,9 +391,10 @@ export function filterItems(query: string): { item: PickerItem; positions: numbe
 export function pickerOptions(query: string): PickerCompletion[] {
   return filterItems(query).map(({ item, positions }) => ({
     label: item.label,
-    detail: item.hint,
     type: 'insert',
     insertIcon: item.icon,
+    insertGlyph: item.glyph,
+    ...(item.tone ? { insertTone: item.tone } : {}),
     matched: ranges(positions),
     apply: (view: EditorView) => applyItem(view, item),
   }));

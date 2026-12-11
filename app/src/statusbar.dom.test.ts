@@ -17,32 +17,14 @@ const state = (o: Partial<StatusState> = {}): StatusState => ({
   indentation: 'Spaces: 2',
   root: '/x/repo',
   windows: 1,
-  richEnabled: false,
   ...o,
-});
-
-describe('status bar Rich button', () => {
-  it('shows Rich between Editor and Split only with rich.enabled (RICH_SPEC §3)', () => {
-    const bar = document.createElement('div');
-    const sb = new StatusBar(bar, { run: vi.fn(), keyFor: () => undefined });
-    const labels = (): string[] =>
-      [...bar.querySelectorAll<HTMLButtonElement>('.views button')]
-        .filter((b) => !b.hidden)
-        .map((b) => b.textContent ?? '');
-    sb.update(state());
-    expect(labels()).toEqual(['Zen', 'Editor', 'Split', 'Preview']);
-    sb.update(state({ richEnabled: true, view: 'rich' }));
-    expect(labels()).toEqual(['Zen', 'Editor', 'Rich', 'Split', 'Preview']);
-    const pressed = bar.querySelector('.views button[aria-pressed="true"]');
-    expect(pressed?.textContent).toBe('Rich');
-  });
 });
 
 describe('status bar window count', () => {
   it('shows only with several windows and opens the switcher', () => {
     const bar = document.createElement('div');
     const run = vi.fn();
-    const sb = new StatusBar(bar, { run, keyFor: () => undefined });
+    const sb = new StatusBar(bar, { run, keyFor: () => undefined, viewMenu: vi.fn() });
     const item = bar.querySelector<HTMLButtonElement>('button.windows');
     sb.update(state());
     expect(item?.hidden).toBe(true);
@@ -54,16 +36,20 @@ describe('status bar window count', () => {
   });
 });
 
-describe('status bar view switcher (§6)', () => {
-  it('lists Zen first, then Editor / Split / Preview', () => {
+describe('status bar view switcher (§6, gate G1)', () => {
+  it("shows the current view's name; a click opens the views menu", () => {
     const bar = document.createElement('div');
     const run = vi.fn();
-    new StatusBar(bar, { run, keyFor: () => undefined }).update(state());
-    const labels = [...bar.querySelectorAll<HTMLButtonElement>('.views button')]
-      .filter((b) => !b.hidden)
-      .map((b) => b.textContent);
-    expect(labels).toEqual(['Zen', 'Editor', 'Split', 'Preview']);
-    bar.querySelector<HTMLButtonElement>('.views button.zen')?.click();
-    expect(run).toHaveBeenCalledWith('view.toggleZen');
+    const viewMenu = vi.fn();
+    const sb = new StatusBar(bar, { run, keyFor: () => undefined, viewMenu });
+    const item = bar.querySelector<HTMLButtonElement>('button.view-switch');
+    sb.update(state());
+    expect(item?.textContent).toBe('Editor');
+    sb.update(state({ view: 'rich' }));
+    expect(item?.textContent).toBe('Rich');
+    expect(bar.querySelector('button.zen')).toBeNull();
+    item?.click();
+    expect(viewMenu).toHaveBeenCalledOnce();
+    expect(run).not.toHaveBeenCalled();
   });
 });

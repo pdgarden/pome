@@ -80,6 +80,17 @@ writeFileSync(
     ...extra,
   }) + '\n',
 );
+// The script's digit keys (`Cmd+2` Editor, `Cmd+3` Split, `Cmd+4` Preview,
+// `Cmd+5` Rich): only Rich and Preview have default keys (Rich gate G1).
+writeFileSync(
+  join(configDir(home), 'keybindings.json'),
+  JSON.stringify([
+    { key: 'cmd+2', command: 'view.editor' },
+    { key: 'cmd+3', command: 'view.split' },
+    { key: 'cmd+4', command: 'view.preview' },
+    { key: 'cmd+5', command: 'view.rich' },
+  ]) + '\n',
+);
 const docs = join(root, 'docs');
 mkdirSync(docs);
 const main = join(docs, 'mixed-2000.md');

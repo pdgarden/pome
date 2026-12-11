@@ -45,6 +45,12 @@
   --whitespace: rgba(89, 99, 110, 0.45);
   /* Zen mode (§4.1): the background outside the text column. */
   --zen-hint: #f9fafb;
+  --alert-note: #0969da;
+  --alert-tip: #1a7f37;
+  --alert-important: #8250df;
+  --alert-warning: #9a6700;
+  --alert-caution: #d1242f;
+  --popup-shadow: 0 8px 24px rgba(140, 149, 159, 0.25), 0 1px 3px rgba(31, 35, 40, 0.12);
 }
 
 :root[data-theme='dark'] {
@@ -87,6 +93,12 @@
   --ruler: rgba(230, 237, 243, 0.12);
   --whitespace: rgba(145, 152, 161, 0.45);
   --zen-hint: #0a0d12;
+  --alert-note: #4493f8;
+  --alert-tip: #3fb950;
+  --alert-important: #ab7df8;
+  --alert-warning: #d29922;
+  --alert-caution: #f85149;
+  --popup-shadow: 0 8px 24px rgba(1, 4, 9, 0.6), 0 0 0 1px rgba(1, 4, 9, 0.3);
 }
 
 /* Solarized (Ethan Schoonover's values). Text and muted text ≥ 4.5:1 on the
@@ -133,6 +145,12 @@
   --ruler: rgba(88, 110, 117, 0.15);
   --whitespace: rgba(147, 161, 161, 0.7);
   --zen-hint: #f8f1dd;
+  --alert-note: #268bd2;
+  --alert-tip: #859900;
+  --alert-important: #6c71c4;
+  --alert-warning: #b58900;
+  --alert-caution: #dc322f;
+  --popup-shadow: 0 8px 24px rgba(88, 110, 117, 0.22), 0 1px 3px rgba(7, 54, 66, 0.12);
 }
 
 :root[data-palette='solarized'][data-theme='dark'] {
@@ -161,6 +179,7 @@
   --ruler: rgba(147, 161, 161, 0.14);
   --whitespace: rgba(131, 148, 150, 0.45);
   --zen-hint: #00252f;
+  --popup-shadow: 0 8px 24px rgba(0, 0, 0, 0.45), 0 0 0 1px rgba(0, 0, 0, 0.2);
 }
 
 html,
@@ -613,22 +632,26 @@ body.dragging .pane {
   flex: 0 1 auto;
 }
 
-#status-bar .views {
-  display: inline-flex;
+/* View switcher (§6): the current view's name, a chevron for its menu. */
+#status-bar button.view-switch {
   margin: 0 4px;
+  padding: 0 6px 0 8px;
   border: 1px solid var(--divider);
   border-radius: 5px;
-  overflow: hidden;
-}
-
-#status-bar .views button {
-  border-radius: 0;
-  padding: 0 8px;
-}
-
-#status-bar .views button[aria-pressed='true'] {
-  background: var(--ui-active);
+  line-height: 16px;
   color: var(--fg);
+}
+
+#status-bar button.view-switch::after {
+  content: '';
+  display: inline-block;
+  width: 4px;
+  height: 4px;
+  margin: 0 1px 3px 7px;
+  border-right: 1.5px solid currentColor;
+  border-bottom: 1.5px solid currentColor;
+  transform: rotate(45deg);
+  opacity: 0.7;
 }
 
 /* Banners above the panes (§4.4): changed / deleted on disk, restored
@@ -1085,11 +1108,120 @@ body.dragging .pane {
   display: none;
 }
 
-/* Insert picker rows (§5.3): the markdown each one inserts, in short. */
-.pome-insert-icon {
-  display: inline-block;
-  min-width: 4ch;
-  margin-right: 0.6em;
-  opacity: 0.6;
-  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+/* Completion popup (insert picker §5.3 / RICH_SPEC §7, link / fence
+   suggestions): the theme's UI colors instead of CodeMirror's fixed grey,
+   gate G4 "Compact". `:root .cm-editor` outranks CodeMirror's base theme. */
+:root .cm-editor .cm-tooltip.cm-tooltip-autocomplete {
+  padding: 4px 0;
+  border: 1px solid var(--divider);
+  border-radius: 7px;
+  background: var(--ui-bg);
+  color: var(--fg);
+  box-shadow: var(--popup-shadow);
+  overflow: hidden;
+}
+
+:root .cm-editor .cm-tooltip.cm-tooltip-autocomplete > ul {
+  min-width: 230px;
+  max-height: 312px;
+  font:
+    13px / 22px -apple-system,
+    BlinkMacSystemFont,
+    'Segoe UI',
+    system-ui,
+    sans-serif;
+}
+
+:root .cm-editor .cm-tooltip.cm-tooltip-autocomplete > ul > li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 1px 10px 1px 8px;
+  border-left: 2px solid transparent;
+  line-height: 22px;
+  cursor: default;
+}
+
+:root .cm-editor .cm-tooltip.cm-tooltip-autocomplete > ul > li:hover {
+  background: var(--active-line);
+}
+
+:root .cm-editor .cm-tooltip.cm-tooltip-autocomplete > ul > li[aria-selected] {
+  border-left-color: var(--accent);
+  background: var(--selection);
+  color: inherit;
+}
+
+:root .cm-editor .cm-tooltip-autocomplete .cm-completionLabel {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+:root .cm-editor .cm-tooltip-autocomplete .cm-completionMatchedText {
+  color: var(--accent);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+:root .cm-editor .cm-tooltip-autocomplete .cm-completionDetail {
+  margin-left: 0;
+  color: var(--muted-fg);
+  font-size: 12px;
+  font-style: normal;
+}
+
+/* Insert picker rows: a drawn glyph (accent, alerts in their color), the
+   markdown it inserts in a pill. */
+.pome-insert-glyph {
+  flex: none;
+  width: 20px;
+  color: var(--accent);
+  font-size: 12.5px;
+  font-weight: 600;
+  text-align: center;
+}
+
+.pome-insert-glyph svg {
+  width: 15px;
+  height: 15px;
+  vertical-align: -3px;
+}
+
+.pome-insert-glyph[data-tone='note'] {
+  color: var(--alert-note);
+}
+
+.pome-insert-glyph[data-tone='tip'] {
+  color: var(--alert-tip);
+}
+
+.pome-insert-glyph[data-tone='important'] {
+  color: var(--alert-important);
+}
+
+.pome-insert-glyph[data-tone='warning'] {
+  color: var(--alert-warning);
+}
+
+.pome-insert-glyph[data-tone='caution'] {
+  color: var(--alert-caution);
+}
+
+.pome-insert-src {
+  padding: 0 5px;
+  border-radius: 4px;
+  background: var(--active-line);
+  color: var(--muted-fg);
+  font:
+    11px / 18px ui-monospace,
+    SFMono-Regular,
+    Menlo,
+    monospace;
+  white-space: nowrap;
+}
+
+li[aria-selected] > .pome-insert-src {
+  background: var(--bg);
 }

@@ -176,11 +176,11 @@ pub fn model() -> Vec<(&'static str, Vec<Entry>)> {
             vec![
                 Cmd("palette.open", "Command Palette…"),
                 Sep,
-                Check("view.toggleZen", "Zen"),
                 Check("view.editor", "Editor"),
                 Check(RICH_ID, "Rich"),
                 Check("view.split", "Split"),
                 Check("view.preview", "Preview"),
+                Check("view.toggleZen", "Zen"),
                 Cmd("view.swapSides", "Swap Editor and Preview"),
                 Cmd("view.toggleOrientation", "Toggle Split Orientation"),
                 Sep,

@@ -59,10 +59,10 @@ pub const DEFS: &[Def] = &[
     },
     Def {
         key: "defaultView",
-        kind: Kind::Enum(&["auto", "editor", "rich", "split", "preview"], "auto"),
+        kind: Kind::Enum(&["auto", "editor", "rich", "split", "preview"], "rich"),
         description: "View of a file opened for the first time (`--view` and the view remembered \
                       for the file win). `auto`: Split if the window is at least 1100 px wide, \
-                      else Editor. `rich` needs `rich.enabled` (else Editor).",
+                      else Rich. Rich needs `rich.enabled` (else Editor).",
     },
     Def {
         key: "tabBar",
@@ -295,7 +295,7 @@ pub const DEFS: &[Def] = &[
     Def {
         key: "rich.enabled",
         kind: Kind::Bool(false),
-        description: "The Rich view (`Mod+5`): the document rendered as you write, the markdown \
+        description: "The Rich view (`Mod+1`): the document rendered as you write, the markdown \
                       markers shown only where the cursor is. Off: no Rich view, files \
                       remembered in Rich open in Editor. In progress: off by default.",
     },
@@ -761,6 +761,7 @@ mod tests {
     #[test]
     fn rich_settings() {
         assert_eq!(parse("{}")["rich.enabled"], false);
+        assert_eq!(parse("{}")["defaultView"], "rich");
         let p = parse(r#"{"rich": {"enabled": true}, "defaultView": "rich"}"#);
         assert_eq!(p["rich.enabled"], true);
         assert_eq!(p["rich.slashMenu"], true);

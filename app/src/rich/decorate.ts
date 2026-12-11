@@ -355,10 +355,24 @@ function heading(b: Builder, node: SyntaxNode, level: number): void {
   }
 }
 
+/** A setext underline that is a lone `-` (list item being typed, §5): `- `, quote markers allowed. */
+const LONE_DASH = /^[ \t]*-[ \t]*$/;
+
 function setext(b: Builder, node: SyntaxNode, level: number): boolean {
   const { state } = b;
   const mark = child(node, 'HeaderMark');
   const underline = mark ? state.doc.lineAt(mark.from) : null;
+  // `text` then `-` with a cursor on the `-` line: a list item in progress, not
+  // an h2 (§5, gate note G2). The lines stay a paragraph and a list item line.
+  if (
+    underline &&
+    level === 2 &&
+    LONE_DASH.test(underline.text.slice(quotePrefix(underline.text))) &&
+    b.sel.some((r) => r.head >= underline.from && r.head <= underline.to)
+  ) {
+    listInProgress(b, node, underline);
+    return true;
+  }
   b.eachLine(node.from, node.to, (l) => {
     const info = b.line(l.from);
     if (!info) return;
@@ -366,6 +380,20 @@ function setext(b: Builder, node: SyntaxNode, level: number): boolean {
     else info.classes.add(`cm-rich-h cm-rich-h${level}`);
   });
   return true;
+}
+
+/** The `-` line of a setext heading drawn as a revealed list item line (§5). */
+function listInProgress(b: Builder, node: SyntaxNode, line: Line): void {
+  // The text above: the editor's heading highlight (bold) reset.
+  b.eachLine(node.from, line.from - 1, (l) => b.line(l.from)?.classes.add('cm-rich-plain'));
+  const info = b.line(line.from);
+  if (!info) return;
+  let level = 1;
+  for (let p = node.parent; p; p = p.parent) if (p.name === 'ListItem') level++;
+  info.lists = Math.max(info.lists, level);
+  info.item = true;
+  const start = line.from + quotePrefix(line.text);
+  b.add(start, line.to, prefixMark);
 }
 
 function blockquote(b: Builder, node: SyntaxNode): boolean {

@@ -105,5 +105,5 @@ describe('dragDivider', () => {
 
 it('default view depends on the window width (§6)', () => {
   expect(defaultView(1200)).toBe('split');
-  expect(defaultView(1099)).toBe('editor');
+  expect(defaultView(1099)).toBe('rich');
 });
