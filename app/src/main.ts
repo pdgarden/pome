@@ -72,7 +72,15 @@ import { linkAt, type SourceLink } from './link-at';
 import { goBack, goForward, recordStop } from './nav-history';
 import type { Heading } from './bridge';
 import { editorKeymap } from './editor-keys';
-import { paneOf, previewShown, VIEWS, type PaneId, type View, type ViewState } from './layout';
+import {
+  nextInCycle,
+  paneOf,
+  previewShown,
+  VIEWS,
+  type PaneId,
+  type View,
+  type ViewState,
+} from './layout';
 import {
   afterNextPaint,
   installKeyLatency,
@@ -576,7 +584,7 @@ function registerCommands(): void {
   r('view.rich', 'View: Rich', showRich, 'richEnabled');
   r('view.split', 'View: Split', () => v()?.setView('split'));
   r('view.preview', 'View: Preview Only', () => v()?.setView('preview'));
-  r('view.cycle', 'View: Cycle Editor / Split / Preview', () => v()?.cycleView());
+  r('view.cycle', 'View: Cycle Views', cycleViews);
   r('view.swapSides', 'View: Swap Editor and Preview Sides', () => v()?.swapSides());
   r('view.toggleOrientation', 'View: Toggle Split Orientation', () => v()?.toggleOrientation());
   r('view.resetSplit', 'View: Reset Split to 50 %', () => v()?.resetRatio(), 'view == split');
@@ -916,6 +924,15 @@ async function showRich(): Promise<void> {
   if (!richEnabled() || cur()?.json) return;
   await loadRich();
   await views?.setView('rich');
+}
+
+/** "View: Cycle Views" (§6): the next view of the `cycleViews` setting. */
+function cycleViews(): void {
+  if (!views || !settings) return;
+  const rich = richEnabled() && !cur()?.json;
+  const next = nextInCycle(views.state.view, settings.cycleViews, rich);
+  if (next === 'rich') void showRich();
+  else void views.setView(next);
 }
 
 /** The window configuration changed: background tabs catch up on activation. */

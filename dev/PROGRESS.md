@@ -6,7 +6,7 @@ Living state of the implementation. Start every session with:
 
 ## Next step
 
-**Review gate Rich**: the owner uses Rich daily (notes in `dev/notes/FEEDBACK.md`; main bundle +7.1 KB accepted). **Gate notes 2026-12-10 (FEEDBACK → "Review gate Rich", G1–G4)**: decided; fix one note per session (G2 done, G3 rolled back: won't fix; G4 done; G1 done, owner checked; next: **`rich.enabled` default on**), each a fix-up commit on `feat/rich-view` with its spec edit; then `rich.enabled` default on, history rewrite if wanted, gate PR to `main` (CI `update-visual` for the Rich baselines), `v0.2.0`. Phase 8 lives on the local branch `feat/rich-view` (`AGENTS.md` → Git conventions): never push without the owner's approval.
+**Review gate Rich**: the owner uses Rich daily (notes in `dev/notes/FEEDBACK.md`; main bundle +7.1 KB accepted). **Gate notes 2026-12-10 (FEEDBACK → "Review gate Rich", G1–G4)**: decided; fix one note per session (G2 done, G3 rolled back: won't fix; G4 done; G1 done, owner checked; owner request Cycle Views done, owner checked; next: **`rich.enabled` default on**), each a fix-up commit on `feat/rich-view` with its spec edit; then `rich.enabled` default on, history rewrite if wanted, gate PR to `main` (CI `update-visual` for the Rich baselines), `v0.2.0`. Phase 8 lives on the local branch `feat/rich-view` (`AGENTS.md` → Git conventions): never push without the owner's approval.
 
 ## Sources of truth
 
@@ -109,6 +109,7 @@ One line each, with the step that should handle it (or `?`). Removed when done.
 
 Newest first. Full logs (with each step's manual checks and numbers): `dev/archive/progress-phases-0-2.md`, `dev/archive/progress-phase-3.md`, `dev/archive/progress-phase-4.md`, `dev/archive/progress-phase-5.md`, `dev/archive/progress-phase-6.md`, `dev/archive/progress-phase-7.md`.
 
+- 2026-12-11 — Owner request: View: Cycle Views follows the `cycleViews` setting (default Rich, Preview), default key `Mod+;`. Owner checked.
 - 2026-12-10 — Rich gate G1: views Editor | Rich | Split | Preview, Zen a toggle over Editor / Rich (`Mod+Alt+K Z`), compact status bar switcher (native menu), `Mod+1` Rich / `Mod+2` Preview, `defaultView` default `rich`; per-file `zen` migrated to a boolean; E2E `views` / `rich-views` rewritten. Owner checked.
 - 2026-12-10 — Rich gate G4: owner picked "C · Compact" from the proposals (now `dev/archive/slash-menu-proposals.html`); completion popup in theme colors, glyph + markdown pill rows (E §10, Rich §7). Owner checked.
 - 2026-12-10 — Rich gate G3: selection clamped to the text column, then reverted at the owner's request (preferred as before); won't fix.

@@ -11,6 +11,7 @@ import {
   previewShown,
   splitSize,
   type LayoutNode,
+  type View,
   type ViewState,
 } from './layout';
 
@@ -35,8 +36,20 @@ describe('layoutTree / computeRects', () => {
     expect(paneOf('rich')).toBe('editor');
     expect(paneOf('split')).toBeNull();
     expect(editorShown('rich') && !previewShown('rich')).toBe(true);
-    expect(nextInCycle('rich')).toBe('split');
-    expect(nextInCycle('preview')).toBe('editor');
+  });
+
+  it('Cycle Views follows the cycleViews list (§6)', () => {
+    const list: View[] = ['rich', 'split', 'preview'];
+    expect(nextInCycle('rich', list, true)).toBe('split');
+    expect(nextInCycle('split', list, true)).toBe('preview');
+    expect(nextInCycle('preview', list, true)).toBe('rich');
+    // From a view not in the list: the first one.
+    expect(nextInCycle('editor', list, true)).toBe('rich');
+    // Rich off: a listed rich is Editor.
+    expect(nextInCycle('editor', list, false)).toBe('split');
+    expect(nextInCycle('preview', list, false)).toBe('editor');
+    expect(nextInCycle('editor', ['rich', 'editor'], false)).toBe('editor');
+    expect(nextInCycle('split', [], true)).toBe('split');
   });
 
   it('split side by side, editor left by default', () => {

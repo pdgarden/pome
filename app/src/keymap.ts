@@ -45,6 +45,7 @@ export const defaultKeymap: Keybinding[] = [
   // Split are palette / menu / switcher commands, bindable in keybindings.json.
   { key: 'Mod+1', command: 'view.rich', when: 'richEnabled' },
   { key: 'Mod+2', command: 'view.preview' },
+  { key: 'Mod+;', command: 'view.cycle' },
   { key: 'F6', command: 'focus.nextPane' },
   { key: 'Shift+F6', command: 'focus.previousPane' },
   // VS Code's theme chord is `Mod+K Mod+T`; pome's chord prefix is `Mod+Alt+K`.

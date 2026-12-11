@@ -28,7 +28,12 @@ pub enum Kind {
     Columns,
     /// A typed trigger: 2–3 characters without spaces, or `""` (off).
     Trigger(&'static str),
+    /// A non-empty list of distinct views (`cycleViews`), this default.
+    Views(&'static [&'static str]),
 }
+
+/// The four views (EDITOR_SPEC §6).
+const VIEWS: &[&str] = &["editor", "rich", "split", "preview"];
 
 #[derive(Debug, Clone, Copy)]
 pub struct Def {
@@ -63,6 +68,13 @@ pub const DEFS: &[Def] = &[
         description: "View of a file opened for the first time (`--view` and the view remembered \
                       for the file win). `auto`: Split if the window is at least 1100 px wide, \
                       else Rich. Rich needs `rich.enabled` (else Editor).",
+    },
+    Def {
+        key: "cycleViews",
+        kind: Kind::Views(&["rich", "preview"]),
+        description: "Views that View: Cycle Views (`Mod+;`) goes through, in order, e.g. \
+                      `[\"rich\", \"split\", \"preview\"]`. From a view not in the list it goes \
+                      to the first one. Rich needs `rich.enabled` (else Editor).",
     },
     Def {
         key: "tabBar",
@@ -343,6 +355,7 @@ impl Kind {
             Kind::Enum(_, d) | Kind::Text(d) | Kind::Trigger(d) => json!(d),
             Kind::Number { default, .. } => json!(default),
             Kind::Columns => json!([]),
+            Kind::Views(d) => json!(d),
         }
     }
 
@@ -362,6 +375,12 @@ impl Kind {
                         .is_some_and(|n| n.fract() == 0.0 && (1.0..=1000.0).contains(&n))
                 })
             }),
+            Kind::Views(_) => v.as_array().is_some_and(|a| {
+                !a.is_empty()
+                    && a.iter().enumerate().all(|(i, x)| {
+                        x.as_str().is_some_and(|s| VIEWS.contains(&s)) && !a[..i].contains(x)
+                    })
+            }),
         }
     }
 
@@ -373,6 +392,10 @@ impl Kind {
             Kind::Text(_) => "a non-empty string".into(),
             Kind::Trigger(_) => "2 or 3 characters without spaces, or \"\" (off)".into(),
             Kind::Columns => "a list of columns from 1 to 1000, e.g. [80, 100]".into(),
+            Kind::Views(_) => format!(
+                "a non-empty list of distinct views among {}",
+                quoted_list(VIEWS)
+            ),
         }
     }
 }
@@ -530,6 +553,12 @@ pub fn schema() -> Value {
                     "items".into(),
                     json!({ "type": "integer", "minimum": 1, "maximum": 1000 }),
                 );
+            }
+            Kind::Views(_) => {
+                p.insert("type".into(), json!("array"));
+                p.insert("items".into(), json!({ "type": "string", "enum": VIEWS }));
+                p.insert("minItems".into(), json!(1));
+                p.insert("uniqueItems".into(), json!(true));
             }
         }
         p.insert("default".into(), d.kind.default_value());
@@ -774,6 +803,21 @@ mod tests {
             s["properties"]["defaultView"]["enum"],
             json!(["auto", "editor", "rich", "split", "preview"])
         );
+    }
+
+    #[test]
+    fn cycle_views_is_a_list_of_distinct_views() {
+        assert_eq!(parse("{}")["cycleViews"], json!(["rich", "preview"]));
+        let p = parse(r#"{"cycleViews": ["rich", "split", "preview"]}"#);
+        assert!(p.warnings.is_empty(), "{:?}", p.warnings);
+        assert_eq!(p["cycleViews"], json!(["rich", "split", "preview"]));
+        for bad in [r#"[]"#, r#"["rich", "rich"]"#, r#"["zen"]"#, r#""rich""#] {
+            let p = parse(&format!(r#"{{"cycleViews": {bad}}}"#));
+            assert_eq!(p.warnings.len(), 1, "{bad}: {:?}", p.warnings);
+            assert_eq!(p["cycleViews"], json!(["rich", "preview"]));
+        }
+        let s = schema();
+        assert_eq!(s["properties"]["cycleViews"]["items"]["enum"], json!(VIEWS));
     }
 
     #[test]

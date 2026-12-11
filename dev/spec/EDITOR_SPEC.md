@@ -295,12 +295,13 @@ Four views per tab (Rich gate G1): **Editor**, **Rich** (the source displayed re
 | Preview only | `Mod+2` |
 | Zen toggle (Editor, Rich; §4.1) | `Mod+Alt+K Z` (`Esc Esc` leaves) |
 | Editor only, Split | palette, View menu, switcher (no default key: bind one in `keybindings.json`, §11) |
-| Cycle views | palette (`Mod+Shift+V` is paste plain, §5.3) |
+| Cycle views (the `cycleViews` list) | `Mod+;` |
 | Swap editor / preview sides | palette |
 | Toggle split orientation (side by side ↔ stacked) | palette |
 
 - Also a **compact switcher** in the status bar (§10): the current view's name; a click opens a menu of the views (Editor, Rich, Split, Preview, the current one checked, with their keys) and Zen (checked when on, disabled in Split / Preview). The View menu lists the views and Zen (checkmarks). With `rich.enabled` off, Rich has no menu item, palette command or key, and a `rich` view (`--view`, `defaultView`, remembered for a file) opens as Editor; JSON files never open in Rich.
 - The view is per tab; new tabs take: `--view` > for a tab opened by following a `.md` link (§7, §5.6), the view of the tab the link was in > view remembered for this file (§11) > `defaultView` setting (`auto` / `editor` / `rich` / `split` / `preview`; default **`rich`**, Rich gate G1, `editor` while `rich.enabled` is off; `auto`: `split` if the window is ≥ `1100px` wide, else `rich`). Changing `defaultView` in the settings switches the open markdown views at once (live settings, §11).
+- **Cycle views** (`view.cycle`, "View: Cycle Views"): the next view of the setting `cycleViews`, a non-empty list of distinct views in order (default `["rich", "preview"]`, e.g. `["rich", "split", "preview"]`); from a view not in the list, its first view. With Rich unavailable (`rich.enabled` off, JSON files) a listed `rich` counts as Editor.
 - **Split**: draggable divider, ratio remembered (global), double-click resets to 50 %; each pane has a minimum width of `320px` (stacked: minimum height `160px`); dragging a pane below its minimum collapses it (switches view). Default: editor left, preview right.
 - **Focus**: one pane has focus at a time (subtle top border in accent color on the focused pane in Split). `F6` / `Shift+F6` moves focus between panes. Clicking a pane focuses it.
 - **Switching view keeps the position**:

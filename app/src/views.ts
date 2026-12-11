@@ -7,7 +7,6 @@ import {
   computeRects,
   dragDivider,
   layoutTree,
-  nextInCycle,
   paneOf,
   paneOrder,
   viewWithout,
@@ -95,10 +94,6 @@ export class Views {
     if (pane) this.focused = pane;
     this.layout();
     this.o.onChange();
-  }
-
-  cycleView(): void {
-    void this.setView(nextInCycle(this.state.view));
   }
 
   swapSides(): void {
