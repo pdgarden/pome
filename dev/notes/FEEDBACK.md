@@ -42,3 +42,9 @@ The owner's notes from real use. Claude reads this file when writing briefs; fix
 - 2026-12-08 · a Mermaid diagram looks just like an image in Rich · → `mermaid` label on hover (Rich §5)
 - 2026-12-08 · no visible selection in code / Mermaid source lines (Solarized light) · bug from 33: opaque code-line background over the selection layer → translucent, every theme
 - 2026-12-08 · `<details>` feels weird: a summary click should just toggle it · bug: the click revealed the source → fixed, open state kept (Rich §5)
+
+## Owner check 35 (2026-12-09)
+
+- 2026-12-09 · a click in a left-column cell sometimes lands in the middle column · bug: WebKit's hit test past a cell's text returned the next cell's start → click kept in the cell box under the pointer
+- 2026-12-09 · rather than `Tab`, `Esc` should select the whole cell and the arrows move to another cell · → `Esc` picks the cell, arrows move, `Esc` again leaves (`Tab` kept) (Rich §6)
+- 2026-12-09 · `Ctrl+A` in a cell should select the cell's content · → Select All (`Cmd+A`) selects the cell first, then the document (Rich §6)

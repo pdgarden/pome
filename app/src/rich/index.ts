@@ -24,6 +24,8 @@ import type { Appearance, Palette } from '../theme';
 import { type BlockEnv, type RichBlocks, redrawBlocks, richBlocks, setBlocks } from './blocks';
 import { richDecorations } from './decorate';
 import { Engines, type EnginesOptions } from './engines';
+import { activeGridFrom, richGrid } from './grid';
+import { tableAsSource } from '../md-table';
 import type { DrawEnv } from './hydrate';
 import { ImageWidget, imageSource, MathWidget } from './inline-widgets';
 import { placeBlocks } from './place';
@@ -131,7 +133,10 @@ function decorationsPlugin(emojis: Emojis, env: DrawEnv, blocks: RichBlocks): Ex
           u.viewportChanged ||
           syntaxTree(u.startState) !== syntaxTree(u.state) ||
           u.transactions.some((tr) =>
-            tr.effects.some((e) => e.is(emojiLoaded) || e.is(setBlocks) || e.is(redrawBlocks)),
+            tr.effects.some(
+              (e) =>
+                e.is(emojiLoaded) || e.is(setBlocks) || e.is(redrawBlocks) || e.is(tableAsSource),
+            ),
           )
         )
           this.decorations = this.build(u.view);
@@ -141,6 +146,7 @@ function decorationsPlugin(emojis: Emojis, env: DrawEnv, blocks: RichBlocks): Ex
         const blockRemote = env.blockRemote();
         return Decoration.set(
           richDecorations(view.state, view.visibleRanges, {
+            grid: activeGridFrom(view.state),
             emoji: (n) => emojis.get(n, view),
             math: (tex, display, popup) => new MathWidget(tex, display, env, popup),
             image: res
@@ -230,6 +236,7 @@ export function richExtension(o: RichOptions): Extension {
   current = { blocks, zoom };
   return [
     blocks.extension,
+    richGrid(),
     decorationsPlugin(new Emojis(o.emoji), env, blocks),
     taskClicks,
     imageClicks(env),

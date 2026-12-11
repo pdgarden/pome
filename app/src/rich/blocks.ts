@@ -33,6 +33,7 @@ import type { ResourceResolver } from '../bridge';
 import { type DrawEnv, drawDiagram, drawHtml, drawMath, svgOf } from './hydrate';
 import type { PlacedBlock, RichKind } from './place';
 import { touches } from './decorate';
+import { cellPosition } from './grid';
 
 export interface BlockEnv extends DrawEnv {
   /** Above this length complex blocks stay source (the preview's pause threshold, §10). */
@@ -370,8 +371,15 @@ const DOUBLE_CLICK_MS = 350;
 /** Clicks on widgets: the cursor at the block's start, links, zoom. */
 function clicks(env: BlockEnv): Extension {
   let pending: ReturnType<typeof setTimeout> | null = null;
-  const place = (view: EditorView, dom: Element): void => {
-    const at = view.posAtDOM(dom);
+  const place = (view: EditorView, dom: Element, target?: Element): void => {
+    let at = view.posAtDOM(dom);
+    // A table's cell: the cursor at the end of that cell's content (the grid, §6).
+    const cell = dom.classList.contains('cm-rich-block-table') ? target?.closest('td, th') : null;
+    if (cell instanceof HTMLTableCellElement) {
+      const tr = cell.parentElement as HTMLTableRowElement;
+      const row = tr.parentElement?.tagName === 'THEAD' ? 0 : tr.sectionRowIndex + 1;
+      at = cellPosition(view.state, at, row, cell.cellIndex) ?? at;
+    }
     view.dispatch({ selection: { anchor: at }, userEvent: 'select.pointer' });
     view.focus();
   };
@@ -411,7 +419,7 @@ function clicks(env: BlockEnv): Extension {
         return true;
       }
       if (zoomable && e.detail > 1) return true;
-      place(view, dom);
+      place(view, dom, t);
       return true;
     },
     dblclick(e) {

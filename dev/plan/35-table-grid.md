@@ -44,7 +44,15 @@ vitest on `EditorState`: cell ↔ source range mapping (escaped pipes, code span
 
 - Build a table from the insert picker in Rich and fill it in with `Tab` / `Enter` only.
 - Add and remove a column from the handle; change alignment; undo each.
-- Edit a table with `|` and `<br>` content; check the source in the Editor (`Mod+2`) stays aligned.
+- Edit a table with `|` and `<br>` content; check the source in the Editor (`Mod+2`) stays aligned (cell edits don't reformat: only `Tab` past the last cell, `Enter` in the last row and the handle / palette operations do).
+
+Checked by Claude in the release app (scripted keys): grid layout (header, alignments, zebra rows, `<br>` as a line break, inline rendering in cells), `Tab` selecting the next cell, `Enter` adding a formatted row, `↑` / `↓`, `|` → `\|`, `Shift+Enter` → `<br>`, a selection inside a cell; the hover controls drawn at the right places. **Not checked by Claude** (synthetic mouse events didn't reach the window in this session):
+- Click a cell of a drawn table: the cursor lands at the end of that cell.
+- Hover the edited table: `+` between rows / columns and the `⋮` / `⋯` handles fade in; a handle opens its menu (`Esc` closes it); each item works and is one `Mod+Z`.
+- Click in a cell's text (middle of a word): the caret lands there; a drag across two cells shows the table as source until the selection is back in one cell.
+- Accented input (dead keys, e.g. `^` then `e`) and Japanese IME in a cell.
+- `Mod+Enter` in a cell shows the table source; moving out and back brings the grid.
+- Large tables: scroll with the cursor in a cell (column widths stay aligned between rows).
 
 ## Notes and pitfalls
 
