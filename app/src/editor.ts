@@ -42,6 +42,7 @@ import { isMac } from './webview-guard';
 import { DEFAULT_DISPLAY, displayExtensions, type EditorDisplay } from './editor-display';
 import { FENCE_LANGUAGES } from './fence-languages';
 import { frontMatter } from './front-matter';
+import { mathBlock } from './math-block';
 import { markdownFolds } from './folding';
 import { indentationExtension, type Indentation } from './indentation';
 import { scrollContext } from './scroll-margin';
@@ -286,7 +287,7 @@ export function markdownSupport(): Extension {
   return markdown({
     base: markdownLanguage,
     codeLanguages: FENCE_LANGUAGES,
-    extensions: [frontMatter, markdownFolds, listMarkers],
+    extensions: [frontMatter, mathBlock, markdownFolds, listMarkers],
     addKeymap: false,
     pasteURLAsLink: false,
   });

@@ -81,7 +81,8 @@ import {
   webviewFeatures,
 } from './perf';
 import { createPreviewCaches } from './lru';
-import { createPreview, type Preview } from './preview';
+import { createPreview, LARGE_FILE, renderDocument, type Preview } from './preview';
+import type { RichRenderHandle } from './tab';
 import { Tab } from './tab';
 import { ClosedTabs, previewsToRelease, TabList } from './tab-list';
 import { nextUntitled, relativeTo, tabLabels } from './tab-labels';
@@ -195,6 +196,7 @@ const earlyRequests: OpenRequestEvent[] = [];
 let findModule: typeof FindPanel | null = null;
 /** The Rich view's extension (RICH_SPEC §2), loaded on first use (§13.1). */
 let richExt: Extension | null = null;
+let richModule: typeof import('./rich') | null = null;
 let richLoading: Promise<void> | null = null;
 
 /** Loads the Rich chunk (extension + stylesheet) once. */
@@ -202,10 +204,49 @@ function loadRich(): Promise<void> {
   richLoading ??= import('./rich').then((m) => {
     richExt = m.richExtension({
       emoji: (names) => invoke<(string | null)[]>('emoji_shortcodes', { names }),
+      caches: previewCaches,
+      blockRemote: () => !remoteImagesAllowed && settings?.['preview.remoteImages'] === 'block',
+      appearance: () => [theme.appearance, theme.palette],
+      loadRemoteImages: () => window.pomeApp?.loadRemoteImages(),
+      followHref: (ed, href, at) => void followLink(ed, { href, image: false, from: at, to: at }),
+      largeFile: LARGE_FILE,
+      perfLog: (line) => perfLog(line),
     });
+    richModule = m;
     perfLog('rich · loaded');
   });
   return richLoading;
+}
+
+/**
+ * The active tab's Rich render (RICH_SPEC §2): running while it is shown in
+ * Rich, stopped otherwise (its preview, if any, renders on its own).
+ */
+function syncRichRender(): void {
+  const tab = cur();
+  if (!tab || !view) return;
+  if (richActive() && !tab.json && richModule) ensureRichRender(tab, richModule).setActive(true);
+  else tab.richRender?.setActive(false);
+}
+
+function ensureRichRender(tab: Tab, m: typeof import('./rich')): RichRenderHandle {
+  return (tab.richRender ??= m.createTabRender({
+    doc: tab.id,
+    text: () => tab.state.doc.toString(),
+    size: () => tab.state.doc.length,
+    dir: () => dirOf(tab.session.doc.path ?? tab.diskOf) ?? (windowRoot || null),
+    file: () => tab.session.doc.path ?? tab.diskOf,
+    view: () => (tab.active ? (view ?? null) : null),
+    banners: tab.banners,
+    render: renderDocument,
+    largeFile: LARGE_FILE,
+    perfLog,
+  }));
+}
+
+/** Rich widgets drawn again (theme, remote images). */
+function redrawRich(): void {
+  if (view && richActive()) richModule?.redraw(view);
 }
 
 /** `rich.enabled` (RICH_SPEC §3 "Rollout"). */
@@ -374,6 +415,7 @@ window.pomeApp = {
   loadRemoteImages() {
     remoteImagesAllowed = true;
     if (settings) for (const p of previews()) p.setPrefs(prefsFor(settings));
+    redrawRich();
   },
   previewScrolled: () => sync?.previewScrolled(),
   previewLayoutChanged: () => sync?.previewLayoutChanged(),
@@ -870,6 +912,7 @@ function syncMode(): void {
   const has = richOf(view.state);
   const isRich = has !== undefined && has === richExt && richExt !== null;
   if ((want !== null) !== isRich) applyDisplay();
+  syncRichRender();
 }
 
 /** `Mod+5` (RICH_SPEC §3): the Rich view, its chunk loaded first. */
@@ -1204,9 +1247,10 @@ async function followLink(ed: EditorView, link: SourceLink): Promise<void> {
   });
 }
 
-/** An image of the source in the preview's zoom viewer; from Editor view, Split first. */
+/** An image of the source in the preview's zoom viewer; from Editor view, Split first (Rich: its own). */
 async function zoomImage(line: number, href: string): Promise<void> {
   if (!views) return;
+  if (view && richActive() && richModule?.zoomImageAt(view, line, href)) return;
   if (!previewShown(views.state.view)) await views.setView('split');
   curPreview()?.whenShown((page) => {
     if (page.zoomImage(line, href)) views?.focus('preview');
@@ -1332,6 +1376,7 @@ function applySettings(p: SettingsPayload): void {
     setEditorCompletion(view, completionFor(tab.json, settings));
   configChanged();
   for (const p of previews()) p.setPrefs(prefsFor(settings));
+  if (before && before['preview.remoteImages'] !== settings['preview.remoteImages']) redrawRich();
   sync?.setEnabled(settings['sync.scroll']);
   sync?.setMarker(settings['preview.cursorMarker']);
   refreshStatus();
@@ -1435,6 +1480,7 @@ function editorUpdated(u: ViewUpdate): void {
   if (!tab || u.view !== view) return;
   if (u.docChanged) {
     tab.preview?.changed();
+    tab.richRender?.changed();
     tab.session.edited();
     sync?.docChanged();
   }
@@ -1643,6 +1689,7 @@ function activate(tab: Tab): void {
     prev.zenFrom = zenFrom;
     prev.focused = views.focused;
     prev.preview?.setActive(false);
+    prev.richRender?.setActive(false);
     prev.leave(view.state, view.scrollSnapshot());
   }
   tabs.activate(tab.id);
@@ -2578,6 +2625,7 @@ async function start(): Promise<void> {
       setEditorDark(editor, appearance === 'dark');
       configChanged();
       for (const p of previews()) p.setTheme(mode, appearance, palette);
+      redrawRich();
       // Native title bar / window background follow the app theme.
       appWindow.setTheme(mode === 'auto' ? null : mode).catch((e: unknown) => console.error(e));
       refreshStatus();

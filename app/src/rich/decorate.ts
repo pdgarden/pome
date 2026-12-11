@@ -7,7 +7,7 @@
  */
 import { syntaxTree } from '@codemirror/language';
 import type { EditorState, Line, Range, SelectionRange, Text } from '@codemirror/state';
-import { Decoration } from '@codemirror/view';
+import { Decoration, type WidgetType } from '@codemirror/view';
 import { normalizeLabel } from '../link-at';
 import { AlertTitleWidget, BulletWidget, TaskWidget, TextWidget, type AlertKind } from './widgets';
 
@@ -20,6 +20,10 @@ export const QUOTE_EM = 1.25;
 export interface RichHooks {
   /** The emoji of a shortcode name; `undefined` while unknown (not drawn). */
   emoji?: (name: string) => string | undefined;
+  /** Inline math drawn (`popup`: under its revealed source); `null` = left as source. */
+  math?: (tex: string, display: boolean, popup: boolean) => WidgetType | null;
+  /** An image (`block`: alone on its line); `null` = left as source. */
+  image?: (src: string, alt: string, block: boolean) => WidgetType | null;
 }
 
 /** Any selection range touches `[from, to]` (inside, or at an edge). */
@@ -70,9 +74,13 @@ const ALERT = /^[ \t]*(?:>[ \t]?)+\[!(note|tip|important|warning|caution)\][ \t]
 
 const SPANS = new Set(['Emphasis', 'StrongEmphasis', 'Strikethrough']);
 const SPAN_MARKS = new Set(['EmphasisMark', 'StrikethroughMark']);
-/** Blocks shown as styled source in this step (34 draws them): one class, no inline work. */
+/**
+ * Blocks drawn from the render (`blocks.ts`) when it saw their source: styled
+ * source otherwise (pending, revealed, large file). One class, no inline work.
+ */
 const SOURCE_BLOCKS: Record<string, string> = {
   Table: 'cm-rich-src',
+  DisplayMath: 'cm-rich-src cm-rich-math-src',
   HTMLBlock: 'cm-rich-src cm-rich-html',
   CommentBlock: 'cm-rich-src cm-rich-html',
   ProcessingInstructionBlock: 'cm-rich-src cm-rich-html',
@@ -287,7 +295,10 @@ function enter(b: Builder, node: SyntaxNode): boolean | undefined {
       return false;
     }
     case 'Image':
-      // Styled source until 34 draws images.
+      image(b, node);
+      return false;
+    case 'InlineMath':
+      inlineMath(b, node);
       return false;
     default:
       return inline(b, node);
@@ -547,4 +558,52 @@ function link(b: Builder, node: SyntaxNode): boolean | undefined {
     b.add(open.from, open.to, hide);
     b.add(close.from, node.to, hide);
   }
+}
+
+/** `$x$`, `$$x$$`, `` $`x`$ ``: MathML, or the source with a live popup under it (§4). */
+function inlineMath(b: Builder, node: SyntaxNode): void {
+  const marks = children(node, 'InlineMathMark');
+  const open = marks[0];
+  const close = marks[1];
+  if (!open || !close || !b.hooks.math) return;
+  const tex = b.state.sliceDoc(open.to, close.from);
+  const display = open.to - open.from === 2 && b.state.sliceDoc(open.from, open.to) === '$$';
+  if (touches(b.sel, node.from, node.to)) {
+    b.add(open.from, open.to, dim);
+    b.add(close.from, close.to, dim);
+    const w = b.hooks.math(tex, display, true);
+    if (w) b.add(node.to, node.to, Decoration.widget({ widget: w, side: 1 }));
+    return;
+  }
+  const w = b.hooks.math(tex, display, false);
+  if (w) b.add(node.from, node.to, Decoration.replace({ widget: w }));
+}
+
+/** `![alt](src)`: the image; revealed, the source then the image (§4). */
+function image(b: Builder, node: SyntaxNode): void {
+  const { state } = b;
+  if (!b.hooks.image) return;
+  const marks = children(node, 'LinkMark');
+  const open = marks[0];
+  const close = marks[1];
+  if (!open || !close) return;
+  const alt = state.sliceDoc(open.to, close.from);
+  const url = child(node, 'URL');
+  let src: string | null;
+  if (url) src = state.sliceDoc(url.from, url.to).replace(/^<|>$/g, '');
+  else {
+    const label = child(node, 'LinkLabel');
+    const ref = label ? normalizeLabel(state.sliceDoc(label.from, label.to)) : '';
+    src = definitions(state).get(ref || normalizeLabel(alt)) ?? null;
+  }
+  if (src === null) return;
+  const line = state.doc.lineAt(node.from);
+  const alone =
+    state.sliceDoc(line.from + quotePrefix(line.text), node.from).trim() === '' &&
+    state.sliceDoc(node.to, line.to).trim() === '';
+  const w = b.hooks.image(src, alt, alone);
+  if (!w) return;
+  if (touches(b.sel, node.from, node.to))
+    b.add(node.to, node.to, Decoration.widget({ widget: w, side: 1 }));
+  else b.add(node.from, node.to, Decoration.replace({ widget: w }));
 }

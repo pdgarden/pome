@@ -3,7 +3,8 @@
  * (E §13.1): decorations from `decorate.ts` for the viewport, rebuilt in
  * the update that moves the selection (no frame shows a cursor inside a
  * hidden marker) and only mapped while an IME composes; task checkbox
- * clicks; the stylesheet (`rich.css`) scoped to `.cm-rich`.
+ * clicks; complex blocks from the render (`blocks.ts`, fed by `render.ts`);
+ * inline math and images; the stylesheet (`rich.css`) scoped to `.cm-rich`.
  */
 import { isolateHistory } from '@codemirror/commands';
 import { syntaxTree } from '@codemirror/language';
@@ -15,8 +16,23 @@ import {
   ViewPlugin,
   type ViewUpdate,
 } from '@codemirror/view';
+import { themeFor } from '../../preview/mermaid';
+import { Zoom } from '../../preview/zoom';
+import type { Block, ResourceResolver } from '../bridge';
+import type { PreviewCaches } from '../lru';
+import type { Appearance, Palette } from '../theme';
+import { type BlockEnv, type RichBlocks, redrawBlocks, richBlocks, setBlocks } from './blocks';
 import { richDecorations } from './decorate';
+import { Engines, type EnginesOptions } from './engines';
+import type { DrawEnv } from './hydrate';
+import { ImageWidget, imageSource, MathWidget } from './inline-widgets';
+import { placeBlocks } from './place';
 import './rich.css';
+
+export { createRichRender, type RichRender } from './render';
+import { createRichRender, type RichRender } from './render';
+import { convertFileSrc } from '@tauri-apps/api/core';
+import type { Banners } from '../banners';
 
 /** Emoji shortcodes (`tada` → 🎉) from the render's table (`emoji_shortcodes`); `null` = none. */
 export type EmojiLookup = (names: string[]) => Promise<(string | null)[]>;
@@ -96,7 +112,7 @@ const taskClicks = EditorView.domEventHandlers({
 });
 
 /** The Rich decorations of the visible ranges. */
-function decorationsPlugin(emojis: Emojis): Extension {
+function decorationsPlugin(emojis: Emojis, env: DrawEnv, blocks: RichBlocks): Extension {
   return ViewPlugin.fromClass(
     class {
       decorations: DecorationSet;
@@ -114,13 +130,24 @@ function decorationsPlugin(emojis: Emojis): Extension {
           u.selectionSet ||
           u.viewportChanged ||
           syntaxTree(u.startState) !== syntaxTree(u.state) ||
-          u.transactions.some((tr) => tr.effects.some((e) => e.is(emojiLoaded)))
+          u.transactions.some((tr) =>
+            tr.effects.some((e) => e.is(emojiLoaded) || e.is(setBlocks) || e.is(redrawBlocks)),
+          )
         )
           this.decorations = this.build(u.view);
       }
       build(view: EditorView): DecorationSet {
+        const res = view.state.field(blocks.field, false)?.res ?? null;
+        const blockRemote = env.blockRemote();
         return Decoration.set(
-          richDecorations(view.state, view.visibleRanges, { emoji: (n) => emojis.get(n, view) }),
+          richDecorations(view.state, view.visibleRanges, {
+            emoji: (n) => emojis.get(n, view),
+            math: (tex, display, popup) => new MathWidget(tex, display, env, popup),
+            image: res
+              ? (src, alt, block) =>
+                  new ImageWidget(imageSource(src, res, blockRemote), alt, block, env)
+              : undefined,
+          }),
           true,
         );
       }
@@ -129,17 +156,205 @@ function decorationsPlugin(emojis: Emojis): Extension {
   );
 }
 
+export interface RichOptions {
+  emoji: EmojiLookup | null;
+  /** The window's preview caches (Temml, Mermaid), shared with its Previews. */
+  caches: PreviewCaches;
+  /** Remote images held back (`preview.remoteImages: "block"`, not loaded in this window). */
+  blockRemote: () => boolean;
+  /** The app's appearance and palette (Mermaid's theme). */
+  appearance: () => [Appearance, Palette];
+  loadRemoteImages: () => void;
+  /** `Mod+Click` on a link inside a block widget (the follow-link rules, E §5.6). */
+  followHref: (view: EditorView, href: string, at: number) => void;
+  /** The preview's pause threshold (complex blocks stay source above it). */
+  largeFile: number;
+  perfLog?: (line: string) => void;
+  /** Engine loaders (fakes in tests; the lazy chunks otherwise). */
+  engines?: Pick<EnginesOptions, 'math' | 'mermaid'>;
+}
+
+/** The window's Rich parts (one Rich extension per window). */
+let current: { blocks: RichBlocks; zoom: Zoom } | null = null;
+
+/** The zoom viewer of the Preview, in the main window; `Esc` closes it. */
+function mainZoom(): Zoom {
+  const zoom = new Zoom({ diagramSvg: () => null });
+  zoom.useIn(document, document.body);
+  return zoom;
+}
+
+function openZoom(zoom: Zoom, node: HTMLImageElement | SVGSVGElement): boolean {
+  if (node instanceof HTMLImageElement) {
+    if (!zoom.openImage(node)) return false;
+  } else {
+    const vb = node.viewBox.baseVal;
+    const r = node.getBoundingClientRect();
+    const copy = node.cloneNode(true) as SVGSVGElement;
+    copy.removeAttribute('style'); // Mermaid's max-width
+    zoom.open(copy, vb?.width || r.width, vb?.height || r.height, 'diagram', node);
+  }
+  const onKey = (e: KeyboardEvent): void => {
+    if (!zoom.isOpen) {
+      window.removeEventListener('keydown', onKey, true);
+      return;
+    }
+    if (e.key !== 'Escape') return;
+    e.preventDefault();
+    e.stopPropagation();
+    zoom.close();
+    window.removeEventListener('keydown', onKey, true);
+  };
+  window.addEventListener('keydown', onKey, true);
+  return true;
+}
+
 /**
- * The Rich extension: decorations, checkbox clicks, the `cm-rich` class
- * that scopes the stylesheet. One per window (the emoji cache is shared by
- * its tabs).
+ * The Rich extension: decorations, complex blocks, checkbox clicks, the
+ * `cm-rich` class that scopes the stylesheet. One per window (the emoji
+ * cache and the engines are shared by its tabs).
  */
-export function richExtension(o: { emoji: EmojiLookup | null }): Extension {
+export function richExtension(o: RichOptions): Extension {
+  const zoom = mainZoom();
+  const env: BlockEnv = {
+    engines: new Engines({ ...o.engines, caches: o.caches, perfLog: o.perfLog }),
+    blockRemote: o.blockRemote,
+    mermaidTheme: () => themeFor(...o.appearance()),
+    loadRemoteImages: o.loadRemoteImages,
+    largeFile: o.largeFile,
+    followHref: o.followHref,
+    zoom: (node) => openZoom(zoom, node),
+    perfLog: o.perfLog,
+  };
+  const blocks = richBlocks(env);
+  current = { blocks, zoom };
   return [
-    decorationsPlugin(new Emojis(o.emoji)),
+    blocks.extension,
+    decorationsPlugin(new Emojis(o.emoji), env, blocks),
     taskClicks,
+    imageClicks(env),
     EditorView.editorAttributes.of({ class: 'cm-rich' }),
   ];
+}
+
+/** Double-click on an inline image zooms it; a single click reveals it after the delay. */
+function imageClicks(env: BlockEnv): Extension {
+  let pending: ReturnType<typeof setTimeout> | null = null;
+  return EditorView.domEventHandlers({
+    mousedown(e, view) {
+      const t = e.target instanceof Element ? e.target : null;
+      const box = t?.closest('.cm-rich-img');
+      if (!t || !box || e.button !== 0 || t.closest('.cm-rich-remote')) return false;
+      const img = box.querySelector('img');
+      if (!img || e.metaKey || e.ctrlKey) return false;
+      e.preventDefault();
+      if (pending) clearTimeout(pending);
+      pending = null;
+      if (e.detail > 1) return true;
+      pending = setTimeout(() => {
+        pending = null;
+        if (!box.isConnected) return;
+        view.dispatch({ selection: { anchor: view.posAtDOM(box) }, userEvent: 'select.pointer' });
+        view.focus();
+      }, 350);
+      return true;
+    },
+    dblclick(e) {
+      const img = (e.target instanceof Element ? e.target : null)?.closest('.cm-rich-img img');
+      if (!(img instanceof HTMLImageElement)) return false;
+      if (pending) clearTimeout(pending);
+      pending = null;
+      e.preventDefault();
+      return env.zoom(img);
+    },
+  });
+}
+
+/** A render of `text` for the tab shown in `view` (Rich): its blocks placed in the current text. */
+export function applyRender(
+  view: EditorView,
+  text: string,
+  blocks: readonly Block[],
+  res: ResourceResolver,
+): void {
+  if (!current || view.state.field(current.blocks.field, false) === undefined) return;
+  const placed = placeBlocks(text, blocks, view.state.doc.toString());
+  view.dispatch({ effects: setBlocks.of({ blocks: placed, res }) });
+}
+
+export interface TabRenderOptions {
+  /** The tab's document id (`pome-file://` serves its folder only). */
+  doc: string;
+  text: () => string;
+  size: () => number;
+  dir: () => string | null;
+  file: () => string | null;
+  /** The window's view while the tab is the active one, else `null`. */
+  view: () => EditorView | null;
+  banners: Pick<Banners, 'has' | 'show' | 'hide'>;
+  /** A whole-document render on a stream (`preview.ts` `renderDocument`). */
+  render: (stream: string, text: string) => Promise<{ blocks: Block[]; renderMs: number } | null>;
+  largeFile: number;
+  perfLog?: (line: string) => void;
+}
+
+/** A tab's Rich render (`render.ts`), its results applied to the tab's state, its large-file banner. */
+export function createTabRender(o: TabRenderOptions): RichRender {
+  const res: ResourceResolver = {
+    get dir() {
+      return o.dir();
+    },
+    get file() {
+      return o.file();
+    },
+    // The document id first: `resources.rs` serves only its folder.
+    url: (path) => convertFileSrc(`${o.doc}/${path}`, 'pome-file'),
+  };
+  return createRichRender({
+    text: o.text,
+    size: o.size,
+    largeFile: o.largeFile,
+    // A stream of its own: the tab's preview never supersedes it.
+    render: (text) => o.render(`rich:${o.doc}`, text),
+    apply: (text, blocks) => {
+      const v = o.view();
+      if (v) applyRender(v, text, blocks, res);
+    },
+    large: (on) => {
+      if (on === o.banners.has('rich-large')) return;
+      if (on)
+        o.banners.show('rich-large', {
+          message: 'Large file: math, diagrams and tables are shown as source in Rich',
+        });
+      else o.banners.hide('rich-large');
+    },
+    perfLog: o.perfLog,
+  });
+}
+
+/** The theme or the remote image choice changed: widgets drawn again. */
+export function redraw(view: EditorView): void {
+  if (!current || view.state.field(current.blocks.field, false) === undefined) return;
+  view.dispatch({ effects: redrawBlocks.of(null) });
+}
+
+/**
+ * Zooms the image written on source line `line` with target `href` (follow
+ * link on an image in Rich); `false` if it isn't drawn.
+ */
+export function zoomImageAt(view: EditorView, line: number, href: string): boolean {
+  if (!current) return false;
+  const l = view.state.doc.line(Math.min(Math.max(line, 1), view.state.doc.lines));
+  const imgs: HTMLImageElement[] = [];
+  for (const el of view.contentDOM.querySelectorAll<HTMLImageElement>(
+    '.cm-rich-img img, .cm-rich-block img',
+  )) {
+    const at = view.posAtDOM(el);
+    if (at >= l.from && at <= l.to) imgs.push(el);
+  }
+  const name = href.split(/[\\/]/).pop() ?? '';
+  const img = imgs.find((i) => decodeURIComponent(i.src).endsWith(name)) ?? imgs[0];
+  return img ? openZoom(current.zoom, img) : false;
 }
 
 export { toggleTaskAt };

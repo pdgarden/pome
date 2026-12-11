@@ -87,3 +87,50 @@ fn block_ranges_file_is_current() {
         );
     }
 }
+
+/// The blocks the Rich view replaces with widgets (step 34, RICH_SPEC §5) are
+/// top-level blocks with the source range of their construct, and no block
+/// carries a script or an event handler (Rich inserts only these).
+#[test]
+fn rich_widget_blocks_have_their_source_ranges() {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+    let corpus = root.join("crates/pome-render/tests/corpus");
+    let ranges = |file: &str, tag: &str| -> Vec<(u32, u32)> {
+        let text = fs::read_to_string(corpus.join(file)).unwrap();
+        render(&text, &RenderOptions::default())
+            .blocks
+            .iter()
+            .filter(|b| name(&b.html) == tag)
+            .map(|b| (b.line, b.end))
+            .collect()
+    };
+    // `$$` blocks and ```` ```math ```` fences: the fence lines included.
+    assert_eq!(
+        ranges("05-math.md", "div.math"),
+        [(7, 9), (13, 15), (21, 25)]
+    );
+    assert_eq!(
+        ranges("07-mermaid-code.md", "div.mermaid"),
+        [(20, 23), (53, 55)]
+    );
+    assert_eq!(ranges("02-tables.md", "div.table").first(), Some(&(3, 6)));
+    assert_eq!(
+        ranges("10-front-matter-yaml.md", "details.front-matter"),
+        [(1, 8)]
+    );
+    // An HTML block wrapping markdown: one element over the whole group.
+    assert_eq!(ranges("13-details-html.md", "details"), [(3, 11)]);
+
+    for e in fs::read_dir(&corpus).unwrap() {
+        let p = e.unwrap().path();
+        if p.extension().is_none_or(|x| x != "md") {
+            continue;
+        }
+        for b in render(&fs::read_to_string(&p).unwrap(), &RenderOptions::default()).blocks {
+            let html = b.html.to_ascii_lowercase();
+            for bad in ["<script", "onerror", "onclick", "javascript:"] {
+                assert!(!html.contains(bad), "{}: {bad} in {}", p.display(), b.html);
+            }
+        }
+    }
+}

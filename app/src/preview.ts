@@ -91,6 +91,14 @@ export interface Preview {
  */
 let wireGeneration = Date.now() * 1000;
 
+/**
+ * A whole-document render on the stream `doc` (one per document and
+ * consumer: a newer request supersedes only its own stream's).
+ */
+export async function renderDocument(doc: string, text: string): Promise<RenderPayload | null> {
+  return (await render(doc, text))?.payload ?? null;
+}
+
 async function render(doc: string, text: string): Promise<Rendered | null> {
   const start = performance.now();
   // One render stream per document: tabs don't supersede each other's renders.

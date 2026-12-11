@@ -6,6 +6,7 @@ import { EditorView } from '@codemirror/view';
 import { afterEach, describe, expect, it } from 'vitest';
 import { markdownSupport } from '../editor';
 import { richExtension, toggleTaskAt } from './index';
+import { richOptions } from './test-options';
 
 afterEach(() => document.body.replaceChildren());
 
@@ -13,7 +14,7 @@ function richView(doc: string, cursor = doc.length): EditorView {
   const state = EditorState.create({
     doc,
     selection: EditorSelection.cursor(cursor),
-    extensions: [markdownSupport(), history(), richExtension({ emoji: null })],
+    extensions: [markdownSupport(), history(), richExtension(richOptions())],
   });
   ensureSyntaxTree(state, doc.length, 5000);
   return new EditorView({ state, parent: document.body });

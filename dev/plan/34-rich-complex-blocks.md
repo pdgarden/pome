@@ -48,6 +48,8 @@ vitest: block matching (source hash equal → widget, different → source), rev
 - Open your notes with math, diagrams and tables in Rich; edit a formula and a diagram; check the result updates and the widget comes back when you leave.
 - Double-click a diagram / image: zoom viewer; `Esc` closes it.
 - A document with remote images and `preview.remoteImages: "block"`: blocked in Rich as in the Preview.
+- Not checked by Claude (34): Japanese IME inside a revealed math / Mermaid block; a theme switch with diagrams shown (redrawn in the new theme); `Load remote images` from a blocked image in Rich; `Mod+Click` on a link inside a `<details>` widget; front matter / `<details>` summaries open and close on click; a 10 MB file with real typing. Checked in the app: widgets on `rich-2000.md` and a mixed sample, Mermaid edit live (diagram updated after the debounce), `↓` into a table's first line, diagram double-click → zoom, `Esc` closes.
+- Expected, not bugs: a table or `$$` inside a list item / quote stays styled source (only top-level blocks are drawn); a single click on an image or diagram reveals its source after ~350 ms (the double-click window).
 
 ## Notes and pitfalls
 

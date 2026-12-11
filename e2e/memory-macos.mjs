@@ -7,6 +7,8 @@
 //   npm run e2e:memory [-- --minutes 10 --every 30]
 //   bisecting a growth: --actions type,scroll,views,tabs,split-editor,split-preview
 //                       --settings '{"preview.minimap": false}'   --no-reclaim
+//   the Rich view (RICH_SPEC §10, step 34): --view rich (typing and the view
+//   round in Rich instead of Split; default --view split)
 //
 // Same isolation and permission as `npm run e2e` (own instance, temporary
 // HOME, Accessibility for System Events). Prints the samples, the growth
@@ -50,6 +52,10 @@ const every = opt('every', 30);
 const reclaimOn = !args.includes('--no-reclaim');
 const ai = args.indexOf('--actions');
 const actions = new Set((ai >= 0 ? args[ai + 1] : 'type,scroll,views,tabs').split(','));
+const vi = args.indexOf('--view');
+const rich = vi >= 0 && args[vi + 1] === 'rich';
+/** The working view: Split (`Cmd+3`), or Rich (`Cmd+5`). */
+const workDigit = rich ? 5 : 3;
 
 requireApp();
 if (screenLocked()) {
@@ -68,7 +74,11 @@ const si = args.indexOf('--settings');
 const extra = si >= 0 ? JSON.parse(args[si + 1]) : {};
 writeFileSync(
   join(configDir(home), 'settings.json'),
-  JSON.stringify({ defaultView: 'split', ...extra }) + '\n',
+  JSON.stringify({
+    defaultView: rich ? 'rich' : 'split',
+    ...(rich ? { 'rich.enabled': true } : {}),
+    ...extra,
+  }) + '\n',
 );
 const docs = join(root, 'docs');
 mkdirSync(docs);
@@ -80,7 +90,7 @@ copyFileSync(join(ROOT, 'bench/docs/rich-2000.md'), other);
 const pome = new Pome({ instance: `memory-${process.pid}`, home });
 const before = new Set(webkitPids());
 const run = pome.launch([main]);
-await pome.log.waitFor(run.from, /^preview first paint/, 30_000);
+await pome.log.waitFor(run.from, rich ? /^rich render/ : /^preview first paint/, 30_000);
 await pome.command([other]);
 await pome.log.waitFor(run.from, /^request served/, 10_000);
 await sleep(2000);
@@ -97,7 +107,7 @@ async function round(i) {
   frontmost(run.child.pid);
   await sleep(200);
   if (actions.has('type')) {
-    keyCode(KEY.digit[3], ['command']); // Split
+    keyCode(KEY.digit[workDigit], ['command']); // Split / Rich
     keystroke('memory check words ');
     await sleep(300);
     for (let k = 0; k < 19; k++) keyCode(51); // Backspace
@@ -113,7 +123,7 @@ async function round(i) {
     await sleep(700);
     keyCode(KEY.digit[2], ['command']); // Editor
     await sleep(500);
-    keyCode(KEY.digit[3], ['command']); // Split
+    keyCode(KEY.digit[workDigit], ['command']); // Split / Rich
     await sleep(700);
   }
   if (actions.has('split-editor')) {

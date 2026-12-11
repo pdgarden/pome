@@ -18,7 +18,8 @@ export interface BannerOptions {
   dismissible?: boolean;
 }
 
-export type BannerId = 'changed' | 'deleted' | 'restored' | 'encoding' | 'error' | 'readonly';
+export type BannerId =
+  'changed' | 'deleted' | 'restored' | 'encoding' | 'error' | 'readonly' | 'rich-large';
 
 export class Banners {
   private readonly shown = new Map<BannerId, HTMLElement>();

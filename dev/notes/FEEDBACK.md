@@ -36,3 +36,9 @@ The owner's notes from real use. Claude reads this file when writing briefs; fix
 ## Gate 0.1 (2026-12-06)
 
 - 2026-12-06 · happy with rc.1 after daily use; no notes · gate passed, `v0.1.0` released
+
+## Owner check 34 (2026-12-08)
+
+- 2026-12-08 · a Mermaid diagram looks just like an image in Rich · → `mermaid` label on hover (Rich §5)
+- 2026-12-08 · no visible selection in code / Mermaid source lines (Solarized light) · bug from 33: opaque code-line background over the selection layer → translucent, every theme
+- 2026-12-08 · `<details>` feels weird: a summary click should just toggle it · bug: the click revealed the source → fixed, open state kept (Rich §5)
