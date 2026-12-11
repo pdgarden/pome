@@ -14,11 +14,12 @@
   /* Code lines: --rich-block-bg over the editor's --bg, translucent so the
      selection layer (drawn under the lines) shows through. */
   --rich-code-line-bg: rgba(219, 227, 235, 0.25);
-  --rich-note: #0969da;
-  --rich-tip: #1a7f37;
-  --rich-important: #8250df;
-  --rich-warning: #9a6700;
-  --rich-caution: #d1242f;
+  /* Alert colors: the shell's tokens (shell.css, per theme). */
+  --rich-note: var(--alert-note);
+  --rich-tip: var(--alert-tip);
+  --rich-important: var(--alert-important);
+  --rich-warning: var(--alert-warning);
+  --rich-caution: var(--alert-caution);
   --rich-mono:
     ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace;
   --rich-li: 1.75em;
@@ -40,11 +41,6 @@
   --rich-code-bg: #656c7633;
   --rich-block-bg: #151b23;
   --rich-code-line-bg: rgba(45, 57, 71, 0.25);
-  --rich-note: #4493f8;
-  --rich-tip: #3fb950;
-  --rich-important: #ab7df8;
-  --rich-warning: #d29922;
-  --rich-caution: #f85149;
 }
 :root[data-palette='solarized'] .cm-rich {
   --rich-fg: #073642;
@@ -55,11 +51,6 @@
   --rich-code-bg: rgba(147, 161, 161, 0.22);
   --rich-block-bg: #eee8d5;
   --rich-code-line-bg: rgba(193, 190, 171, 0.25);
-  --rich-note: #268bd2;
-  --rich-tip: #859900;
-  --rich-important: #6c71c4;
-  --rich-warning: #b58900;
-  --rich-caution: #dc322f;
 }
 :root[data-palette='solarized'][data-theme='dark'] .cm-rich {
   --rich-fg: #93a1a1;
@@ -132,6 +123,11 @@
   line-height: 1.2;
   color: var(--rich-muted);
   opacity: 0.6;
+}
+
+/* A paragraph the parser reads as a setext heading while its `-` is typed (§5). */
+.cm-rich .cm-rich-plain {
+  --syn-heading-weight: 400;
 }
 
 /* Blank lines between blocks: about the Preview's block margin. */

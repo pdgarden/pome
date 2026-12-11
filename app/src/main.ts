@@ -72,7 +72,7 @@ import { linkAt, type SourceLink } from './link-at';
 import { goBack, goForward, recordStop } from './nav-history';
 import type { Heading } from './bridge';
 import { editorKeymap } from './editor-keys';
-import { paneOf, previewShown, type PaneId, type View, type ViewState } from './layout';
+import { paneOf, previewShown, VIEWS, type PaneId, type View, type ViewState } from './layout';
 import {
   afterNextPaint,
   installKeyLatency,
@@ -103,7 +103,7 @@ import {
   type SettingsPayload,
 } from './settings';
 import { ScrollSync } from './scroll-sync';
-import { StatusBar } from './statusbar';
+import { StatusBar, VIEW_LABELS } from './statusbar';
 import { PALETTE_LABEL, PALETTES, Theme, nextMode, type ThemeMode } from './theme';
 import { Toasts } from './toast';
 import { ViewSwitcher } from './view-switch';
@@ -162,10 +162,10 @@ let perfForced = false;
 let previewKeyState: PreviewKeyState = { typing: false, zoom: false };
 /** Palette commands, most recently used first (§10, `state.json`). */
 let recentCommands: string[] = [];
-/** Zen mode (§4.1) of the active tab (per tab like the views, not remembered). */
+/** Zen mode (§4.1) of the active tab: a toggle over Editor or Rich, per tab. */
 let zen = false;
-/** The view Zen was entered from: leaving it (`Mod+1` again, `Esc Esc`) goes back there. */
-let zenFrom: View = 'editor';
+/** The views Zen applies to (§4.1): Editor and Rich (a `when` clause). */
+const ZEN_VIEWS = "view == 'editor' || view == 'rich'";
 const zenEscape = new DoubleEscape();
 /** UI zoom factor (§13.5), app-wide in `state.json`. */
 let zoom = 1;
@@ -496,7 +496,6 @@ function refreshStatus(): void {
     indentation: indentationLabel(indentation),
     root: windowRoot,
     windows: windowCount,
-    richEnabled: richEnabled() && !cur()?.json,
   });
   refreshMenuChecks();
 }
@@ -511,8 +510,8 @@ function refreshMenuChecks(): void {
   // View → Rich is in the menu only while this key is (`menu.rs`).
   const checks: Record<string, boolean> = {
     'view.toggleZen': zen,
-    'view.editor': v === 'editor' && !zen,
-    ...(richEnabled() ? { 'view.rich': v === 'rich' && !zen } : {}),
+    'view.editor': v === 'editor',
+    ...(richEnabled() ? { 'view.rich': v === 'rich' } : {}),
     'view.split': v === 'split',
     'view.preview': v === 'preview',
   };
@@ -571,12 +570,9 @@ function registerCommands(): void {
   r('file.toggleEol', 'File: Toggle Line Endings LF / CRLF', () => f()?.toggleEol(), '!readOnly');
   r('file.eolLf', 'File: Use LF Line Endings', () => f()?.setEol('\n'), '!readOnly');
   r('file.eolCrlf', 'File: Use CRLF Line Endings', () => f()?.setEol('\r\n'), '!readOnly');
-  // Zen is the fourth view (§4.1, §6): the other views leave it.
-  r('view.toggleZen', 'View: Zen', toggleZen);
-  r('view.editor', 'View: Editor Only', () => {
-    if (zen) setZen(false);
-    void v()?.setView('editor');
-  });
+  // Zen is a toggle over Editor or Rich (§4.1); Split and Preview leave it.
+  r('view.toggleZen', 'View: Toggle Zen', toggleZen, ZEN_VIEWS);
+  r('view.editor', 'View: Editor Only', () => v()?.setView('editor'));
   r('view.rich', 'View: Rich', showRich, 'richEnabled');
   r('view.split', 'View: Split', () => v()?.setView('split'));
   r('view.preview', 'View: Preview Only', () => v()?.setView('preview'));
@@ -915,11 +911,10 @@ function syncMode(): void {
   syncRichRender();
 }
 
-/** `Mod+5` (RICH_SPEC §3): the Rich view, its chunk loaded first. */
+/** `Mod+1` (RICH_SPEC §3): the Rich view, its chunk loaded first. */
 async function showRich(): Promise<void> {
   if (!richEnabled() || cur()?.json) return;
   await loadRich();
-  if (zen) setZen(false);
   await views?.setView('rich');
 }
 
@@ -940,35 +935,26 @@ function windowConfig(tab: Tab, s: Settings): WindowConfig {
   };
 }
 
+/** Zen can be on in this view (§4.1). */
+function zenAllowed(v: View): boolean {
+  return v === 'editor' || v === 'rich';
+}
+
 /**
- * Zen mode (§4.1), the fourth view: the editor alone, no status bar, no
- * hairlines, the text column centered and wrapping at `editor.wrapColumn`
- * (even with soft wrap off). `Mod+1` / `Mod+Alt+K Z` enter it and, again,
- * go back to the view it was entered from, as does `Esc Esc`; another view
- * (`Mod+2`–`4`, View menu) leaves it for that view.
+ * Zen mode (§4.1, Rich gate G1), a toggle over the Editor or Rich view: no
+ * status bar, no hairlines, the text column centered (Editor: wrapping at
+ * `editor.wrapColumn` even with soft wrap off; Rich: its own column).
+ * `Mod+Alt+K Z` toggles it, `Esc Esc` leaves it; Editor ↔ Rich keep it,
+ * Split and Preview leave it.
  */
 function toggleZen(): void {
-  if (zen) setZen(false, { back: zenFrom });
-  else setZen(true);
+  if (zen) setZen(false);
+  else if (views && zenAllowed(views.state.view)) setZen(true);
 }
 
-interface ZenChange {
-  /** Leaving: the view to return to (else the current one stays). */
-  back?: View;
-  /** Entering: the view to return to later (else the current one). */
-  from?: View;
-  /** No toast (a tab switch puts its Zen back). */
-  quiet?: boolean;
-}
-
-/** Enters or leaves Zen for the active tab. */
-function setZen(on: boolean, { back, from, quiet }: ZenChange = {}): void {
+/** Enters or leaves Zen for the active tab; `quiet`: no toast (a tab switch puts its Zen back). */
+function setZen(on: boolean, quiet = false): void {
   if (on === zen) return;
-  if (on && views) {
-    zenFrom = from ?? views.state.view;
-    const shown = zenView();
-    if (views.state.view !== shown) void views.setView(shown);
-  }
   zen = on;
   perfLog(`zen · ${on ? 'on' : 'off'}`);
   zenEscape.reset();
@@ -980,12 +966,6 @@ function setZen(on: boolean, { back, from, quiet }: ZenChange = {}): void {
   sync?.previewLayoutChanged();
   refreshMenuChecks();
   stateSaver.trigger();
-  if (!on && back && views && back !== views.state.view) void views.setView(back);
-}
-
-/** The view Zen shows (§4.1): Rich when entered from Rich (RICH_SPEC §3), else the Editor. */
-function zenView(): View {
-  return zenFrom === 'rich' ? 'rich' : 'editor';
 }
 
 /** `Esc Esc` (two within 500 ms) leaves Zen mode; the first `Esc` keeps its action. */
@@ -995,7 +975,7 @@ function zenKey(e: KeyboardEvent): void {
     if (!['Shift', 'Control', 'Alt', 'Meta'].includes(e.key)) zenEscape.reset();
     return;
   }
-  if (zenEscape.press()) toggleZen();
+  if (zenEscape.press()) setZen(false);
 }
 
 /**
@@ -1394,14 +1374,12 @@ function applySettings(p: SettingsPayload): void {
   shownProblems = problems;
 }
 
-/** `rich.enabled` turned off: every tab in Rich (or Zen from Rich) shows the Editor (RICH_SPEC §3). */
+/** `rich.enabled` turned off: every tab in Rich (Zen kept) shows the Editor (RICH_SPEC §3). */
 function leaveRich(): void {
   for (const t of tabs.tabs) {
     if (t.active) continue;
     t.view = usableView(t.view, false);
-    t.zenFrom = usableView(t.zenFrom, false);
   }
-  zenFrom = usableView(zenFrom, false);
   if (views?.state.view === 'rich') void views.setView('editor');
 }
 
@@ -1430,10 +1408,9 @@ function savedLayout(raw: unknown): Pick<ViewState, 'ratio' | 'orientation' | 's
  */
 const stateSaver = new Debouncer(() => void saveFileState(cur()), 1000);
 
-/** Zen of `tab` for the per-file state: the view it was entered from, if in Zen. */
-function zenOf(tab: Tab): View | undefined {
-  if (tab.active) return zen ? zenFrom : undefined;
-  return tab.zen ? tab.zenFrom : undefined;
+/** Zen of `tab` for the per-file state (only stored when on). */
+function zenOf(tab: Tab): true | undefined {
+  return (tab.active ? zen : tab.zen) || undefined;
 }
 
 async function saveFileState(tab: Tab | undefined): Promise<void> {
@@ -1555,12 +1532,8 @@ function createTab(o: OpenedDocument, s: Settings, t: Target = {}): Tab {
     tab.untitled = nextUntitled(tabs.tabs.filter((x) => x.untitled).map((x) => x.untitled));
   if (doc.path === null && !tab.diskOf) tab.untitledDir = t.dir ?? (windowRoot || null);
   tab.configGen = configGen;
-  // Zen remembered (§6), unless a view was asked for (`--view`, a link).
-  if (fileState.zen && !o.view && !t.view) {
-    tab.zenFrom = usableView(fileState.zen, s['rich.enabled'] && !json);
-    tab.view = tab.zenFrom === 'rich' ? 'rich' : 'editor';
-    tab.zen = true;
-  }
+  // Zen remembered (§11) over Editor or Rich, unless a view was asked for (`--view`, a link).
+  if (fileState.zen && !o.view && !t.view && zenAllowed(tab.view)) tab.zen = true;
   tab.previewLine = fileState.previewLine;
   tab.scroll =
     o.line === null && fileState.scrollLine !== undefined
@@ -1641,7 +1614,7 @@ function ensurePreview(tab: Tab): Preview {
     prefs: () => prefsFor(settings ?? (s as Settings)),
     view: () => (tab.active ? (views?.state.view ?? tab.view) : tab.view),
     onFocus: () => views?.markFocused('preview'),
-    // Shown in Preview view at startup or by `Mod+4`: the keys go to it,
+    // Shown in Preview view at startup or by `Mod+2`: the keys go to it,
     // never to the hidden editor (§6, §7).
     wantsFocus: () => tab.active && views?.focused === 'preview',
   });
@@ -1686,7 +1659,6 @@ function activate(tab: Tab): void {
     void saveFileState(prev);
     prev.view = views.state.view;
     prev.zen = zen;
-    prev.zenFrom = zenFrom;
     prev.focused = views.focused;
     prev.preview?.setActive(false);
     prev.richRender?.setActive(false);
@@ -1709,7 +1681,7 @@ function activate(tab: Tab): void {
   applyIndentation(tab);
   views.show(tab.view);
   // Zen is per tab (§4.1): its own, put back quietly.
-  setZen(tab.zen, { from: tab.zenFrom, quiet: true });
+  setZen(tab.zen, true);
   syncMode();
   updatePreview();
   sync?.viewChanged();
@@ -2281,6 +2253,43 @@ async function showTabMenu(id: string): Promise<void> {
   await menu.popup();
 }
 
+/**
+ * The status bar's view switcher (§6, Rich gate G1): a menu of the views,
+ * the current one checked, with their keys; Zen (over Editor and Rich).
+ * Items run the registered commands.
+ */
+async function showViewMenu(): Promise<void> {
+  if (!views) return;
+  const { CheckMenuItem, Menu, PredefinedMenuItem } = await import('@tauri-apps/api/menu');
+  const current = views.state.view;
+  const keys = menuAccelerators(dispatcher.bindings());
+  const shown = VIEWS.filter((v) => v !== 'rich' || (richEnabled() && !cur()?.json));
+  // Ids without a dot: the app menu handler (lib.rs) runs ids with one as commands.
+  const items = await Promise.all(
+    shown.map((v) =>
+      CheckMenuItem.new({
+        id: `view-menu-${v}`,
+        text: VIEW_LABELS[v],
+        checked: v === current,
+        accelerator: keys[`view.${v}`],
+        action: () => commands.execute(`view.${v}`),
+      }),
+    ),
+  );
+  const zenItem = await CheckMenuItem.new({
+    id: 'view-menu-zen',
+    text: 'Zen',
+    checked: zen,
+    enabled: zenAllowed(current),
+    accelerator: keys['view.toggleZen'],
+    action: () => commands.execute('view.toggleZen'),
+  });
+  const menu = await Menu.new({
+    items: [...items, await PredefinedMenuItem.new({ item: 'Separator' }), zenItem],
+  });
+  await menu.popup();
+}
+
 /** The tab bar's overflow button / "Show All Tabs…": a quick pick of the tabs. */
 async function listTabs(): Promise<void> {
   if (overlayFocused()) return;
@@ -2590,6 +2599,7 @@ async function start(): Promise<void> {
     statusBar = new StatusBar(statusRoot, {
       run: (id) => commands.execute(id),
       keyFor: (id) => dispatcher.keyFor(id),
+      viewMenu: () => void showViewMenu(),
     });
     views = new Views({
       workspace,
@@ -2598,8 +2608,8 @@ async function start(): Promise<void> {
       focusPane,
       switching: (from, to) => switcher?.switching(from, to),
       onChange: () => {
-        // Zen shows the Editor, or Rich (§4.1): any other view leaves it.
-        if (zen && views && views.state.view !== zenView()) setZen(false);
+        // Zen is over Editor or Rich (§4.1): Split and Preview leave it.
+        if (zen && views && !zenAllowed(views.state.view)) setZen(false);
         syncMode();
         updatePreview();
         sync?.viewChanged();

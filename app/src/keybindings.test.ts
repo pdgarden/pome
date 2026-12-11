@@ -377,12 +377,24 @@ describe('editing bindings shadow earlier app bindings', () => {
 });
 
 describe('Rich gating (RICH_SPEC §3)', () => {
-  it('Mod+5 runs view.rich only with rich.enabled', async () => {
+  it('Mod+1 runs view.rich only with rich.enabled', async () => {
     const { defaultKeymap } = await import('./keymap');
     const { evaluateWhen } = await import('./commands');
-    const b = defaultKeymap.find((k) => k.key === 'Mod+5');
+    const b = defaultKeymap.find((k) => k.key === 'Mod+1');
     expect(b).toMatchObject({ command: 'view.rich', when: 'richEnabled' });
     expect(evaluateWhen(b?.when, { richEnabled: false })).toBe(false);
     expect(evaluateWhen(b?.when, { richEnabled: true })).toBe(true);
+  });
+
+  it('default view keys: Rich, Preview, the Zen toggle (gate G1)', async () => {
+    const { defaultKeymap } = await import('./keymap');
+    const keyOf = (c: string): string[] =>
+      defaultKeymap.filter((k) => k.command === c).map((k) => k.key);
+    expect(keyOf('view.rich')).toEqual(['Mod+1']);
+    expect(keyOf('view.preview')).toEqual(['Mod+2']);
+    expect(keyOf('view.toggleZen')).toEqual(['Mod+Alt+K Z']);
+    expect(keyOf('view.editor')).toEqual([]);
+    expect(keyOf('view.split')).toEqual([]);
+    expect(defaultKeymap.some((k) => /^Mod\+[345]$/.test(k.key))).toBe(false);
   });
 });

@@ -115,15 +115,13 @@ release, then the second.
 
 | Keys | Command |
 |---|---|
-| `⌘1` · `⌥⌘K Z` | View: Zen |
-| `⌘2` | View: Editor Only |
-| `⌘3` | View: Split |
-| `⌘4` | View: Preview Only |
-| `⌘5` | View: Rich |
+| `⌘1` | View: Rich |
+| `⌘2` | View: Preview Only |
 | `F6` | Focus Next Pane |
 | `⇧F6` | Focus Previous Pane |
 | `⌥⌘K T` | Theme: Cycle Auto / Light / Dark |
 | `⌥Z` | View: Toggle Word Wrap |
+| `⌥⌘K Z` | View: Toggle Zen |
 | `⌘=` · `⌘+` | View: Zoom In |
 | `⌘-` | View: Zoom Out |
 | `⌘0` | View: Reset Zoom |

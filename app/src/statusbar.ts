@@ -1,6 +1,7 @@
 /**
  * Status bar (EDITOR_SPEC §10), 24 px: window root folder, window count (when several), chord hint, cursor position, dirty /
- * read-only indicator, indentation, encoding, line endings, view switcher (Zen | Editor | Rich | Split | Preview), theme toggle. Items run commands;
+ * read-only indicator, indentation, encoding, line endings, view switcher (the current view's name: a click opens
+ * the views menu, Rich gate G1), theme toggle. Items run commands;
  * more items come with their features. Buttons never take focus, so the
  * focused pane (and the `when` contexts) stay as they are.
  */
@@ -28,22 +29,23 @@ export interface StatusState {
   root: string;
   /** Windows of the process: an item when there are several (§4.1). */
   windows: number;
-  /** `rich.enabled` (and a markdown tab): the Rich button is shown (RICH_SPEC §3). */
-  richEnabled: boolean;
 }
 
 export interface StatusBarOptions {
   run: (command: string) => void;
   /** Shortcut shown in a tooltip, if any. */
   keyFor: (command: string) => string | undefined;
+  /** The view switcher was clicked: the menu of the views (§6). */
+  viewMenu: () => void;
 }
 
-const VIEW_BUTTONS: [View, string, string][] = [
-  ['editor', 'Editor', 'view.editor'],
-  ['rich', 'Rich', 'view.rich'],
-  ['split', 'Split', 'view.split'],
-  ['preview', 'Preview', 'view.preview'],
-];
+/** Names of the views (switcher, its menu). */
+export const VIEW_LABELS: Record<View, string> = {
+  editor: 'Editor',
+  rich: 'Rich',
+  split: 'Split',
+  preview: 'Preview',
+};
 
 const TITLES: Record<string, string> = {
   'theme.cycle': 'Cycle theme: auto → light → dark',
@@ -52,8 +54,6 @@ const TITLES: Record<string, string> = {
   'file.toggleEol': 'Line endings: LF ↔ CRLF (applied on save)',
   'view.toggleScrollSync': 'Scroll the editor and the preview together',
   'window.switch': 'Switch window',
-  'view.toggleZen': 'Zen: the text alone (Esc twice to leave)',
-  'view.rich': 'Rich: the document rendered as you write',
 };
 
 /** Last component of a folder path (`/a/b/` → `b`). */
@@ -78,7 +78,7 @@ export class StatusBar {
   private readonly indentation: HTMLButtonElement;
   private readonly encoding: HTMLButtonElement;
   private readonly eol: HTMLButtonElement;
-  private readonly viewButtons = new Map<View, HTMLButtonElement>();
+  private readonly viewSwitch: HTMLButtonElement;
   private readonly theme: HTMLButtonElement;
   private readonly sync: HTMLButtonElement;
   private shown = '';
@@ -100,21 +100,16 @@ export class StatusBar {
     this.encoding = this.button('', 'file.reopenWithEncoding');
     this.eol = this.button('', 'file.toggleEol');
     bar.append(this.indentation, this.encoding, this.eol);
-    const views = document.createElement('span');
-    views.className = 'views';
-    views.setAttribute('role', 'group');
-    views.setAttribute('aria-label', 'View');
-    // Zen (§6) leads the views; the bar is hidden in Zen, so it only enters.
-    const zenButton = this.button('Zen', 'view.toggleZen');
-    zenButton.classList.add('zen');
-    zenButton.setAttribute('aria-pressed', 'false');
-    views.append(zenButton);
-    for (const [view, label, command] of VIEW_BUTTONS) {
-      const b = this.button(label, command);
-      this.viewButtons.set(view, b);
-      views.append(b);
-    }
-    bar.append(views);
+    // Compact switcher (§6): the view's name, a click lists the views.
+    const vs = document.createElement('button');
+    vs.type = 'button';
+    vs.tabIndex = -1;
+    vs.className = 'view-switch';
+    vs.title = 'View: choose Editor, Rich, Split or Preview';
+    vs.setAttribute('aria-haspopup', 'menu');
+    vs.addEventListener('click', () => o.viewMenu());
+    this.viewSwitch = vs;
+    bar.append(vs);
     this.sync = this.button('', 'view.toggleScrollSync');
     bar.append(this.sync);
     this.theme = this.button('', 'theme.cycle');
@@ -140,10 +135,8 @@ export class StatusBar {
     this.indentation.hidden = s.view === 'preview';
     this.encoding.textContent = s.encoding;
     this.eol.textContent = s.eol;
-    for (const [view, b] of this.viewButtons)
-      b.setAttribute('aria-pressed', String(view === s.view));
-    const rich = this.viewButtons.get('rich');
-    if (rich) rich.hidden = !s.richEnabled;
+    this.viewSwitch.textContent = VIEW_LABELS[s.view];
+    this.viewSwitch.setAttribute('aria-label', `View: ${VIEW_LABELS[s.view]}`);
     this.sync.textContent = `Sync: ${s.syncScroll ? 'On' : 'Off'}`;
     this.sync.setAttribute('aria-pressed', String(s.syncScroll));
     this.sync.hidden = s.view !== 'split';

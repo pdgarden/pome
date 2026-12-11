@@ -123,7 +123,8 @@ const theme = EditorView.theme({
 const highlight = HighlightStyle.define([
   // Containers first: a later rule's color wins, so the inline spans inside
   // a heading or a quote keep their own (bold, code, links…).
-  { tag: t.heading, color: 'var(--syn-heading)', fontWeight: '600' },
+  // Rich resets the weight on a paragraph the parser still reads as a heading (G2).
+  { tag: t.heading, color: 'var(--syn-heading)', fontWeight: 'var(--syn-heading-weight, 600)' },
   { tag: t.quote, color: 'var(--syn-quote)' },
   { tag: t.emphasis, fontStyle: 'italic' },
   { tag: t.strong, fontWeight: '600' },

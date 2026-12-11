@@ -51,11 +51,14 @@ Each tab has a view, remembered per file:
 
 | View | Shortcut | |
 |---|---|---|
-| Zen | `⌘1` | the editor alone, no chrome (`⌘1` again: back) |
-| Editor | `⌘2` | source only |
-| Rich | `⌘5` | the document rendered as you write (below; setting `rich.enabled`) |
-| Split | `⌘3` | source and preview side by side, scroll synced |
-| Preview | `⌘4` | rendered only |
+| Editor | | source only |
+| Rich | `⌘1` | the document rendered as you write (below; setting `rich.enabled`); the default view (Editor while Rich is off) |
+| Split | | source and preview side by side, scroll synced |
+| Preview | `⌘2` | rendered only |
+
+The status bar shows the tab's view: click it for the list of views. Every view is also in **View** and the palette (`⇧⌘P`, "View: …"); to give Editor or Split a key, add it in `keybindings.json` (below), e.g. `{ "key": "cmd+3", "command": "view.split" }`.
+
+**Zen** (`⌥⌘K` then `Z`, again to leave) hides everything but the text, over the Editor or Rich: switching between those two keeps it, Split or Preview leaves it, and `Esc` twice exits.
 
 `F6` moves the focus between panes. In the preview, single keys work: `T` contents, `J` / `K` headings, `/` find, `?` all of them. `⌘`-click in the preview jumps to the source line. Type `;;` in the editor to insert a table, a link, a code block…
 
@@ -63,16 +66,16 @@ Each tab has a view, remembered per file:
 
 ## Rich
 
-Rich shows the document as the preview draws it (headings at size, **bold** in bold, tables, math, diagrams) while you type in it. The markdown is still the document: nothing is converted, and what you type is what is saved. Turn it on with `"rich.enabled": true` in the settings (off by default for now); then `⌘5`, the status bar's **Rich** button or **View → Rich**.
+Rich shows the document as the preview draws it (headings at size, **bold** in bold, tables, math, diagrams) while you type in it. The markdown is still the document: nothing is converted, and what you type is what is saved. Turn it on with `"rich.enabled": true` in the settings (off by default for now); then `⌘1`, the status bar's view menu or **View → Rich**.
 
 - **Markers show where the cursor is.** Put the cursor in a bold word and its `**` appear, dimmed; on a heading line its `##` appear in the left margin. Move away and they hide again. The cursor steps through them like any character.
 - **Blocks**: math, Mermaid diagrams, HTML blocks and front matter are drawn; click (or arrow into) one to edit its source, the drawing stays under it while you type. Double-click an image or a diagram to zoom. Click a checkbox to tick it. `⌘`-click a link to follow it.
 - **Tables** edit as a grid: click a cell and type. `Tab` / `⇧Tab` next / previous cell (`Tab` in the last cell adds a row), `Return` the cell below, arrows move between cells, `Esc` selects the whole cell (`Esc` again leaves the table). `|` typed in a cell is written `\|`, `⇧Return` a line break (`<br>`). Hover the table for `+` (insert a row / column) and the row / column menus; **Table: Edit as Source (Rich)** in the palette (`⌘Return` in a cell) shows the markdown.
-- **Slash menu**: `/` at the start of an empty line (or an empty list item or quote line) lists what you can insert: type to filter (`h2`, `todo`, `table`, `code`, `math`, `callout`, `divider`, `toggle`…), `Return` inserts, `Esc` or a space leaves the `/` as typed. In an empty list item, the item turns into the block. One `⌘Z` undoes the whole insertion. `;;` does the same in every view.
+- **Slash menu**: `/` at the start of an empty line (or an empty list item or quote line) lists what you can insert: type to filter (`h2`, `todo`, `table`, `code`, `math`, `callout`, `divider`, `toggle`…; a size like `5x3` gives a table of 5 columns and 3 rows), `Return` inserts, `Esc` or a space leaves the `/` as typed. In an empty list item, the item turns into the block. One `⌘Z` undoes the whole insertion. `;;` does the same in every view.
 - **Folding**: hover a heading for its chevron in the left margin; a click folds or unfolds the section. Folds are remembered per file.
 - **Different from the Editor**: no line numbers, gutter, rulers or column (box) selection (`⌥⇧`-drag selects normally); the text column is the preview's width. Everything else (shortcuts, find, multi-cursor, palette commands) acts on the markdown as in the Editor. **Reveal in Preview** switches to Split.
 
-Rich settings: `rich.enabled`, `rich.slashMenu` (the `/` menu, on), `rich.revealAll` (always show every marker, off). Zen (`⌘1`) from Rich stays rendered.
+Rich settings: `rich.enabled`, `rich.slashMenu` (the `/` menu, on), `rich.revealAll` (always show every marker, off). Zen over Rich stays rendered.
 
 ## Settings
 

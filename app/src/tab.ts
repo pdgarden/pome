@@ -49,9 +49,8 @@ export class Tab {
   active = false;
   /** View of this tab (§6): restored when it is activated. */
   view: View;
-  /** In Zen (§4.1), and the view it was entered from: restored when it is activated. */
+  /** In Zen (§4.1, a toggle over Editor or Rich): restored when it is activated. */
   zen = false;
-  zenFrom: View = 'editor';
   /** Its pane with the focus (Split): given back when it is activated. */
   focused: PaneId;
   fileState: FileState;

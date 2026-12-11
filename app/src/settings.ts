@@ -143,7 +143,7 @@ export function resolveDefaultView(
   windowWidth: number,
   richEnabled = false,
 ): View {
-  return setting === 'auto' ? autoView(windowWidth) : usableView(setting, richEnabled);
+  return usableView(setting === 'auto' ? autoView(windowWidth) : setting, richEnabled);
 }
 
 /**

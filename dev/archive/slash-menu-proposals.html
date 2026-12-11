@@ -1,0 +1,1118 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>pome — slash menu proposals (gate note G4)</title>
+    <style>
+      /* Page chrome ---------------------------------------------------------- */
+      body {
+        margin: 0;
+        padding: 28px 32px 80px;
+        background: #e9ebee;
+        color: #1f2328;
+        font:
+          14px/1.5 -apple-system,
+          BlinkMacSystemFont,
+          'Segoe UI',
+          system-ui,
+          sans-serif;
+      }
+      h1 {
+        font-size: 22px;
+        margin: 0 0 4px;
+      }
+      h2 {
+        font-size: 18px;
+        margin: 0;
+      }
+      .lede {
+        color: #59636e;
+        max-width: 70em;
+        margin: 0 0 18px;
+      }
+      .controls {
+        position: sticky;
+        top: 0;
+        z-index: 20;
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px 18px;
+        align-items: center;
+        margin: 0 -32px 20px;
+        padding: 10px 32px;
+        background: rgba(233, 235, 238, 0.92);
+        backdrop-filter: blur(8px);
+        border-bottom: 1px solid #d1d9e0;
+      }
+      .controls label {
+        display: flex;
+        gap: 6px;
+        align-items: center;
+      }
+      .controls input {
+        width: 9em;
+        padding: 4px 8px;
+        border: 1px solid #c5ccd3;
+        border-radius: 5px;
+        font:
+          14px ui-monospace,
+          SFMono-Regular,
+          Menlo,
+          monospace;
+      }
+      .controls button {
+        padding: 3px 9px;
+        border: 1px solid #c5ccd3;
+        border-radius: 5px;
+        background: #fff;
+        font:
+          12px ui-monospace,
+          SFMono-Regular,
+          Menlo,
+          monospace;
+        cursor: pointer;
+      }
+      .controls .note {
+        color: #59636e;
+        font-size: 12.5px;
+      }
+      section.proposal {
+        margin: 0 0 40px;
+      }
+      .proposal header {
+        display: flex;
+        gap: 12px;
+        align-items: baseline;
+        margin-bottom: 4px;
+      }
+      .proposal .tag {
+        padding: 0 7px;
+        border-radius: 10px;
+        background: #fff;
+        border: 1px solid #d1d9e0;
+        color: #59636e;
+        font-size: 12px;
+      }
+      .proposal p {
+        margin: 0 0 4px;
+        max-width: 75em;
+      }
+      .proposal .cost {
+        color: #59636e;
+        font-size: 12.5px;
+        margin-bottom: 12px;
+      }
+      .grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(400px, 1fr));
+        gap: 14px;
+      }
+
+      /* Theme tokens (app/src/shell.css + rich/rich.css) --------------------- */
+      .t-light {
+        --bg: #ffffff;
+        --fg: #1f2328;
+        --muted: #8c959f;
+        --muted-fg: #59636e;
+        --accent: #0969da;
+        --active-line: rgba(208, 215, 222, 0.25);
+        --selection: rgba(9, 105, 218, 0.2);
+        --divider: #d1d9e0;
+        --ui-bg: #f6f8fa;
+        --ui-hover: rgba(208, 215, 222, 0.5);
+        --note: #0969da;
+        --tip: #1a7f37;
+        --important: #8250df;
+        --warning: #9a6700;
+        --caution: #d1242f;
+        --shadow: 0 8px 24px rgba(140, 149, 159, 0.25), 0 1px 3px rgba(31, 35, 40, 0.12);
+        --cm-bg: #f5f5f5;
+        --cm-fg: inherit;
+        --cm-sel: #17c;
+        --cm-border: #bbb;
+        color-scheme: light;
+      }
+      .t-dark {
+        --bg: #0d1117;
+        --fg: #e6edf3;
+        --muted: #6e7681;
+        --muted-fg: #9198a1;
+        --accent: #4493f8;
+        --active-line: rgba(110, 118, 129, 0.15);
+        --selection: rgba(56, 139, 253, 0.4);
+        --divider: #3d444d;
+        --ui-bg: #151b23;
+        --ui-hover: rgba(101, 108, 118, 0.2);
+        --note: #4493f8;
+        --tip: #3fb950;
+        --important: #ab7df8;
+        --warning: #d29922;
+        --caution: #f85149;
+        --shadow: 0 8px 24px rgba(1, 4, 9, 0.6), 0 0 0 1px rgba(1, 4, 9, 0.3);
+        --cm-bg: #333338;
+        --cm-fg: white;
+        --cm-sel: #347;
+        --cm-border: #bbb;
+        color-scheme: dark;
+      }
+      .t-sol {
+        --bg: #fdf6e3;
+        --fg: #073642;
+        --muted: #93a1a1;
+        --muted-fg: #586e75;
+        --accent: #268bd2;
+        --active-line: rgba(60, 50, 20, 0.06);
+        --selection: rgba(38, 139, 210, 0.28);
+        --divider: #ddd6c1;
+        --ui-bg: #eee8d5;
+        --ui-hover: rgba(147, 161, 161, 0.25);
+        --note: #268bd2;
+        --tip: #859900;
+        --important: #6c71c4;
+        --warning: #b58900;
+        --caution: #dc322f;
+        --shadow: 0 8px 24px rgba(88, 110, 117, 0.22), 0 1px 3px rgba(7, 54, 66, 0.12);
+        --cm-bg: #f5f5f5;
+        --cm-fg: inherit;
+        --cm-sel: #17c;
+        --cm-border: #bbb;
+        color-scheme: light;
+      }
+      .t-soldark {
+        --bg: #002b36;
+        --fg: #93a1a1;
+        --muted: #586e75;
+        --muted-fg: #839496;
+        --accent: #268bd2;
+        --active-line: rgba(147, 161, 161, 0.07);
+        --selection: rgba(38, 139, 210, 0.4);
+        --divider: #1c4752;
+        --ui-bg: #073642;
+        --ui-hover: rgba(147, 161, 161, 0.12);
+        --note: #268bd2;
+        --tip: #859900;
+        --important: #6c71c4;
+        --warning: #b58900;
+        --caution: #dc322f;
+        --shadow: 0 8px 24px rgba(0, 0, 0, 0.45), 0 0 0 1px rgba(0, 0, 0, 0.2);
+        --cm-bg: #333338;
+        --cm-fg: white;
+        --cm-sel: #347;
+        --cm-border: #bbb;
+        color-scheme: dark;
+      }
+
+      /* A mock Rich editor ----------------------------------------------------- */
+      .frame {
+        border-radius: 8px;
+        overflow: hidden;
+        box-shadow: 0 1px 3px rgba(0, 0, 0, 0.15);
+      }
+      .frame .bar {
+        display: flex;
+        justify-content: space-between;
+        padding: 4px 10px;
+        font-size: 11.5px;
+        background: var(--ui-bg);
+        color: var(--muted-fg);
+        border-bottom: 1px solid var(--divider);
+      }
+      .doc {
+        position: relative;
+        height: 430px;
+        padding: 18px 26px;
+        background: var(--bg);
+        color: var(--fg);
+        font:
+          17px/1.7 -apple-system,
+          BlinkMacSystemFont,
+          'Segoe UI',
+          'Noto Sans',
+          Helvetica,
+          Arial,
+          sans-serif;
+      }
+      .doc .h {
+        font-size: 1.5em;
+        font-weight: 600;
+        line-height: 1.25;
+        margin: 0 0 12px;
+      }
+      .doc p {
+        margin: 0 0 12px;
+      }
+      .doc .typed {
+        position: relative;
+      }
+      .doc .typed .caret {
+        display: inline-block;
+        width: 1.5px;
+        height: 1.15em;
+        margin-left: 1px;
+        vertical-align: -0.18em;
+        background: var(--fg);
+        animation: blink 1.1s steps(1) infinite;
+      }
+      @keyframes blink {
+        50% {
+          opacity: 0;
+        }
+      }
+      .anchor {
+        position: absolute;
+        left: -1px;
+        top: calc(1.7em + 3px);
+        z-index: 2;
+      }
+
+      .mono {
+        font-family: ui-monospace, SFMono-Regular, 'SF Mono', Menlo, monospace;
+      }
+
+      /* 0 · Today: CodeMirror's base theme + .pome-insert-icon ------------------ */
+      .p0 .pop {
+        border: 1px solid var(--cm-border);
+        background: var(--cm-bg);
+        color: var(--cm-fg);
+        font-family: monospace;
+        font-size: 17px;
+        min-width: 250px;
+        max-height: 10em;
+        overflow: auto;
+      }
+      .p0 .row {
+        padding: 1px 3px;
+        line-height: 1.2;
+        white-space: nowrap;
+        cursor: pointer;
+      }
+      .p0 .row.sel {
+        background: var(--cm-sel);
+        color: white;
+      }
+      .p0 .icon {
+        display: inline-block;
+        min-width: 4ch;
+        margin-right: 0.6em;
+        opacity: 0.6;
+        font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      }
+      .p0 .hint {
+        margin-left: 0.5em;
+        font-style: italic;
+      }
+      .p0 mark {
+        background: none;
+        color: inherit;
+        text-decoration: underline;
+      }
+
+      /* A · Palette: the command palette's look -------------------------------- */
+      .pA .pop {
+        width: 330px;
+        max-height: 300px;
+        overflow: auto;
+        padding: 5px;
+        border: 1px solid var(--divider);
+        border-radius: 8px;
+        background: var(--ui-bg);
+        box-shadow: var(--shadow);
+        font-size: 13px;
+        line-height: 20px;
+      }
+      .pA .row {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        padding: 3px 8px;
+        border-radius: 4px;
+        cursor: default;
+      }
+      .pA .row:hover {
+        background: var(--active-line);
+      }
+      .pA .row.sel {
+        background: var(--selection);
+      }
+      .pA .icon {
+        flex: none;
+        width: 3.6em;
+        color: var(--muted-fg);
+        font:
+          12px ui-monospace,
+          SFMono-Regular,
+          Menlo,
+          monospace;
+      }
+      .pA .label {
+        flex: 1;
+        white-space: nowrap;
+      }
+      .pA .hint {
+        color: var(--muted-fg);
+        white-space: nowrap;
+        font-size: 12px;
+      }
+      .pA mark {
+        background: none;
+        color: inherit;
+        font-weight: 700;
+      }
+
+      /* B · Blocks: Notion-like tiles, sections, key footer --------------------- */
+      .pB .pop {
+        width: 300px;
+        border: 1px solid var(--divider);
+        border-radius: 10px;
+        background: var(--bg);
+        box-shadow: var(--shadow);
+        font-size: 13.5px;
+        overflow: hidden;
+      }
+      .pB .list {
+        max-height: 318px;
+        overflow: auto;
+        padding: 4px;
+      }
+      .pB .section {
+        padding: 8px 8px 3px;
+        color: var(--muted-fg);
+        font-size: 11px;
+        font-weight: 600;
+        letter-spacing: 0.04em;
+        text-transform: uppercase;
+      }
+      .pB .row {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 4px 6px;
+        border-radius: 6px;
+        cursor: default;
+      }
+      .pB .row:hover {
+        background: var(--active-line);
+      }
+      .pB .row.sel {
+        background: var(--ui-hover);
+      }
+      .pB .tile {
+        flex: none;
+        display: grid;
+        place-items: center;
+        width: 36px;
+        height: 36px;
+        border: 1px solid var(--divider);
+        border-radius: 6px;
+        background: var(--bg);
+        font-size: 14px;
+        font-weight: 600;
+        color: var(--fg);
+      }
+      .pB .tile svg {
+        width: 18px;
+        height: 18px;
+      }
+      .pB .tile.alert {
+        border-color: color-mix(in srgb, var(--k) 45%, transparent);
+        background: color-mix(in srgb, var(--k) 10%, var(--bg));
+        color: var(--k);
+      }
+      .pB .text {
+        min-width: 0;
+        line-height: 1.3;
+      }
+      .pB .label {
+        white-space: nowrap;
+      }
+      .pB .hint {
+        color: var(--muted-fg);
+        font-size: 12px;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      .pB mark {
+        background: none;
+        color: inherit;
+        font-weight: 700;
+      }
+      .pB .foot {
+        display: flex;
+        gap: 12px;
+        padding: 6px 12px;
+        border-top: 1px solid var(--divider);
+        background: var(--ui-bg);
+        color: var(--muted-fg);
+        font-size: 11.5px;
+      }
+      .pB kbd {
+        font:
+          11px ui-monospace,
+          SFMono-Regular,
+          Menlo,
+          monospace;
+      }
+
+      /* C · Compact: glyph + label, source pill, accent bar --------------------- */
+      .pC .pop {
+        width: 270px;
+        max-height: 312px;
+        overflow: auto;
+        padding: 4px 0;
+        border: 1px solid var(--divider);
+        border-radius: 7px;
+        background: var(--ui-bg);
+        box-shadow: var(--shadow);
+        font-size: 13px;
+        line-height: 22px;
+      }
+      .pC .row {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        padding: 1px 10px 1px 8px;
+        border-left: 2px solid transparent;
+        cursor: default;
+      }
+      .pC .row:hover {
+        background: var(--active-line);
+      }
+      .pC .row.sel {
+        background: var(--selection);
+        border-left-color: var(--accent);
+      }
+      .pC .glyph {
+        flex: none;
+        width: 20px;
+        text-align: center;
+        color: var(--accent);
+        font-weight: 600;
+        font-size: 12.5px;
+      }
+      .pC .glyph svg {
+        width: 15px;
+        height: 15px;
+        vertical-align: -3px;
+      }
+      .pC .glyph.alert {
+        color: var(--k);
+      }
+      .pC .label {
+        flex: 1;
+        white-space: nowrap;
+      }
+      .pC .src {
+        padding: 0 5px;
+        border-radius: 4px;
+        background: var(--active-line);
+        color: var(--muted-fg);
+        font:
+          11px/18px ui-monospace,
+          SFMono-Regular,
+          Menlo,
+          monospace;
+        white-space: nowrap;
+      }
+      .pC .row.sel .src {
+        background: var(--bg);
+      }
+      .pC mark {
+        background: none;
+        color: var(--accent);
+        font-weight: 600;
+      }
+
+      /* D · Preview side panel --------------------------------------------------- */
+      .pD .anchor {
+        display: flex;
+        align-items: flex-start;
+        gap: 6px;
+      }
+      .pD .pop,
+      .pD .info {
+        border: 1px solid var(--divider);
+        border-radius: 8px;
+        background: var(--ui-bg);
+        box-shadow: var(--shadow);
+      }
+      .pD .pop {
+        width: 176px;
+        max-height: 300px;
+        overflow: auto;
+        padding: 4px;
+        font-size: 13px;
+        line-height: 20px;
+      }
+      .pD .row {
+        display: flex;
+        gap: 7px;
+        align-items: center;
+        padding: 2px 7px;
+        border-radius: 4px;
+        white-space: nowrap;
+        cursor: default;
+      }
+      .pD .row:hover {
+        background: var(--active-line);
+      }
+      .pD .row.sel {
+        background: var(--selection);
+      }
+      .pD .glyph {
+        flex: none;
+        width: 18px;
+        text-align: center;
+        color: var(--muted-fg);
+        font-size: 12px;
+        font-weight: 600;
+      }
+      .pD .glyph svg {
+        width: 14px;
+        height: 14px;
+        vertical-align: -2px;
+      }
+      .pD .glyph.alert {
+        color: var(--k);
+      }
+      .pD mark {
+        background: none;
+        color: inherit;
+        font-weight: 700;
+      }
+      .pD .info {
+        width: 168px;
+        padding: 10px 12px;
+        font-size: 12.5px;
+        line-height: 1.45;
+      }
+      .pD .info b {
+        display: block;
+        margin-bottom: 2px;
+        font-size: 13px;
+      }
+      .pD .info .desc {
+        color: var(--muted-fg);
+        margin-bottom: 8px;
+      }
+      .pD .info pre {
+        margin: 0;
+        padding: 6px 8px;
+        border-radius: 5px;
+        background: var(--bg);
+        border: 1px solid var(--divider);
+        font:
+          11.5px/1.45 ui-monospace,
+          SFMono-Regular,
+          Menlo,
+          monospace;
+        white-space: pre-wrap;
+      }
+      .pD .info .alias {
+        margin-top: 8px;
+        color: var(--muted-fg);
+        font-size: 11.5px;
+      }
+
+      .empty {
+        padding: 6px 10px;
+        color: var(--muted-fg);
+        font-size: 13px;
+        font-style: italic;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>Slash menu — design proposals</h1>
+    <p class="lede">
+      Gate note <b>G4</b> (“the slash menu popup could look nicer”). The current popup and four
+      proposals, each in the four palettes (GitHub light / dark, Solarized light / dark), over a
+      mock Rich page at its real size (17 px). Type a filter below (as after <code>/</code>) and use
+      <kbd>↑</kbd> <kbd>↓</kbd> to move the selection in every frame; hover works too. Pick one (or
+      mix parts: “B with C’s source pills”), and it gets implemented on <code>feat/rich-view</code>.
+      The same popup serves <code>;;</code> and the palette’s “Insert…” in the Editor view.
+    </p>
+
+    <div class="controls">
+      <label
+        >Filter after <span class="mono">/</span>
+        <input id="q" autocomplete="off" spellcheck="false" placeholder="(empty)"
+      /></label>
+      <span>Try:</span>
+      <button data-q="">(empty)</button>
+      <button data-q="h">h</button>
+      <button data-q="note">note</button>
+      <button data-q="li">li</button>
+      <button data-q="4x3">4x3</button>
+      <button data-q="zzz">zzz</button>
+      <span class="note"
+        >Filtering is a simplified copy of pome’s (subsequence + full aliases first); “zzz” closes
+        the real popup.</span
+      >
+    </div>
+
+    <div id="out"></div>
+
+    <script>
+      // Items: app/src/insert-picker.ts (label, hint, source icon, alias), plus a
+      // rendered glyph and a section for the proposals that use them.
+      const SVG = {
+        link: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M6.5 9.5l3-3"/><path d="M7.2 4.8l1-1a2.6 2.6 0 013.7 3.7l-1 1"/><path d="M8.8 11.2l-1 1a2.6 2.6 0 01-3.7-3.7l1-1"/></svg>',
+        image:
+          '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"><rect x="2" y="3" width="12" height="10" rx="1.5"/><circle cx="5.8" cy="6.3" r="1.1"/><path d="M2.5 12l3.8-3.6 2.6 2.4 1.8-1.6L13.5 12"/></svg>',
+        table:
+          '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><rect x="2" y="3" width="12" height="10" rx="1.5"/><path d="M2 6.5h12M2 9.8h12M6.2 3v10M9.8 3v10"/></svg>',
+        code: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5.5 4.5L2 8l3.5 3.5M10.5 4.5L14 8l-3.5 3.5"/></svg>',
+        mermaid:
+          '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"><rect x="1.5" y="2" width="5" height="4" rx="1"/><rect x="9.5" y="10" width="5" height="4" rx="1"/><path d="M4 6v6h5.5" stroke-linecap="round"/><path d="M8 10.5l1.5 1.5L8 13.5" stroke-linecap="round"/></svg>',
+        task: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="2.5" width="11" height="11" rx="2.5"/><path d="M5.3 8.2l1.9 1.9 3.6-4"/></svg>',
+        bullet:
+          '<svg viewBox="0 0 16 16" fill="currentColor"><circle cx="3" cy="4.5" r="1.3"/><circle cx="3" cy="11.5" r="1.3"/><rect x="6" y="3.8" width="8.5" height="1.4" rx=".7"/><rect x="6" y="10.8" width="8.5" height="1.4" rx=".7"/></svg>',
+        quote:
+          '<svg viewBox="0 0 16 16" fill="currentColor"><rect x="2" y="2.5" width="1.8" height="11" rx=".9"/><rect x="6" y="4" width="8" height="1.4" rx=".7"/><rect x="6" y="7.3" width="8" height="1.4" rx=".7"/><rect x="6" y="10.6" width="5" height="1.4" rx=".7"/></svg>',
+        alert:
+          '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="8" cy="8" r="6"/><path d="M8 7.2v3.8" stroke-linecap="round"/><circle cx="8" cy="5" r=".5" fill="currentColor"/></svg>',
+        hr: '<svg viewBox="0 0 16 16" fill="currentColor"><rect x="1.5" y="7.3" width="13" height="1.4" rx=".7"/></svg>',
+        details:
+          '<svg viewBox="0 0 16 16" fill="currentColor"><path d="M4 3.5l5 4.5-5 4.5z"/><rect x="10" y="7.3" width="4.5" height="1.4" rx=".7"/></svg>',
+      };
+      const ALERT_SRC = (k) => `> [!${k.toUpperCase()}]\n> `;
+      const alert = (k, hint) => ({
+        id: 'alert-' + k.toLowerCase(),
+        label: 'Alert: ' + k,
+        hint,
+        icon: '[!]',
+        alias: 'callout admonition' + (k === 'Note' ? ' note' : ''),
+        glyph: SVG.alert,
+        color: k.toLowerCase(),
+        section: 'Alerts',
+        src: ALERT_SRC(k),
+        desc: `A GitHub alert box (${hint}).`,
+      });
+      const heading = (n) => ({
+        id: 'h' + n,
+        label: 'Heading ' + n,
+        hint: '#'.repeat(n),
+        icon: '#'.repeat(n),
+        alias: `h${n} title`,
+        glyph: 'H' + n,
+        section: 'Text',
+        src: '#'.repeat(n) + ' ',
+        desc: ['Big', 'Medium', 'Small'][n - 1] + ' section heading.',
+      });
+      const ITEMS = [
+        {
+          id: 'link',
+          label: 'Link',
+          hint: '[text](url)',
+          icon: '[]()',
+          alias: 'url href',
+          glyph: SVG.link,
+          section: 'Inline',
+          src: '[text](url)',
+          desc: 'A link, text then URL (Tab moves on).',
+        },
+        {
+          id: 'image',
+          label: 'Image',
+          hint: '![alt](path)',
+          icon: '![]',
+          alias: 'picture img',
+          glyph: SVG.image,
+          section: 'Inline',
+          src: '![alt text](path)',
+          desc: 'An image from a path or URL.',
+        },
+        {
+          id: 'table',
+          label: 'Table',
+          hint: '3 × 2 · or type a size: 5x3',
+          icon: '|-|',
+          alias: 'grid',
+          glyph: SVG.table,
+          section: 'Blocks',
+          src: '| Column 1 | Column 2 | Column 3 |\n| -------- | -------- | -------- |\n|          |          |          |\n|          |          |          |',
+          desc: 'A 3 × 2 table, edited as a grid. Type a size: 5x3.',
+        },
+        {
+          id: 'code',
+          label: 'Code Block',
+          hint: '```lang',
+          icon: '```',
+          alias: 'fence snippet',
+          glyph: SVG.code,
+          section: 'Blocks',
+          src: '```lang\n\n```',
+          desc: 'Fenced code, with its language.',
+        },
+        {
+          id: 'math',
+          label: 'Math Block',
+          hint: '$$ … $$',
+          icon: '$$',
+          alias: 'latex equation formula',
+          glyph: '∑',
+          section: 'Blocks',
+          src: '$$\n\n$$',
+          desc: 'A display equation (LaTeX).',
+        },
+        {
+          id: 'mermaid',
+          label: 'Mermaid Diagram',
+          hint: '```mermaid',
+          icon: '◇→',
+          alias: 'chart flowchart graph',
+          glyph: SVG.mermaid,
+          section: 'Blocks',
+          src: '```mermaid\n\n```',
+          desc: 'A diagram from text: flowchart, sequence…',
+        },
+        {
+          id: 'footnote',
+          label: 'Footnote',
+          hint: '[^n] + definition at the end',
+          icon: '[^]',
+          alias: 'reference fn',
+          glyph: '¹',
+          section: 'Inline',
+          src: '[^1]   …   [^1]: ',
+          desc: 'A footnote mark here, its definition at the end.',
+        },
+        {
+          id: 'task',
+          label: 'Task List',
+          hint: '- [ ]',
+          icon: '[ ]',
+          alias: 'todo checkbox checklist',
+          glyph: SVG.task,
+          section: 'Lists',
+          src: '- [ ] ',
+          desc: 'A to-do item with a checkbox.',
+        },
+        {
+          id: 'bullet',
+          label: 'Bullet List',
+          hint: '-',
+          icon: '-',
+          alias: 'ul unordered',
+          glyph: SVG.bullet,
+          section: 'Lists',
+          src: '- ',
+          desc: 'A simple bulleted list.',
+        },
+        {
+          id: 'numbered',
+          label: 'Numbered List',
+          hint: '1.',
+          icon: '1.',
+          alias: 'ol ordered',
+          glyph: '1.',
+          section: 'Lists',
+          src: '1. ',
+          desc: 'A list with numbers.',
+        },
+        {
+          id: 'quote',
+          label: 'Quote',
+          hint: '>',
+          icon: '>',
+          alias: 'blockquote',
+          glyph: SVG.quote,
+          section: 'Text',
+          src: '> ',
+          desc: 'A quotation.',
+        },
+        alert('Note', 'useful information'),
+        alert('Tip', 'helpful advice'),
+        alert('Important', 'key information'),
+        alert('Warning', 'needs attention'),
+        alert('Caution', 'negative outcomes'),
+        heading(1),
+        heading(2),
+        heading(3),
+        {
+          id: 'hr',
+          label: 'Horizontal Rule',
+          hint: '---',
+          icon: '---',
+          alias: 'divider separator line',
+          glyph: SVG.hr,
+          section: 'Blocks',
+          src: '---',
+          desc: 'A divider line.',
+        },
+        {
+          id: 'details',
+          label: 'Details',
+          hint: '<details> collapsible',
+          icon: '▸',
+          alias: 'collapsible summary toggle',
+          glyph: SVG.details,
+          section: 'Blocks',
+          src: '<details>\n<summary>Summary</summary>\n\n</details>',
+          desc: 'A collapsible section (toggle).',
+        },
+      ];
+      const SECTIONS = ['Text', 'Lists', 'Blocks', 'Alerts', 'Inline'];
+      // B's unfiltered order: headings first (Notion).
+      const B_ORDER = [
+        'h1',
+        'h2',
+        'h3',
+        'quote',
+        'bullet',
+        'numbered',
+        'task',
+        'table',
+        'code',
+        'math',
+        'mermaid',
+        'hr',
+        'details',
+      ];
+      const bRank = (it) => {
+        const i = B_ORDER.indexOf(it.id);
+        return i < 0 ? 99 : i;
+      };
+
+      // Simplified pome filter: subsequence on the label (contiguous / word starts
+      // score higher), alias words; a full alias ranks first; a table size wins.
+      function subseq(q, s) {
+        q = q.toLowerCase();
+        const t = s.toLowerCase();
+        const pos = [];
+        let j = 0,
+          score = 0;
+        for (let i = 0; i < t.length && j < q.length; i++)
+          if (t[i] === q[j]) {
+            score +=
+              (pos.length && pos[pos.length - 1] === i - 1 ? 3 : 1) +
+              (i === 0 || t[i - 1] === ' ' ? 4 : 0);
+            pos.push(i);
+            j++;
+          }
+        return j === q.length ? { pos, score } : null;
+      }
+      function filter(q) {
+        q = q.trim();
+        if (!q) return ITEMS.map((item) => ({ item, pos: [] }));
+        const out = [];
+        const m = /^(?:t|ta|tab|tabl|table)?(\d{1,2})[x×*](\d{1,2})$/i.exec(q);
+        if (m) {
+          const c = +m[1],
+            r = +m[2];
+          const t = ITEMS.find((i) => i.id === 'table');
+          out.push({
+            score: Infinity,
+            i: -1,
+            pos: [],
+            item: {
+              ...t,
+              label: `Table ${c} × ${r}`,
+              hint: `${c} column${c > 1 ? 's' : ''} × ${r} row${r > 1 ? 's' : ''}`,
+              desc: `A ${c} × ${r} table, edited as a grid.`,
+            },
+          });
+        }
+        ITEMS.forEach((item, i) => {
+          const a = subseq(q, item.label),
+            b = item.alias && subseq(q, item.alias);
+          if (!a && !b) return;
+          const exact = item.alias && item.alias.split(' ').includes(q.toLowerCase());
+          out.push({
+            item,
+            i,
+            pos: a ? a.pos : [],
+            score: exact ? 1e9 : Math.max(a ? a.score : 0, b ? b.score - 1 : 0),
+          });
+        });
+        return out.sort((x, y) => y.score - x.score || x.i - y.i);
+      }
+      const esc = (s) =>
+        s.replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' })[c]);
+      function marked(label, pos) {
+        let h = '';
+        const set = new Set(pos);
+        for (let i = 0; i < label.length; i++) {
+          const ch = esc(label[i]);
+          h += set.has(i) ? `<mark>${ch}</mark>` : ch;
+        }
+        return h.replace(/<\/mark><mark>/g, '');
+      }
+      const kcol = (it) => (it.color ? ` alert" style="--k: var(--${it.color})` : '');
+
+      // One renderer per proposal: (results, selected index, query) → popup HTML.
+      const PROPOSALS = [
+        {
+          key: 'p0',
+          name: '0 · Today',
+          tag: 'reference',
+          about:
+            'CodeMirror’s default completion popup: fixed grey / navy colors (the same in GitHub and Solarized), monospace at the editor’s 17 px, italic hint, underlined match, 8 rows tall.',
+          cost: 'What ships now.',
+          render: (rs, sel) =>
+            `<div class="pop">${rs
+              .map(
+                (r, i) =>
+                  `<div class="row${i === sel ? ' sel' : ''}"><span class="icon">${esc(r.item.icon)}</span>${marked(r.item.label, r.pos)}<span class="hint">${esc(r.item.hint)}</span></div>`,
+              )
+              .join('')}</div>`,
+        },
+        {
+          key: 'pA',
+          name: 'A · Palette',
+          tag: 'smallest change',
+          about:
+            'Dressed like the command palette (Cmd+Shift+P): the theme’s UI background, rounded corners and shadow, system font at 13 px, selection in the theme’s selection tint, bold match, hint right-aligned and muted. Same rows and order as today.',
+          cost: 'Cost: CSS only (theme the .cm-tooltip-autocomplete), every palette right; no bundle change.',
+          render: (rs, sel) =>
+            `<div class="pop">${rs
+              .map(
+                (r, i) =>
+                  `<div class="row${i === sel ? ' sel' : ''}"><span class="icon">${esc(r.item.icon)}</span><span class="label">${marked(r.item.label, r.pos)}</span><span class="hint">${esc(r.item.hint)}</span></div>`,
+              )
+              .join('')}</div>`,
+        },
+        {
+          key: 'pB',
+          name: 'B · Blocks',
+          tag: 'Notion-like',
+          about:
+            'Two-line rows with a drawn icon tile (H1, list, table, code… alerts tinted in their Preview color) and a muted line under the name. Unfiltered, the list is grouped (Text, Lists, Blocks, Alerts, Inline: headings first); once you type, one ranked list without headers. A footer recalls the keys. Taller rows: about 7 items visible.',
+          cost: 'Cost: CSS + a small icon set (inline SVG, ~2 KB in the lazy picker chunk) + CodeMirror sections + a footer; the unfiltered order changes (headings first).',
+          render: (rs, sel, q) => {
+            const row = (r, i) =>
+              `<div class="row${i === sel ? ' sel' : ''}"><span class="tile${kcol(r.item)}">${r.item.glyph}</span><span class="text"><div class="label">${marked(r.item.label, r.pos)}</div><div class="hint">${esc(r.item.hint)}</div></span></div>`;
+            let body;
+            if (!q.trim()) {
+              body = '';
+              let i = 0;
+              for (const s of SECTIONS) {
+                body += `<div class="section">${s}</div>`;
+                for (const r of rs
+                  .filter((r) => r.item.section === s)
+                  .sort((a, b) => bRank(a.item) - bRank(b.item)))
+                  body += row(r, i++);
+              }
+            } else body = rs.map(row).join('');
+            return `<div class="pop"><div class="list">${body}</div><div class="foot"><span><kbd>↑↓</kbd> move</span><span><kbd>↵</kbd> insert</span><span><kbd>esc</kbd> keep text</span></div></div>`;
+          },
+          order: (rs, q) =>
+            q.trim()
+              ? rs
+              : SECTIONS.flatMap((s) =>
+                  rs
+                    .filter((r) => r.item.section === s)
+                    .sort((a, b) => bRank(a.item) - bRank(b.item)),
+                ),
+        },
+        {
+          key: 'pC',
+          name: 'C · Compact',
+          tag: 'dense',
+          about:
+            'One dense line per item: a drawn glyph in the accent color (alerts in their own), the name, and the markdown it inserts as a small monospace pill on the right. The selected row gets an accent bar on its left edge; matched letters in the accent color. Narrow (270 px), 13 rows visible.',
+          cost: 'Cost: CSS + the icon set (~2 KB, lazy chunk); order as today.',
+          render: (rs, sel) =>
+            `<div class="pop">${rs
+              .map(
+                (r, i) =>
+                  `<div class="row${i === sel ? ' sel' : ''}"><span class="glyph${kcol(r.item)}">${r.item.glyph}</span><span class="label">${marked(r.item.label, r.pos)}</span><span class="src">${esc(r.item.icon)}</span></div>`,
+              )
+              .join('')}</div>`,
+        },
+        {
+          key: 'pD',
+          name: 'D · With preview',
+          tag: 'explains',
+          about:
+            'A short list (glyph + name) and, beside it, a panel for the selected item: what it is, the exact markdown it will insert, the alias words that find it. Teaches the markdown; takes more room (flips to the left near the window edge).',
+          cost: 'Cost: CSS + icon set + CodeMirror’s info panel (descriptions per item, ~1 KB); order as today.',
+          render: (rs, sel) => {
+            const it = rs[sel] && rs[sel].item;
+            const list = `<div class="pop">${rs
+              .map(
+                (r, i) =>
+                  `<div class="row${i === sel ? ' sel' : ''}"><span class="glyph${kcol(r.item)}">${r.item.glyph}</span>${marked(r.item.label, r.pos)}</div>`,
+              )
+              .join('')}</div>`;
+            const info = it
+              ? `<div class="info"><b>${esc(it.label)}</b><div class="desc">${esc(it.desc)}</div><pre>${esc(it.src)}</pre>${it.alias ? `<div class="alias">Also: ${esc(it.alias.split(' ').join(', '))}</div>` : ''}</div>`
+              : '';
+            return list + info;
+          },
+        },
+      ];
+      const THEMES = [
+        ['t-light', 'GitHub light'],
+        ['t-dark', 'GitHub dark'],
+        ['t-sol', 'Solarized light'],
+        ['t-soldark', 'Solarized dark'],
+      ];
+
+      let query = '';
+      let sel = 0;
+      function draw() {
+        const rs = filter(query);
+        const out = document.getElementById('out');
+        out.innerHTML = PROPOSALS.map((p) => {
+          const ordered = p.order ? p.order(rs, query) : rs;
+          const n = ordered.length;
+          const s = n ? Math.min(sel, n - 1) : -1;
+          const pop = n ? p.render(ordered, s, query) : p.key === 'p0' ? '' : '';
+          return `<section class="proposal"><header><h2>${p.name}</h2><span class="tag">${p.tag}</span></header>
+      <p>${p.about}</p><div class="cost">${p.cost}</div>
+      <div class="grid">${THEMES.map(
+        ([cls, name]) => `
+        <div class="frame ${cls} ${p.key}">
+          <div class="bar"><span>notes.md</span><span>${name} · Rich</span></div>
+          <div class="doc">
+            <div class="h">Weekly notes</div>
+            <p>Shipping the slash menu this week; the grid editing landed yesterday.</p>
+            <div class="typed">/${esc(query)}<span class="caret"></span>
+              <div class="anchor">${n ? pop : ''}</div>
+            </div>
+          </div>
+        </div>`,
+      ).join('')}</div></section>`;
+        }).join('');
+        for (const pop of out.querySelectorAll('.pop')) {
+          const r = pop.querySelector('.row.sel');
+          const list = pop.querySelector('.list') || pop;
+          if (r)
+            list.scrollTop =
+              Math.max(0, r.offsetTop - list.clientHeight + r.offsetHeight + 8) *
+              (r.offsetTop + r.offsetHeight > list.clientHeight ? 1 : 0);
+        }
+      }
+      const input = document.getElementById('q');
+      input.addEventListener('input', () => {
+        query = input.value;
+        sel = 0;
+        draw();
+      });
+      input.addEventListener('keydown', (e) => {
+        const n = filter(query).length;
+        if (e.key === 'ArrowDown') {
+          sel = Math.min(sel + 1, n - 1);
+          e.preventDefault();
+          draw();
+        }
+        if (e.key === 'ArrowUp') {
+          sel = Math.max(sel - 1, 0);
+          e.preventDefault();
+          draw();
+        }
+      });
+      for (const b of document.querySelectorAll('[data-q]'))
+        b.addEventListener('click', () => {
+          input.value = query = b.dataset.q;
+          sel = 0;
+          draw();
+          input.focus();
+        });
+      draw();
+      input.focus();
+    </script>
+  </body>
+</html>

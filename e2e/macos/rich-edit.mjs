@@ -1,4 +1,4 @@
-// Writing in Rich (RICH_SPEC §4, §7): `rich.enabled` turned on, `Cmd+5`,
+// Writing in Rich (RICH_SPEC §4, §7): `rich.enabled` turned on, `Cmd+1`,
 // typing next to hidden markers, the slash menu (`/tab` + Return inserts a
 // table, one `Cmd+Z` restores the empty line, `/h2` a heading), then save:
 // the markdown on disk is exactly what was typed (no table, no `/tab`).
@@ -16,7 +16,7 @@ export default async function richEdit(t) {
     await t.waitLog(on, /settings changed/, 5000);
     await t.sleep(500);
     const rich = t.mark();
-    t.keyCode(t.KEY.digit[5], ['command']);
+    t.keyCode(t.KEY.digit[1], ['command']);
     await t.waitLog(rich, /^view · rich · editor$/, 3000);
     await t.sleep(300);
 

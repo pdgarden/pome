@@ -100,17 +100,40 @@ export interface CompletionOptions {
   insertTrigger: string;
 }
 
-/** The insert picker's row icon: the markdown it inserts, in short. */
-const insertIcon = {
+interface InsertRow {
+  insertIcon?: string;
+  insertGlyph?: string;
+  insertTone?: string;
+}
+
+/**
+ * Insert picker rows (RICH_SPEC §7, gate G4 "Compact"): a drawn glyph before
+ * the label (the picker's own constant SVG / text), the markdown it inserts
+ * in a pill after it.
+ */
+const insertGlyph = {
   render: (c: object): HTMLElement | null => {
-    const icon = (c as { insertIcon?: string }).insertIcon;
-    if (!icon) return null;
+    const r = c as InsertRow;
+    if (!r.insertGlyph) return null;
     const el = document.createElement('span');
-    el.className = 'pome-insert-icon';
-    el.textContent = icon;
+    el.className = 'pome-insert-glyph';
+    if (r.insertTone) el.dataset.tone = r.insertTone;
+    el.innerHTML = r.insertGlyph;
     return el;
   },
   position: 20,
+};
+
+const insertSrc = {
+  render: (c: object): HTMLElement | null => {
+    const icon = (c as InsertRow).insertIcon;
+    if (!icon) return null;
+    const el = document.createElement('span');
+    el.className = 'pome-insert-src';
+    el.textContent = icon;
+    return el;
+  },
+  position: 90,
 };
 
 /**
@@ -131,7 +154,7 @@ export function markdownCompletion(host: CompletionHost, o: CompletionOptions): 
       override: o.suggest ? [source, insertSource] : [insertSource],
       icons: false,
       activateOnTypingDelay: 50,
-      addToOptions: [insertIcon],
+      addToOptions: [insertGlyph, insertSrc],
     }),
   ];
 }
