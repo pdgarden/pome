@@ -1,5 +1,6 @@
-// Rich's view keys (RICH_SPEC §3, Rich gate G1), `rich.enabled` turned on
-// while the app runs (the View menu gains Rich): `Mod+1` Rich, `Mod+2`
+// Rich's view keys (RICH_SPEC §3, Rich gate G1), `rich.enabled` (on by
+// default) turned off then on while the app runs (the View menu loses, then
+// gains Rich): `Mod+1` Rich, `Mod+2`
 // Preview; Zen toggled over Rich (`Mod+Alt+K Z`), and left by Preview.
 // Physical digits; letters typed as characters.
 import { writeFileSync } from 'node:fs';
@@ -11,6 +12,10 @@ export default async function richViews(t) {
   const f = t.file('rich.md', '# Rich\n\nSome **bold** text.\n');
   await t.open([f]);
   try {
+    const off = t.mark();
+    writeFileSync(settings, '{ "defaultView": "split", "rich.enabled": false }\n');
+    await t.waitLog(off, /settings changed/, 5000);
+    await t.sleep(500);
     const on = t.mark();
     writeFileSync(settings, '{ "defaultView": "split", "rich.enabled": true }\n');
     await t.waitLog(on, /settings changed/, 5000);

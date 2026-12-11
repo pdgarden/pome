@@ -259,7 +259,7 @@ function redrawRich(): void {
 
 /** `rich.enabled` (RICH_SPEC §3 "Rollout"). */
 function richEnabled(): boolean {
-  return settings?.['rich.enabled'] ?? false;
+  return settings?.['rich.enabled'] ?? true;
 }
 
 /** The active tab is shown in Rich, with its extension loaded. */
