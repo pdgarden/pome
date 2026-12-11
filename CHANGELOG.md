@@ -2,6 +2,28 @@
 
 All notable changes to pome. Versions follow [SemVer](https://semver.org); release candidates are tagged `vX.Y.Z-rc.N`. Sections after the first are generated from the commit log by `npm run release:prepare` (git-cliff), then edited.
 
+## 0.2.0 — 2026-12-11
+
+Rich view: write markdown while it is drawn as the preview draws it, now the default view. macOS only (12+, universal). Not notarized: see [First open](docs/guide.md#first-open).
+
+### Features
+
+- **Rich view**: headings at size, emphasis, links, lists and task boxes drawn inline; the markers show only where the cursor is. Math, Mermaid, HTML blocks, images and front matter drawn from the renderer, with their source under the cursor. The markdown stays the document: what you type is what is saved. See [Rich](docs/guide.md#rich).
+- **Tables** edit as a grid in Rich: click a cell and type, `Tab` / `Return` / arrows between cells, `+` and row / column menus on hover, **Table: Edit as Source (Rich)**.
+- **Slash menu**: `/` on an empty line inserts a heading, a to-do, a table (`5x3`), code, math, a callout, a divider, a toggle… (`rich.slashMenu`).
+- **Folding** from a chevron on hover of a heading, remembered per file; `rich.revealAll` always shows every marker.
+- **View: Cycle Views** (`⌘;`) steps through the views listed in `cycleViews` (Rich and Preview by default).
+
+### Changed
+
+- Views are Editor, Rich, Split and Preview; new tabs open in Rich (`"rich.enabled": false` turns Rich off, `"defaultView": "editor"` opens files as source).
+- Zen is a toggle over the Editor or Rich (`⌥⌘K Z`), no longer a view of its own.
+- Shortcuts: `⌘1` Rich, `⌘2` Preview (were Zen, Editor); Editor and Split have no default key (add one in `keybindings.json`). The status bar's view switcher is a compact menu.
+
+### Fixes
+
+- Auto save waits while a completion popup is open.
+
 ## 0.1.0 — 2026-12-06
 
 First release, macOS only (12+, universal). Same app as 0.1.0-rc.1, which passed the owner's daily-use review with no changes: see the 0.1.0-rc.1 notes below for the features. Not notarized: see [First open](docs/guide.md#first-open).
