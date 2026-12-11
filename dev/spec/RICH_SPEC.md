@@ -1,6 +1,6 @@
 # Rich view specification
 
-Status: **adopted** (2026-12-07) as Phase 8 (steps 32–36, `dev/PLAN.md`), before Windows / Linux (Phase 9). From the owner's backlog item "Rendered (WYSIWYG, Notion-like) editing mode" (gate 5). This file is the reference for the Rich view; the edits listed in §12 go into `EDITOR_SPEC.md` with the step that builds each behavior. Built on `main` behind `rich.enabled` until the Rich review gate (§3 "Rollout").
+Status: **adopted** (2026-12-07) as Phase 8 (steps 32–36, `dev/PLAN.md`), before Windows / Linux (Phase 9). From the owner's backlog item "Rendered (WYSIWYG, Notion-like) editing mode" (gate 5). This file is the reference for the Rich view; the edits listed in §12 go into `EDITOR_SPEC.md` with the step that builds each behavior. Built on the local branch `feat/rich-view`, behind `rich.enabled`, until the Rich review gate (§3 "Rollout").
 
 Conventions: as `EDITOR_SPEC.md` (**MUST** / **SHOULD** / **MAY**, `Mod`, "Preview"). "E §n" = `EDITOR_SPEC.md`, "R §n" = `RENDERING_SPEC.md`.
 
@@ -38,7 +38,7 @@ Conventions: as `EDITOR_SPEC.md` (**MUST** / **SHOULD** / **MAY**, `Mod`, "Previ
 - Rich is per tab and remembered per file like the other views (E §6, §11); `defaultView` accepts `rich`; `--view rich` on the CLI.
 - `defaultView: auto` picks **Rich instead of Editor** (`split` if the window is ≥ `1100px` wide, else `rich`, was `editor`), but only from the release **after** the one that turns Rich on by default: a new view is not forced on users the day it ships. Users who want source by default set `defaultView: editor`.
 - **Zen** keeps the rendering of the view it was entered from: from Rich, Rich without chrome; from Editor (or Split, Preview), source. Zen from Rich uses the Rich column width (the Preview's, not `editor.wrapColumn`); `Mod+1` again goes back to Rich; per-file state records Zen with "entered from Rich" (as it already records the view Zen was entered from, E §6).
-- **Rollout**: Rich is built on `main` behind the setting `rich.enabled` (default `false` until the Rich review gate, then `true`). Off: no switcher button, View menu item, palette command or `Mod+5`; `--view rich`, `defaultView: rich` and a saved per-file `rich` view open as Editor. This keeps `main` releasable (0.1.x fixes) while the phase is in progress.
+- **Rollout**: Rich is built on the branch `feat/rich-view` (merged into `main` at the Rich review gate, `AGENTS.md` → Git conventions) behind the setting `rich.enabled` (default `false` while the phase is in progress, `true` from the gate). Off: no switcher button, View menu item, palette command or `Mod+5`; `--view rich`, `defaultView: rich` and a saved per-file `rich` view open as Editor. The setting stays after the gate as the way to turn Rich off.
 - **Older versions**: a 0.1.x reading `view: rich` from per-file state or `defaultView: rich` from settings MUST fall back to Editor (no error, no lost state). Checked in the spike (§14); fixed in a 0.1.x release if it fails, before Rich ships.
 - **Layout**: one pane, the text in a centered column whose width is the Preview's content width (R §2), the Preview's background and typography (§8). No gutter: no line numbers, no fold markers in a gutter (§9).
 - **Switching keeps the position** (E §6): Editor ↔ Rich keep the top visible source line and the cursor; Rich ↔ Preview and Rich ↔ Split use the existing mapping (an editor pane is an editor pane, only heights differ).
@@ -175,12 +175,12 @@ Delivered in two stages: first a table is a replaced block like display math (re
 5. `defaultView: auto` picks Rich instead of Editor below `1100px` (§3), from the release after Rich is on by default.
 6. A heading's revealed `##` goes in the left margin, the text doesn't move (§5).
 7. Rich is Phase 8, before Windows / Linux (Phase 9): the owner uses macOS daily, and Phase 9's per-engine CI / visual baselines then cover Rich in one pass.
-8. Trunk-based with `rich.enabled` (§3 "Rollout") rather than a long-lived feature branch.
+8. ~~Trunk-based with `rich.enabled` rather than a long-lived feature branch.~~ Changed 2026-12-08: one local branch `feat/rich-view` for the phase, still behind `rich.enabled` (§3 "Rollout"), to skip the PR / CI round trip per step.
 9. Tables ship as a source-revealing block first; the grid is a separate step (§6).
 
 ## 14. Risks and a first spike
 
-The first step of the phase SHOULD be a spike (one session, throwaway branch) that answers:
+The first step of the phase SHOULD be a spike (one session; prototype code on a throwaway branch off `feat/rich-view`, only its findings kept) that answers:
 
 | Risk | Check | If it fails |
 |---|---|---|

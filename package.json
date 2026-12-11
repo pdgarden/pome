@@ -13,6 +13,7 @@
     "lint": "eslint . && prettier --check .",
     "format": "prettier --write .",
     "typecheck": "tsc --noEmit",
+    "ci:local": "sh scripts/ci-local.sh",
     "bench": "cargo bench -p pome-render",
     "tauri": "tauri",
     "e2e": "node e2e/run-macos.mjs",

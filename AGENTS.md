@@ -24,6 +24,7 @@ Rust needs `~/.cargo/env` in the shell (`source ~/.cargo/env` if `cargo` isn't f
 | Rust tests | `cargo test --workspace` |
 | Lint | `npm run lint` (ESLint + Prettier) · `cargo clippy --workspace --all-targets -- -D warnings` · `cargo fmt --all --check` |
 | Typecheck | `npm run typecheck` |
+| All CI checks locally (Phase 8 branch) | `npm run ci:local` (lint, typecheck, tests, build, release checks, fmt, clippy, cargo test) · `-- --visual` adds the baselines |
 | E2E (macOS, local) | `npm run e2e [-- scenario…]` on the release `.app` (screen unlocked, Accessibility for the terminal; own instance + temp `HOME`) · memory: `npm run e2e:memory` |
 | Visual baselines | `npm run visual` (Playwright WebKit, preview × corpus × themes) · `npm run visual:update`, then review the PNG diff (CI's `visual` job is the reference: `update-visual` dispatch) |
 | Benchmarks | `npm run bench` (criterion, `pome-render`) |
@@ -71,10 +72,12 @@ docs/                   user documentation (from step 31)
 ## Git conventions
 
 - **Trunk-based**: `main` is always green and releasable. Work on short-lived branches `feat/…`, `fix/…`, `docs/…`, `chore/…`, merged by PR (squash) so CI runs before `main`. `main` is protected: every change, even a one-line status fix, goes through a PR (a `docs/…` branch).
+- **Exception, Phase 8 (Rich view)**: the whole phase lives on one local branch `feat/rich-view` (from the briefs to the Rich review gate), one commit per step (fix-ups as extra commits) that includes the `dev/PROGRESS.md` update; no PR per step. Before each commit run `npm run ci:local` (the CI `checks` + `macos` jobs; `-- --visual` adds the baselines). The branch is **not pushed** until the owner says so; it reaches `main` by one PR at the gate, not squashed (rebase or merge, so each step stays a commit).
 - **Conventional Commits**: `type(scope): summary` (imperative, lower case, no final period).
   - Types: `feat` `fix` `perf` `refactor` `docs` `test` `build` `ci` `chore`.
   - Scopes (optional): `editor`, `preview`, `render`, `files`, `cli`, `app`, `settings`, `bench`, `dev`.
   - Breaking change (settings / `keybindings.json` format, CLI flags): `type(scope)!: …` and a `BREAKING CHANGE: …` footer.
   - A plan step ends with one commit naming it: `feat(editor): insert picker (step 27)`; a squash-merged PR takes the same form as its title.
 - **Versions**: SemVer, `0.x` while the app moves fast (the first release is `0.1.0`); `1.0.0` once settings, `keybindings.json` and CLI flags are stable. Release candidates are tags `vX.Y.Z-rc.N` on `main` (no release branches); the release process itself is in step 31.
+- **Never push without the owner's explicit approval**, each time (any branch, tag or PR to `pdgarden/pome`): commit locally, then ask.
 - Commit / push identity: the personal account `pdgarden` (remote `git@github-pdgarden:pdgarden/pome.git`).
