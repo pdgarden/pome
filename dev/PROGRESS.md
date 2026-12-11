@@ -6,7 +6,7 @@ Living state of the implementation. Start every session with:
 
 ## Next step
 
-**34 — Rich complex blocks from the render** (`dev/plan/34-rich-complex-blocks.md`). Phase 8 lives on the local branch `feat/rich-view` (`AGENTS.md` → Git conventions): commit per step after `npm run ci:local`, never push without the owner's approval.
+**35 — Table grid editing** (`dev/plan/35-table-grid.md`). Phase 8 lives on the local branch `feat/rich-view` (`AGENTS.md` → Git conventions): commit per step after `npm run ci:local`, never push without the owner's approval.
 
 ## Sources of truth
 
@@ -70,7 +70,7 @@ Status: `todo` · `in progress` · `done` · `blocked` · `skipped`. Rows of fin
 | — | *Write Phase 8 briefs (32–36)* | `dev/plan/32`–`36` | done | 2026-12-08 | `docs(dev): phase 8 briefs` |
 | 32 | Rich spike (prototype on `spike/rich`, go / no-go): **go** | `dev/plan/32` | done | 2026-12-08 | `docs(dev): rich spike, go / no-go (step 32)` |
 | 33 | Rich view + inline rendering, `rich.enabled` | `dev/plan/33` | done | 2026-12-08 | `feat(editor): rich view and inline rendering (step 33)` |
-| 34 | Rich complex blocks from the render | `dev/plan/34` | todo | | |
+| 34 | Rich complex blocks from the render | `dev/plan/34` | done | 2026-12-08 | `feat(editor): rich complex blocks from the render (step 34)` |
 | 35 | Table grid editing (source styled as a grid, 32) | `dev/plan/35` | todo | | |
 | 36 | Slash menu, finish (baselines, targets, docs) | `dev/plan/36` | todo | | |
 | — | **Review gate Rich**: `rich.enabled` on by default, `v0.2.0` | | todo | | |
@@ -93,6 +93,8 @@ One line each, with the step that should handle it (or `?`). Removed when done.
 - Settings / keybindings errors have no inline diagnostics (toast with lines; needs `@codemirror/lint` + Rust positions) → backlog.
 - A new window with keep running (no window open) paints the editor in ~300 ms vs the §13 150 ms (new tab: 35 ms) → pre-warmed window (MAY, backlog) if the owner wants it.
 - WebKitGTK typing / IME / scroll unchecked → owner's VM list (brief 32 Owner check), else 37.
+- Rich: tables / `$$` inside list items or quotes stay styled source (only top-level render blocks drawn) → owner's call after 34's check.
+- Rich main bundle +5.5 KB over the phase vs ≤ 5 (34: math parser) → trim in 36 if possible.
 - Rich key-to-screen measured only under load (≈ Editor, both > 16 ms): idle re-measure → 36.
 - Rich: ordered list numbers ≥ 10 overflow the marker slot; code lines in lists use the code font's `em` for their indent → watch.
 - Fence grammars: ~45 languages in the editor (hand list), the rest plain (preview has all 193) → add on request.
@@ -105,6 +107,8 @@ One line each, with the step that should handle it (or `?`). Removed when done.
 
 Newest first. Full logs (with each step's manual checks and numbers): `dev/archive/progress-phases-0-2.md`, `dev/archive/progress-phase-3.md`, `dev/archive/progress-phase-4.md`, `dev/archive/progress-phase-5.md`, `dev/archive/progress-phase-6.md`, `dev/archive/progress-phase-7.md`.
 
+- 2026-12-08 — 34 owner check fix-ups: `<summary>` click toggles (it revealed the source) and open `<details>` stay open, code-line background translucent (hid the selection, from 33), `mermaid` label on hover; remote images, Japanese IME and the large file left unchecked by the owner (trusted). Owner check 34 passed.
+- 2026-12-08 — 34 done: math / Mermaid / tables / HTML / front matter drawn from the render (per-tab `rich:` stream, same-source placement, reveal + live result), `$$` and inline math in the editor's Lezer tree, inline math and images, zoom in the main window, large-file banner; memory Rich < Split; main +2.8 KB (phase +5.5, over by 0.5).
 - 2026-12-08 — 33 owner check fix-ups: full-height blank line under a cursor (short caret), Preview-drawn bullets and task boxes, E2E `rich-views`; Japanese IME and `preview.tablesWide` dropped by the owner; `Mod+5` "not working" was the owner's Karabiner rule (`Cmd+5` → `[`), not pome. Owner check 33 passed.
 - 2026-12-08 — 33 done: Rich view behind `rich.enabled` (switcher, `Mod+5`, menu, CLI, per-file, Zen from Rich), inline reveal + line-prefix blocks from the Lezer tree, Preview-like stylesheet, lazy chunk (+2.7 KB main); emoji via the render's table; typing bench on a temp `HOME`.
 - 2026-12-08 — 32 done: **go**, no scope cut; grid = source styled as a grid (main caret), 0.1.x `rich` fallback accepted (Rich §3 edited); briefs 33–35 adjusted; a mis-aimed typing bench toggled the owner's `preview.tablesWide`.

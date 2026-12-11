@@ -27,7 +27,8 @@ Conventions: as `EDITOR_SPEC.md` (**MUST** / **SHOULD** / **MAY**, `Mod`, "Previ
 - Rich is the **same `EditorView`** as the Editor (E §13.1: one view per window, one `EditorState` per tab) with a different set of extensions (a CodeMirror compartment): decorations hide or restyle markdown syntax, widgets replace some blocks. Switching Editor ↔ Rich reconfigures the view; the state (text, selections, undo history, folds) is untouched.
 - Two sources of rendering:
   - **Inline and simple blocks** (headings, paragraphs, emphasis, code spans, links, lists, tasks, quotes, alerts, rules, code fences): drawn from the editor's own Lezer markdown tree, synchronously, on every keystroke. Viewport-only (as today's display plugins, E §5.4).
-  - **Complex blocks** (tables, display math, Mermaid, raw HTML blocks, front matter, images, footnote section): drawn from the HTML of the regular render pipeline (E §8.1, comrak → ammonia), matched to the source by `data-src-line` / `data-src-end`. Same output, same sanitizing, same caches as the Preview: Rich never renders raw HTML that ammonia hasn't cleaned.
+  - **Complex blocks** (tables, display math, Mermaid, raw HTML blocks, front matter): drawn from the HTML of the regular render pipeline (E §8.1, comrak → ammonia), matched to the source by `data-src-line` / `data-src-end`. Same output, same sanitizing, same caches as the Preview: Rich never renders raw HTML that ammonia hasn't cleaned. Only the render's **top-level** blocks are replaced: a table or `$$` block inside a list item or a quote stays styled source (its block is the list's). The footnote section isn't drawn (definitions stay styled text, §5).
+  - **Images and inline math** (`![alt](src)`, `$x$`) are inline constructs drawn from the source (§4) with the Preview's rules: image paths resolved as the render's (`pome-file://`, remote images per E §7), TeX through the same Temml and cache. Images inside a replaced block (an HTML block, a table cell) come with its render HTML.
 - A complex block's widget is used only if the render it comes from saw **the same source text** for that block (key = hash of the block's lines, like the diff keys of E §8). While a block's source differs from the last render (being typed, render pending), it is shown as styled source; there is no stale widget.
 - Rich needs the render even with no Preview shown: in Rich the render pipeline runs as in Split (debounce E §8), its HTML goes to Rich instead of (or as well as) the preview iframe.
 
@@ -55,7 +56,7 @@ Conventions: as `EDITOR_SPEC.md` (**MUST** / **SHOULD** / **MAY**, `Mod`, "Previ
 | `[text](url "t")`, `[text][ref]` | link-colored `text` | whole source, `(url)` dimmed |
 | `<https://…>`, bare autolink | link-colored URL | angle brackets shown |
 | `![alt](src)` | the image, as its own line box if alone on its line (R image rules, `pome-file://`, remote image setting E §7) | source line above the image (the image stays) |
-| `$x$`, `` $`x`$ `` | Temml MathML | source, the formula as a small popup under it (live while typing) |
+| `$x$`, `$$x$$`, `` $`x`$ `` | Temml MathML | source, the formula as a small popup under it (live while typing) |
 | `[^1]` | superscript number (as in the Preview) | source |
 | `:tada:` | emoji | source |
 | inline raw HTML (`<kbd>`, `<br>`…) | source, dimmed (never rendered inline: it would need sanitizing per span) | same |
@@ -81,7 +82,7 @@ Conventions: as `EDITOR_SPEC.md` (**MUST** / **SHOULD** / **MAY**, `Mod`, "Previ
 | `> quote` | left bar + quote style, `>` hidden | `>` when a cursor is on the line |
 | `> [!NOTE]` alerts | alert box with icon and title (R alerts), `[!NOTE]` line replaced by the title | the source line when a cursor is on it |
 | `---` rule | a horizontal rule | the source when a cursor is on the line |
-| fenced code | a code box (Preview code style), the language as a small label, content highlighted (the editor's fence grammars, E §5.4) and always editable as text; fence lines shown dimmed and small | fence lines full size when a cursor is on them |
+| fenced code | a code box (Preview code style), the language as a small label, content highlighted (the editor's fence grammars, E §5.4) and always editable as text; fence lines shown dimmed and small; the box's background is translucent so selections stay visible on it | fence lines full size when a cursor is on them |
 | indented code | code box | always text |
 
 Wrapped lines hang under their text (bullets, quotes, as E §5.4).
@@ -91,16 +92,16 @@ Wrapped lines hang under their text (bullets, quotes, as E §5.4).
 | Block | Widget |
 |---|---|
 | table | the editable grid of §6 (exception: the grid is the editing surface; source on demand) |
-| display math `$$…$$`, ```` ```math ```` | Temml display math; revealed: source + the rendered result under it, live |
-| ```` ```mermaid ```` | the diagram (Mermaid, lazy, cache of E §8); revealed: source + last good diagram under it, updated after render |
+| display math `$$…$$`, ```` ```math ```` | Temml display math; revealed: source + the rendered result under it, updated with each render (E §8 debounce); a formula with an error keeps the last good result (message as tooltip) |
+| ```` ```mermaid ```` | the diagram (Mermaid, lazy, cache of E §8), a small `mermaid` label in its corner on hover (it looks like an image otherwise); revealed: source + last good diagram under it, updated after render |
 | raw HTML block (`<details>`, `<div align>`…) | the sanitized HTML of the render; links inside follow on `Mod+Click` only |
 | front matter | the collapsed key / value table of E §7 |
 | footnote definitions `[^1]: …` | kept as styled text (small, dimmed label `1`), not replaced |
 | link reference definitions `[x]: url` | dimmed small text |
 
-- Clicking a widget places the cursor at the start of its block's source (math, HTML) or, for Mermaid / images, at the start too; `Mod+Click` on a link inside a widget follows it. Double-click on an image or diagram opens the Preview's zoom viewer (R zoom).
+- Clicking a widget places the cursor at the start of its block's source (math, HTML) or, for Mermaid / images, at the start too; `Mod+Click` on a link inside a widget follows it. Double-click on an image or diagram opens the Preview's zoom viewer (R zoom); so a single click on one reveals the source only after the double-click delay (~350 ms). A click on a `<summary>` (front matter, `<details>`) opens / closes it instead of revealing the source (the cursor doesn't move); an open `<details>` stays open when its widget is drawn again (after a reveal, an edit of its body, a theme switch), for the window's session. `Mod+Click` / `F12` on an image's source zooms it in Rich (no switch to Split).
 - Arrow keys: `↓` from the line above a replaced block enters its first source line (revealing it), `↑` from below enters its last line; the widget is never skipped as one unit, so every source line is reachable with the keyboard.
-- A widget whose render failed (or is pending, §2) shows the styled source instead.
+- A widget whose render failed (or is pending, §2) shows the styled source instead. An edit inside a block shows it as source until the render has seen the edit (no stale widget); blocks elsewhere keep their widgets, mapped.
 
 ## 6. Table grid editing
 
@@ -150,7 +151,7 @@ Delivered in two stages: first a table is a replaced block like display math (re
 - Complex block widgets appear within the render latency of E §8 (debounce + < 50 ms); a widget unchanged between renders is kept as is (no flicker, no re-highlight, no re-run of Temml / Mermaid).
 - **Bundle**: the Rich extension, its stylesheet and the grid are loaded on first use (E §13.1); Temml / Mermaid / highlight.js load in the main window only when a Rich document needs them. Main bundle growth ≤ 5 KB.
 - **Memory**: Rich in a window adds the math / diagram engines to the main webview when used; target: Rich on a typical 2 000-line doc ≤ the Split target (E §13), measured with `npm run e2e:memory`.
-- **Large files**: above the preview-pause threshold (E §13, 5 MB) complex blocks show as styled source (no render), with the existing banner; inline rendering stays (viewport-only).
+- **Large files**: above the preview-pause threshold (E §13, 5 MB) complex blocks show as styled source (no render), with a tab banner ("Large file: math, diagrams and tables are shown as source in Rich"; no "Render anyway" in Rich); inline rendering stays (viewport-only).
 - **Accessibility**: the editable text is still text for screen readers; widgets get `aria-label`s (table grid: a real `table` with header cells; math: its MathML; diagram: "Mermaid diagram, N lines of source"); reduced motion: no fade on reveal. A setting `rich.revealAll` MAY show all markers (useful to learn / check the source, and for screen readers).
 - **Security**: Rich renders raw HTML only from the sanitized render output (§2); images via `pome-file://` with the same restrictions as the Preview; Mermaid `strict`. The main window's CSP may need `pome-file:` in `img-src` → check against `scripts/check-release.mjs`.
 

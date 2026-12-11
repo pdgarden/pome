@@ -16,6 +16,13 @@ import type { EditorConfig, Indentation } from './indentation';
 import type { PaneId, View } from './layout';
 import type { Preview } from './preview';
 
+/** The tab's render for the Rich view (`rich/render.ts`, loaded with Rich). */
+export interface RichRenderHandle {
+  changed: () => void;
+  setActive: (active: boolean) => void;
+  dispose: () => void;
+}
+
 export interface TabOptions {
   id: string;
   state: EditorState;
@@ -57,6 +64,8 @@ export class Tab {
   indentation: Indentation;
   readonly banners: Banners;
   preview: Preview | null = null;
+  /** Its Rich render, once shown in Rich (RICH_SPEC §2). */
+  richRender: RichRenderHandle | null = null;
   /** Its preview's box inside the preview pane, while it has a preview. */
   previewBox: HTMLElement | null = null;
   /** Preview top line kept when its preview was released (§13.1). */
@@ -165,6 +174,8 @@ export class Tab {
   /** The tab is closed. */
   dispose(): void {
     this.releasePreview();
+    this.richRender?.dispose();
+    this.richRender = null;
     this.bannerBox.remove();
   }
 }

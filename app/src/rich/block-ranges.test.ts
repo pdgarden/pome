@@ -11,10 +11,11 @@ import { markdownLanguage } from '@codemirror/lang-markdown';
 import type { MarkdownParser } from '@lezer/markdown';
 import { describe, expect, it } from 'vitest';
 import { frontMatter } from '../front-matter';
+import { mathBlock } from '../math-block';
 
 type Range = [number, number, string];
 
-const parser = (markdownLanguage.parser as MarkdownParser).configure([frontMatter]);
+const parser = (markdownLanguage.parser as MarkdownParser).configure([frontMatter, mathBlock]);
 
 function lezerBlocks(text: string): Range[] {
   const starts = [0];
@@ -43,14 +44,10 @@ function lezerBlocks(text: string): Range[] {
 /**
  * Render blocks Lezer doesn't have, by construct: an HTML block wrapping
  * markdown (`<details>` … `</details>`: comrak's HTML blocks + paragraphs,
- * one element after sanitizing), `$$` display math (no Lezer math), the
- * footnote section (definitions gathered at the end). And a paragraph
- * whose next line opens `$$`: comrak ends it there (`p` + `div.math`), Lezer
- * keeps one paragraph.
+ * one element after sanitizing), the footnote section (definitions gathered
+ * at the end). `$$` display math agrees since the `DisplayMath` parser (34).
  */
 const EXPECTED: Record<string, Record<string, number>> = {
-  'crates/pome-render/tests/blocks/edge-cases.md': { p: 1, 'div.math': 1 },
-  'crates/pome-render/tests/corpus/05-math.md': { 'div.math': 1 },
   'crates/pome-render/tests/corpus/06-footnotes.md': { 'section.footnotes': 1 },
   'crates/pome-render/tests/corpus/13-details-html.md': { details: 1 },
   'crates/pome-render/tests/corpus/90-readme-mdv.md': { details: 1 },
@@ -91,10 +88,7 @@ describe('Lezer and comrak top-level block ranges (Rich §14)', () => {
         if (b[2] === 'LinkReference' || b[2] === 'CommentBlock' || b[2] === 'HTMLBlock') continue;
         if (footnoteDef(b)) continue;
         const inside = onlyRender.some((r) => r[0] <= b[0] && b[1] <= r[1]);
-        const mathAfter = onlyRender.some(
-          (r) => r[2] === 'div.math' && b[0] <= r[0] && r[1] <= b[1],
-        );
-        expect(inside || mathAfter, `${path}: Lezer ${b.join(' ')}`).toBe(true);
+        expect(inside, `${path}: Lezer ${b.join(' ')}`).toBe(true);
       }
     });
   }

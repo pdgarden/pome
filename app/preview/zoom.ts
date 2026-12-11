@@ -99,6 +99,14 @@ export class Zoom implements Feature {
     });
   }
 
+  /**
+   * Used outside the preview page (the Rich view, in the main window): no
+   * click listener, the caller opens it; `root` holds the blocks.
+   */
+  useIn(doc: Document, root: Element): void {
+    this.page = { doc, article: root } as unknown as Page;
+  }
+
   get isOpen(): boolean {
     return this.overlay !== null;
   }

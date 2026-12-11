@@ -11,6 +11,9 @@
   --rich-border-muted: #d1d9e0b3;
   --rich-code-bg: #818b981f;
   --rich-block-bg: #f6f8fa;
+  /* Code lines: --rich-block-bg over the editor's --bg, translucent so the
+     selection layer (drawn under the lines) shows through. */
+  --rich-code-line-bg: rgba(219, 227, 235, 0.25);
   --rich-note: #0969da;
   --rich-tip: #1a7f37;
   --rich-important: #8250df;
@@ -36,6 +39,7 @@
   --rich-border-muted: #3d444db3;
   --rich-code-bg: #656c7633;
   --rich-block-bg: #151b23;
+  --rich-code-line-bg: rgba(45, 57, 71, 0.25);
   --rich-note: #4493f8;
   --rich-tip: #3fb950;
   --rich-important: #ab7df8;
@@ -50,6 +54,7 @@
   --rich-border-muted: rgba(221, 214, 193, 0.7);
   --rich-code-bg: rgba(147, 161, 161, 0.22);
   --rich-block-bg: #eee8d5;
+  --rich-code-line-bg: rgba(193, 190, 171, 0.25);
   --rich-note: #268bd2;
   --rich-tip: #859900;
   --rich-important: #6c71c4;
@@ -63,6 +68,7 @@
   --rich-border-muted: rgba(28, 71, 82, 0.7);
   --rich-code-bg: rgba(147, 161, 161, 0.16);
   --rich-block-bg: #073642;
+  --rich-code-line-bg: rgba(28, 87, 102, 0.25);
 }
 
 .cm-rich .cm-content {
@@ -166,7 +172,7 @@
   line-height: 1.5;
   padding-left: 16px;
   padding-right: 16px;
-  background-color: var(--rich-block-bg);
+  background-color: var(--rich-code-line-bg);
 }
 .cm-rich .cm-rich-code-first {
   border-top-left-radius: 6px;
@@ -320,4 +326,304 @@
 .cm-rich .cm-rich-def {
   font-size: 0.8em;
   color: var(--rich-muted);
+}
+
+/* Display math lines while revealed or pending (step 34): source. */
+.cm-rich .cm-rich-math-src {
+  color: var(--rich-muted);
+}
+
+/* Blocks drawn from the render (step 34, RICH_SPEC §5): the Preview's
+   github-markdown.css / mdv.css / preview.css values, scoped to the widgets. */
+.cm-rich .cm-rich-block,
+.cm-rich .cm-rich-result {
+  white-space: normal;
+  /* The text's left edge: CodeMirror's line padding (0 2px 0 6px). */
+  padding: 4px 2px 4px 6px;
+  color: var(--rich-fg);
+  cursor: text;
+  overflow-wrap: break-word;
+}
+.cm-rich .cm-rich-block :is(p, ul, ol, blockquote, pre, table, details) {
+  margin-top: 0;
+  margin-bottom: 16px;
+}
+.cm-rich .cm-rich-block > :last-child,
+.cm-rich .cm-rich-block > :last-child > :last-child {
+  margin-bottom: 0;
+}
+.cm-rich .cm-rich-block a {
+  color: var(--rich-link);
+  text-decoration: none;
+}
+.cm-rich .cm-rich-block a:hover {
+  text-decoration: underline;
+}
+.cm-rich .cm-rich-block code {
+  font-family: var(--rich-mono);
+  font-size: 85%;
+  padding: 0.2em 0.4em;
+  background-color: var(--rich-code-bg);
+  border-radius: 6px;
+}
+.cm-rich .cm-rich-block pre {
+  font-family: var(--rich-mono);
+  font-size: 85%;
+  padding: 16px;
+  overflow: auto;
+  background-color: var(--rich-block-bg);
+  border-radius: 6px;
+}
+.cm-rich .cm-rich-block pre code {
+  padding: 0;
+  background: transparent;
+  font-size: 100%;
+}
+.cm-rich .cm-rich-block img {
+  max-width: 100%;
+  box-sizing: content-box;
+  cursor: zoom-in;
+}
+.cm-rich .cm-rich-block summary {
+  cursor: pointer;
+}
+.cm-rich .cm-rich-block hr {
+  height: 0.25em;
+  margin: 24px 0;
+  border: 0;
+  background-color: var(--rich-border);
+}
+.cm-rich .cm-rich-block :is(h1, h2, h3, h4, h5, h6) {
+  margin: 24px 0 16px;
+  font-weight: 600;
+  line-height: 1.25;
+}
+.cm-rich .cm-rich-block .hlink {
+  display: none;
+}
+
+/* Tables (scroll inside their own box, as the Preview). */
+.cm-rich .cm-rich-block .table-wrap {
+  overflow: auto;
+  max-height: 85vh;
+}
+.cm-rich .cm-rich-block table {
+  border-spacing: 0;
+  border-collapse: collapse;
+  font-size: 15px;
+  line-height: 1.5;
+  font-variant: tabular-nums;
+}
+.cm-rich .cm-rich-block :is(th, td) {
+  padding: 6px 13px;
+  border: 1px solid var(--rich-border);
+  vertical-align: top;
+}
+.cm-rich .cm-rich-block th {
+  font-weight: 600;
+}
+.cm-rich .cm-rich-block th:not([style*='text-align'], [align]) {
+  text-align: left;
+}
+.cm-rich .cm-rich-block tr:nth-child(2n) {
+  background-color: var(--rich-block-bg);
+}
+.cm-rich .cm-rich-block .nowrap {
+  white-space: nowrap;
+}
+
+/* Front matter: collapsed one-line summary, compact key / value table. */
+.cm-rich .cm-rich-block details.front-matter {
+  border: 1px solid var(--rich-border);
+  border-radius: 6px;
+  font-size: 14px;
+  line-height: 1.5;
+}
+.cm-rich .cm-rich-block details.front-matter > summary {
+  padding: 4px 12px;
+  color: var(--rich-muted);
+}
+.cm-rich .cm-rich-block details.front-matter > table {
+  width: 100%;
+  margin: 0;
+  border-top: 1px solid var(--rich-border);
+}
+.cm-rich .cm-rich-block details.front-matter :is(th, td) {
+  padding: 4px 12px;
+  border: 0;
+  text-align: left;
+}
+.cm-rich .cm-rich-block details.front-matter th {
+  white-space: nowrap;
+  color: var(--rich-muted);
+}
+.cm-rich .cm-rich-block details.front-matter tr {
+  background: none;
+}
+.cm-rich .cm-rich-block pre.front-matter-raw {
+  color: var(--rich-muted);
+}
+
+/* Math and diagrams. */
+.cm-rich :is(.cm-rich-block, .cm-rich-result) div.math {
+  overflow-x: auto;
+  overflow-y: hidden;
+  white-space: pre-wrap;
+}
+.cm-rich :is(.cm-rich-block, .cm-rich-result) div.math[data-drawn]:not(.math-error) {
+  white-space: normal;
+}
+.cm-rich .math-error {
+  color: var(--rich-muted);
+  font-family: var(--rich-mono);
+  font-size: 85%;
+  text-decoration: underline wavy var(--rich-caution);
+  text-underline-offset: 3px;
+}
+.cm-rich :is(.cm-rich-block, .cm-rich-result) .mermaid {
+  text-align: center;
+}
+.cm-rich :is(.cm-rich-block, .cm-rich-result) .mermaid.drawn {
+  cursor: zoom-in;
+}
+/* A diagram looks like an image: its kind shows on hover (the fence's label). */
+.cm-rich .cm-rich-block-mermaid {
+  position: relative;
+}
+.cm-rich .cm-rich-block-mermaid::after {
+  content: 'mermaid';
+  position: absolute;
+  top: 4px;
+  right: 6px;
+  padding: 0 6px;
+  font-family: var(--rich-mono);
+  font-size: 11px;
+  line-height: 1.4;
+  color: var(--rich-muted);
+  border: 1px solid var(--rich-border);
+  border-radius: 4px;
+  opacity: 0;
+  transition: opacity 0.12s;
+  pointer-events: none;
+}
+.cm-rich .cm-rich-block-mermaid:hover::after {
+  opacity: 1;
+}
+.cm-rich :is(.cm-rich-block, .cm-rich-result) .mermaid.failed > pre {
+  color: var(--rich-muted);
+}
+/* Under revealed source: the drawn result, set off from the source. */
+.cm-rich .cm-rich-result {
+  margin: 2px 2px 6px 6px;
+  padding: 8px 12px;
+  border-left: 3px solid var(--rich-border);
+}
+.cm-rich .cm-rich-result .mermaid.failed {
+  opacity: 0.6;
+}
+
+/* Inline math: MathML in the text; revealed, a small popup under the source. */
+.cm-rich .cm-rich-math-pending {
+  font-family: var(--rich-mono);
+  font-size: 85%;
+  color: var(--rich-muted);
+}
+.cm-rich .cm-rich-math-popup {
+  position: absolute;
+  z-index: 5;
+  transform: translateY(1.4em);
+  margin-left: -1em;
+  padding: 2px 8px;
+  white-space: nowrap;
+  text-indent: 0;
+  background: var(--rich-block-bg);
+  border: 1px solid var(--rich-border);
+  border-radius: 6px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.12);
+  pointer-events: none;
+}
+
+/* Images: inline, or a line box of their own when alone on their line. */
+.cm-rich .cm-rich-img img {
+  max-width: 100%;
+  vertical-align: middle;
+  cursor: zoom-in;
+}
+.cm-rich .cm-rich-img-block {
+  display: block;
+  text-indent: 0;
+  padding: 4px 0;
+}
+.cm-rich .cm-rich-img-missing,
+.cm-rich .cm-rich-img-broken {
+  display: inline-block;
+  padding: 2px 8px;
+  color: var(--rich-muted);
+  font-size: 0.85em;
+  border: 1px dashed var(--rich-border);
+  border-radius: 6px;
+}
+.cm-rich .cm-rich-remote {
+  margin-left: 8px;
+  padding: 1px 8px;
+  font: inherit;
+  font-size: 0.9em;
+  color: var(--rich-link);
+  background: transparent;
+  border: 1px solid var(--rich-border);
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+/* The Preview's zoom viewer (mdv.css #mdv-zoom), over the main window. */
+#mdv-zoom {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  overflow: hidden;
+  background: rgba(1, 4, 9, 0.82);
+  cursor: grab;
+  touch-action: none;
+}
+#mdv-zoom:active {
+  cursor: grabbing;
+}
+#mdv-zoom .stage {
+  position: absolute;
+  top: 0;
+  left: 0;
+  transform-origin: 0 0;
+  background: var(--bg, #fff);
+  border-radius: 4px;
+  box-shadow: 0 10px 40px rgba(0, 0, 0, 0.5);
+}
+#mdv-zoom .stage > * {
+  display: block;
+  width: 100% !important;
+  height: 100% !important;
+  max-width: none !important;
+}
+#mdv-zoom > button {
+  position: absolute;
+  top: 14px;
+  right: 18px;
+  min-width: 26px;
+  height: 26px;
+  color: #fff;
+  font-size: 24px;
+  background: transparent;
+  border: 0;
+  cursor: pointer;
+}
+#mdv-zoom .hint {
+  position: absolute;
+  bottom: 14px;
+  left: 50%;
+  translate: -50% 0;
+  color: rgba(255, 255, 255, 0.7);
+  font:
+    12px -apple-system,
+    BlinkMacSystemFont,
+    sans-serif;
+  pointer-events: none;
 }

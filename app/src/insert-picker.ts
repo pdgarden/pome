@@ -17,9 +17,9 @@ import { formatTable } from './md-table';
 
 // --- Contexts where the trigger is plain text --------------------------------
 
-/** Code, raw HTML, front matter, link destinations and URLs. */
+/** Code, raw HTML, front matter, math (`math-block.ts`), link destinations and URLs. */
 const EXCLUDED =
-  /^(?:InlineCode|CodeText|CodeBlock|FencedCode|HTMLBlock|HTMLTag|Comment|CommentBlock|ProcessingInstruction|ProcessingInstructionBlock|FrontMatter|URL|Autolink)$/;
+  /^(?:InlineCode|CodeText|CodeBlock|FencedCode|HTMLBlock|HTMLTag|Comment|CommentBlock|ProcessingInstruction|ProcessingInstructionBlock|FrontMatter|URL|Autolink|DisplayMath|InlineMath)$/;
 
 /** Blocks inside which `$…$` / `$$…$$` math is looked for (else the line). */
 const MATH_SCOPE = /^(?:Paragraph|ATXHeading\d|SetextHeading\d|TableCell)$/;
