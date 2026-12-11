@@ -96,7 +96,6 @@ One line each, with the step that should handle it (or `?`). Removed when done.
 - WebKitGTK typing / IME / scroll unchecked → owner's VM list (brief 32 Owner check), else 37.
 - Rich: tables / `$$` inside list items or quotes stay styled source (only top-level render blocks drawn) → owner's call after 34's check.
 - Rich main bundle +7.1 KB over the phase vs ≤ 5 (math parser in the editor language, Rich plumbing; 36 moved the palette table ops out) → owner's call at the Rich gate.
-- Rich visual baselines are local only (git-ignored `e2e/visual/__screenshots__/rich-*`) → at the gate PR: CI `update-visual`, commit them, drop the `.gitignore` line.
 - E2E `crash-backup` timed out once in a full run (36), passed alone twice → watch.
 - Rich: ordered list numbers ≥ 10 overflow the marker slot; code lines in lists use the code font's `em` for their indent → watch.
 - Fence grammars: ~45 languages in the editor (hand list), the rest plain (preview has all 193) → add on request.
