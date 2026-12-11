@@ -17,15 +17,7 @@ import {
   toggleList,
   toggleTask,
 } from './md-format';
-import {
-  deleteColumn,
-  deleteRow,
-  editTableAsSource,
-  formatTableCommand,
-  insertColumn,
-  insertRow,
-  setAlignment,
-} from './md-table';
+import { editTableAsSource, formatTableCommand, inTable } from './md-table';
 import { pasteText } from './md-paste';
 import { openInsertPicker } from './insert-trigger';
 
@@ -70,6 +62,21 @@ function pastePlain(view: EditorView): boolean {
   return true;
 }
 
+type TableOps = typeof import('./md-table-ops');
+
+/**
+ * A palette table command (rows, columns, alignment) from the lazy
+ * `md-table-ops.ts`: handled (`true`) when the cursor is in a table, run on
+ * the state of when the module is there.
+ */
+const tableOp =
+  (pick: (m: TableOps) => (target: EditorView) => boolean) =>
+  (view: EditorView): boolean => {
+    if (view.state.readOnly || !inTable(view.state)) return false;
+    void import('./md-table-ops').then((m) => pick(m)(view));
+    return true;
+  };
+
 const heading = (n: number): EditCommand => ({
   id: `edit.heading${n}`,
   title: n ? `Heading ${n}` : 'Heading: Paragraph (No Heading)',
@@ -92,19 +99,47 @@ export const MD_COMMANDS: readonly EditCommand[] = [
   { id: 'edit.toggleBulletList', title: 'Toggle Bullet List', run: toggleList('bullet') },
   { id: 'edit.toggleNumberedList', title: 'Toggle Numbered List', run: toggleList('ordered') },
   { id: 'table.format', title: 'Table: Format Table', run: formatTableCommand },
-  { id: 'table.insertRowAbove', title: 'Table: Insert Row Above', run: insertRow('above') },
-  { id: 'table.insertRowBelow', title: 'Table: Insert Row Below', run: insertRow('below') },
-  { id: 'table.insertColumnLeft', title: 'Table: Insert Column Left', run: insertColumn('left') },
+  {
+    id: 'table.insertRowAbove',
+    title: 'Table: Insert Row Above',
+    run: tableOp((m) => m.insertRow('above')),
+  },
+  {
+    id: 'table.insertRowBelow',
+    title: 'Table: Insert Row Below',
+    run: tableOp((m) => m.insertRow('below')),
+  },
+  {
+    id: 'table.insertColumnLeft',
+    title: 'Table: Insert Column Left',
+    run: tableOp((m) => m.insertColumn('left')),
+  },
   {
     id: 'table.insertColumnRight',
     title: 'Table: Insert Column Right',
-    run: insertColumn('right'),
+    run: tableOp((m) => m.insertColumn('right')),
   },
-  { id: 'table.deleteRow', title: 'Table: Delete Row', run: deleteRow },
-  { id: 'table.deleteColumn', title: 'Table: Delete Column', run: deleteColumn },
-  { id: 'table.alignLeft', title: 'Table: Align Column Left', run: setAlignment('left') },
-  { id: 'table.alignCenter', title: 'Table: Align Column Center', run: setAlignment('center') },
-  { id: 'table.alignRight', title: 'Table: Align Column Right', run: setAlignment('right') },
-  { id: 'table.alignNone', title: 'Table: Remove Column Alignment', run: setAlignment('none') },
+  { id: 'table.deleteRow', title: 'Table: Delete Row', run: tableOp((m) => m.deleteRow) },
+  { id: 'table.deleteColumn', title: 'Table: Delete Column', run: tableOp((m) => m.deleteColumn) },
+  {
+    id: 'table.alignLeft',
+    title: 'Table: Align Column Left',
+    run: tableOp((m) => m.setAlignment('left')),
+  },
+  {
+    id: 'table.alignCenter',
+    title: 'Table: Align Column Center',
+    run: tableOp((m) => m.setAlignment('center')),
+  },
+  {
+    id: 'table.alignRight',
+    title: 'Table: Align Column Right',
+    run: tableOp((m) => m.setAlignment('right')),
+  },
+  {
+    id: 'table.alignNone',
+    title: 'Table: Remove Column Alignment',
+    run: tableOp((m) => m.setAlignment('none')),
+  },
   { id: 'table.editAsSource', title: 'Table: Edit as Source (Rich)', run: editTableAsSource },
 ];

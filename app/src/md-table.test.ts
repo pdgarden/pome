@@ -1,17 +1,14 @@
 import type { EditorState, StateCommand, Transaction } from '@codemirror/state';
 import { describe, expect, it } from 'vitest';
 import {
-  deleteColumn,
-  deleteRow,
   displayWidth,
   formatTableCommand,
-  insertColumn,
-  insertRow,
   nextCell,
   previousCell,
   splitRow,
   tableEnter,
 } from './md-table';
+import { deleteColumn, deleteRow, insertColumn, insertRow } from './md-table-ops';
 import { show, st } from './test-state';
 
 function run(cmd: StateCommand, state: EditorState): EditorState {

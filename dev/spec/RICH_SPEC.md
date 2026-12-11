@@ -120,13 +120,14 @@ Delivered in two stages: first a table is a replaced block like display math (re
 ## 7. Slash menu
 
 - In Rich, typing `/` at the start of a block (an empty line, or the start of an empty list item / quote line) with a single cursor opens the **insert picker** (E §5.3, the `;;` list and snippets) at the cursor. Typing filters it; `Enter` / `Tab` inserts; `Esc`, a space right after `/`, or a filter matching nothing leaves the typed text as is (`/usr/bin` at line start stays text).
+- In an empty list item or quote line, a block item **turns the line into** the block (Notion): the marker is replaced (`- /h2` → `## `); a list item keeps the indentation and quote markers before it and takes its own marker (`> - /todo` → `> - [ ] `). Same with `;;` there.
 - One undo restores the text before `/` (as `;;`).
 - `;;` keeps working everywhere. The `/` trigger is Rich-only (in the Editor a leading `/` is too common in source). Setting `rich.slashMenu` (default on).
-- Items gain short Notion-style aliases for filtering: `h1` `h2` `h3`, `todo`, `quote`, `code`, `math`, `table`, `callout` / `note`, `divider`, `toggle` (`<details>`).
+- Items gain short Notion-style aliases for filtering: `h1` `h2` `h3`, `todo`, `quote`, `code`, `math`, `table`, `callout` / `note`, `divider`, `toggle` (`<details>`); an alias typed in full ranks its item first (`note` → the Note alert, not the footnote).
 
 ## 8. Look
 
-- Typography from the Preview's tokens (`mdv.css`): body font and size, line height, heading scale, link color, code font, table / quote / alert / code box styles, the three themes and their palettes (E §10). Rich applies them through a Rich stylesheet scoped to the editor (`.cm-rich …`), generated from or kept in step with `mdv.css`; the visual baselines (`npm run visual`) get Rich screenshots of the corpus to catch drift. Today's harness only loads `preview.html`: Rich needs a new Playwright page that runs the editor shell with the Tauri API mocked (planned as part of the phase).
+- Typography from the Preview's tokens (`mdv.css`): body font and size, line height, heading scale, link color, code font, table / quote / alert / code box styles, the three themes and their palettes (E §10). Rich applies them through a Rich stylesheet scoped to the editor (`.cm-rich …`), generated from or kept in step with `mdv.css`; the visual baselines (`npm run visual`) get Rich screenshots of the corpus to catch drift. The Rich harness (`app/visual/rich.html`, step 36) runs the app's editor (`createEditor`, its display compartment) with the Rich extension, fed each corpus document and its `pome-render` output: no Tauri, so nothing of the shell to mock.
 - Proportional font for prose, monospace for code spans, fences and the source of revealed complex blocks.
 - Revealed markers: the editor's syntax colors, dimmed; they never shift the line's text horizontally for line prefixes (`#`, `>` go in the left margin) and do shift it for inline markers (they are real characters).
 - Spacing between blocks (margins of the Preview) comes from line decorations, so the cursor's line-based motion is unaffected. A blank line between blocks is short (about a block margin), except while a cursor is on it: then it has its full height, so the caret does.
@@ -138,8 +139,8 @@ Delivered in two stages: first a table is a replaced block like display math (re
 - All editor commands work and act on the source: formatting toggles (`Mod+B`…), headings, lists, block moves, line operations, multi-cursor, find / replace (a match inside a replaced block reveals it), go to line / heading, completion, insert picker, smart paste, image paste / drop (the image shows at once), task toggles.
 - **Different in Rich**:
   - no gutter: line numbers, fold markers and diagnostics gutter hidden; diagnostics keep their underline;
-  - folding: headings show a fold chevron in the left margin on hover (Notion toggle-heading feel); fold commands and persisted folds unchanged;
-  - rectangular (column) selection is unavailable (proportional text has no columns): `Alt+drag` and the column-selection keys act as normal selection; existing column selections convert to one range per line;
+  - folding: headings show a fold chevron in the left margin on hover (Notion toggle-heading feel), left of the revealed `##`, always shown while folded; a click folds / unfolds without moving the cursor; fold commands and persisted folds unchanged;
+  - rectangular (column) selection is unavailable (proportional text has no columns): `Alt+Shift+drag` and middle-drag act as normal selection (there are no column-selection keys, E §5.1); an existing column selection is already one range per line and stays as is;
   - rulers, indent guides, whitespace rendering, `editor.wrapColumn`, `editor.headingSizes` do not apply (the column width is the Preview's);
   - context lines (E §5.4) apply in source lines, a tall widget counts as one line.
 - Status bar: same items (line / column refer to the source).
@@ -153,7 +154,7 @@ Delivered in two stages: first a table is a replaced block like display math (re
 - **Bundle**: the Rich extension, its stylesheet and the grid are loaded on first use (E §13.1); Temml / Mermaid / highlight.js load in the main window only when a Rich document needs them. Main bundle growth ≤ 5 KB.
 - **Memory**: Rich in a window adds the math / diagram engines to the main webview when used; target: Rich on a typical 2 000-line doc ≤ the Split target (E §13), measured with `npm run e2e:memory`.
 - **Large files**: above the preview-pause threshold (E §13, 5 MB) complex blocks show as styled source (no render), with a tab banner ("Large file: math, diagrams and tables are shown as source in Rich"; no "Render anyway" in Rich); inline rendering stays (viewport-only).
-- **Accessibility**: the editable text is still text for screen readers; widgets get `aria-label`s (table grid: a real `table` with header cells; math: its MathML; diagram: "Mermaid diagram, N lines of source"); reduced motion: no fade on reveal. A setting `rich.revealAll` MAY show all markers (useful to learn / check the source, and for screen readers).
+- **Accessibility**: the editable text is still text for screen readers; widgets get `aria-label`s (table grid: a real `table` with header cells; math: its MathML; diagram: "Mermaid diagram, N lines of source"); reduced motion: no fade on reveal. A setting `rich.revealAll` (default off) shows all markers as if the cursor touched every span and line (dimmed inline markers, `#` / `>` in the margin, list and task markers, fence lines, rules and alert titles as source), keeping the drawn images, inline math, emoji, footnote numbers and complex blocks (useful to learn / check the source, and for screen readers).
 - **Security**: Rich renders raw HTML only from the sanitized render output (§2); images via `pome-file://` with the same restrictions as the Preview; Mermaid `strict`. The main window's CSP may need `pome-file:` in `img-src` → check against `scripts/check-release.mjs`.
 
 ## 11. Later (not in the first version of Rich)
@@ -167,6 +168,7 @@ Delivered in two stages: first a table is a replaced block like display math (re
 
 - E §1: replace the non-goal "No WYSIWYG editing in the preview" with "Rich view: rendered editing of the source (`RICH_SPEC.md`); the Preview stays read-only".
 - E §4.1 Zen (keeps the rendering of the view it was entered from, width from Rich), §6 Views (five views, switcher, `Mod+5`; `defaultView: auto` → `rich` below `1100px` one release later, §3), §3 CLI (`--view rich`), §11 settings (`rich.enabled`, `rich.slashMenu`, `rich.revealAll`), §13 targets (Rich rows), §13.1 (lazy Rich bundle), §14 (prose mode partly delivered by Rich: note it).
+- Done with the steps: E §1, §3, §4.1, §6, §11 `rich.enabled`, §13.1 (33–35); E §11 `rich.slashMenu` / `rich.revealAll`, §13 Rich rows, §13.4 Rich baselines, §14 prose mode note (36).
 - Done at adoption (2026-12-07): `dev/PLAN.md` backlog line → Phase 8; `DECISIONS.md`: the model choice (CM6 decorations over source, not a block editor) and the phase order.
 
 ## 13. Owner decisions (2026-12-07)

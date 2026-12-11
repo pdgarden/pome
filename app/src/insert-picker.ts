@@ -94,7 +94,10 @@ export interface PickerItem {
   hint: string;
   /** The markdown it inserts, in short (the row's icon). */
   icon: string;
-  /** More words that find it (`ol`, `todo`…). */
+  /**
+   * More words that find it (`ol`, `todo`…); one typed in full ranks its
+   * item first (Notion's slash names, RICH_SPEC §7: `h1`, `todo`, `callout`…).
+   */
   alias?: string;
   /** Starts on its own line, blank lines around. */
   block: boolean;
@@ -121,7 +124,7 @@ const alert = (kind: string, hint: string): PickerItem => ({
   label: `Alert: ${kind}`,
   hint,
   icon: '[!]',
-  alias: 'callout admonition',
+  alias: `callout admonition${kind === 'Note' ? ' note' : ''}`,
   block: true,
   template: () => `> [!${kind.toUpperCase()}]\n> \${}`,
 });
@@ -196,7 +199,7 @@ export const ITEMS: readonly PickerItem[] = [
     label: 'Footnote',
     hint: '[^n] + definition at the end',
     icon: '[^]',
-    alias: 'note reference',
+    alias: 'reference fn',
     block: false,
   },
   {
@@ -265,6 +268,9 @@ export const ITEMS: readonly PickerItem[] = [
 
 const LIST_ITEMS = new Set(['task', 'bullet', 'numbered']);
 const LIST_LINE = /^\s*(?:[-*+]|\d{1,9}[.)])(?:\s|$)/;
+/** An empty quote line / list item's prefix; group 1: what precedes the list marker. */
+const EMPTY_ITEM =
+  /^([ \t]*(?:>[ \t]?)*[ \t]*)(?:(?:[-+*]|\d{1,9}[.)])[ \t]+(?:\[[ xX]\][ \t]+)?)?$/;
 
 export interface PickerCompletion extends Completion {
   insertIcon: string;
@@ -306,6 +312,9 @@ export function sizedTable(query: string): PickerItem | null {
   };
 }
 
+/** The score of an alias typed in full: above any fuzzy match, below a typed table size. */
+const EXACT_ALIAS = 1e9;
+
 /** The items matching `query` (fuzzy, palette scoring), best first; list order on ties. */
 export function filterItems(query: string): { item: PickerItem; positions: number[] }[] {
   const scored: { item: PickerItem; positions: number[]; score: number; i: number }[] = [];
@@ -315,6 +324,10 @@ export function filterItems(query: string): { item: PickerItem; positions: numbe
     const m = fuzzyMatch(query, item.label);
     const a = item.alias ? fuzzyMatch(query, item.alias) : null;
     if (!m && !a) return;
+    if (query && item.alias?.split(' ').includes(query.toLowerCase())) {
+      scored.push({ item, positions: m?.positions ?? [], score: EXACT_ALIAS, i });
+      return;
+    }
     if (m && (!a || m.score >= a.score - 1))
       scored.push({ item, positions: m.positions, score: m.score, i });
     else if (a) scored.push({ item, positions: [], score: a.score - 1, i });
@@ -349,14 +362,25 @@ function blockPlace(
 ): { from: number; to: number; pre: string; post: string } {
   const doc = state.doc;
   const line = doc.lineAt(from);
-  const before = state.sliceDoc(line.from, from);
+  let before = state.sliceDoc(line.from, from);
   const endLine = doc.lineAt(to);
   const after = state.sliceDoc(to, endLine.to);
   let pre = '';
   let post = '';
+  // An empty list item / quote line turns into the block (Notion's slash
+  // menu, RICH_SPEC §7): its prefix is replaced, except the indentation and
+  // quote markers before a list marker when the block is a list item.
+  const empty = before.trim() && !after.trim() ? EMPTY_ITEM.exec(before) : null;
+  if (empty) {
+    before = LIST_ITEMS.has(item.id) ? (empty[1] ?? '') : '';
+    from = line.from + before.length;
+  }
   if (before.trim()) {
-    from = line.from + before.trimEnd().length;
-    pre = '\n\n';
+    // Text before: a new block after it (a list item in a quote stays there).
+    if (!empty) {
+      from = line.from + before.trimEnd().length;
+      pre = '\n\n';
+    }
   } else if (line.number > 1) {
     const prev = doc.line(line.number - 1).text;
     if (prev.trim() && !(LIST_ITEMS.has(item.id) && LIST_LINE.test(prev))) {

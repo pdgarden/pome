@@ -49,18 +49,20 @@ import {
 } from '@codemirror/view';
 import {
   type Align,
-  deleteColumnAt,
-  deleteRowAt,
   displayWidth,
-  insertColumn,
-  insertRow,
   nextCell,
   parseAlign,
-  setAlignment,
   splitRow,
   tableAsSource,
   tableBounds,
 } from '../md-table';
+import {
+  deleteColumnAt,
+  deleteRowAt,
+  insertColumn,
+  insertRow,
+  setAlignment,
+} from '../md-table-ops';
 import { selectAllScope } from '../edit-commands';
 
 // --- Model -------------------------------------------------------------------

@@ -52,6 +52,8 @@ export interface Settings {
   'sync.scroll': boolean;
   'zen.columnHint': boolean;
   'rich.enabled': boolean;
+  'rich.slashMenu': boolean;
+  'rich.revealAll': boolean;
   'debug.perf': boolean;
 }
 
@@ -83,6 +85,8 @@ export function editorDisplay(s: Settings, zen = false, rich = false): EditorDis
     zen,
     zenHint: s['zen.columnHint'],
     rich,
+    slashMenu: s['rich.slashMenu'],
+    revealAll: s['rich.revealAll'],
   };
 }
 

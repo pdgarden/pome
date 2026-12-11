@@ -141,7 +141,7 @@ pome [options] [path[:line[:col]]]...
 - **On save options** (settings): ensure final newline (default on), trim trailing whitespace (default **off**: two trailing spaces are a hard line break in markdown; when on, a run of exactly 2+ spaces after text is kept).
 - **Closing a dirty tab or window** asks (one dialog listing all dirty documents when closing a window or quitting) Save / Don't save / Cancel, unless hot exit is on.
 - **Hot exit** (SHOULD, default on): on quit, unsaved buffers (including untitled) are stored in the app data folder and restored on next launch, like Sublime. Unsaved content MUST survive a crash: backup written ≤ 2 s after the last change.
-- **Auto save** (setting, default off): `off`, `on focus change`, `after delay` (1 s).
+- **Auto save** (setting, default off): `off`, `on focus change`, `after delay` (1 s; it waits while a suggestion popup is open, so the on-save edits can't close it).
 
 ### 4.3 Quick Open and file search
 
@@ -394,6 +394,7 @@ Tested with HTML snapshot tests on a corpus of documents (GFM spec examples, rea
   - `settings.json`: user preferences (all settings mentioned in this spec, preview settings of `RENDERING_SPEC.md` §17 included). Keys are flat and dotted like VS Code (`"editor.fontSize": 14`); nested objects are accepted. Opened in the editor itself via `Mod+,` (created on first open with every setting commented out at its default), with completion and validation from a JSON schema (`settings.schema.json`, written next to it, also usable by other editors through `"$schema"`). Unknown keys and wrong values are reported (toast) and the default is used for them. Changes apply live. Toggles that change a setting (theme) write it into the file, keeping its comments.
   - `keybindings.json`: overrides, VS Code format (`key`, `command`, `when`), where `when` can test `editorFocus`, `previewFocus`, `view == split`, etc. A `"-command.id"` entry removes that command's default binding, an empty `command` unbinds the key; `"os": "mac" | "windows" | "linux"` (pome's addition) limits an entry to one platform, so one file can be shared across machines; key strings use VS Code syntax (`cmd+shift+p`, chords `ctrl+k ctrl+s`; `cmd` = the Meta key on every platform). Opened by "Preferences: Open Keyboard Shortcuts (JSON)" (created with a commented example, completion of command ids and `when` keys); applied live; bad entries are reported once (toast with their line) and skipped, the rest applies.
 - `rich.enabled` (default `false` while the Rich view is built, `RICH_SPEC.md` §3 "Rollout"): the Rich view (§6) and `Mod+5`; turning it off moves tabs in Rich to Editor.
+- `rich.slashMenu` (default `true`): in Rich, `/` at the start of an empty block opens the insert picker (`RICH_SPEC.md` §7). `rich.revealAll` (default `false`): Rich shows every markdown marker, not only at the cursor; drawn images, math, diagrams and tables stay (`RICH_SPEC.md` §10).
 - **Defaults** MUST make the app good with no settings file.
 - **Session** (SHOULD, setting `restoreSession`, default on when launched without a file): windows, their tabs, order and active tab are restored on the next launch (with hot-exit buffers, §4.2). `pome file.md` with no running instance opens just that file (plus restored windows only if the setting is `always`).
 - **State** (not user-edited, app data folder): recent files, recently closed tabs, window geometry, split ratio, **per root folder** (LRU of 50) the file tabs of the last window closed with that root (§3; untitled buffers excluded), and **per file** (keyed by absolute path, LRU of 500 files): view (Zen included, §6), cursor / selections, scroll, folds, preview scroll. Reopening a file restores them (`:line` in the CLI wins for the cursor).
@@ -424,10 +425,11 @@ Tested with HTML snapshot tests on a corpus of documents (GFM spec examples, rea
 |---|---|
 | Cold start, `pome file.md` to editable text | < 500 ms (macOS), < 700 ms (Windows), < 800 ms (Linux) |
 | `pome file.md` with the app already running (new tab or new window) | < 150 ms |
-| Key press to screen, any document | < 16 ms (one frame) |
+| Key press to screen, any document | < 16 ms (one frame); Rich too, on the 2 000-line corpus documents (`RICH_SPEC.md` §10) |
+| Switch Editor ↔ Rich, 2 000-line doc | < 100 ms; Rich's complex blocks within the preview update target |
 | Preview update after debounce, 2 000-line doc | < 50 ms (excluding Mermaid) |
 | Open a 10 MB / 200 000-line file | editable < 1 s, and stays responsive: above 5 MB the preview is paused, with a banner "Preview paused (large file) — Render anyway" |
-| Memory, one window, all its processes (app + webview + GPU) | macOS: Editor view < 250 MiB, Split on a typical 2 000-line doc < 320 MiB, rich doc (math + Mermaid) < 450 MiB (the WKWebView floor alone is ≈ 180 MiB); Windows / Linux: set in step 26 from measurements; + < 10 MB per extra background tab; **no growth** over a long editing session (leak check) |
+| Memory, one window, all its processes (app + webview + GPU) | macOS: Editor view < 250 MiB, Split on a typical 2 000-line doc < 320 MiB, rich doc (math + Mermaid) < 450 MiB (the WKWebView floor alone is ≈ 180 MiB), the Rich view ≤ Split on the same doc; Windows / Linux: set in step 26 from measurements; + < 10 MB per extra background tab; **no growth** over a long editing session (leak check) |
 | Installed size | < 20 MB (excluding OS webview) |
 
 ### 13.1 Performance techniques
@@ -484,7 +486,7 @@ Tested with HTML snapshot tests on a corpus of documents (GFM spec examples, rea
 - **Rust app side**: unit tests for save (atomic, symlinks, hard links, permissions, encodings, line endings), watcher, CLI argument forwarding, `--wait` exit codes.
 - **Frontend**: unit tests of editor commands (multi-cursor, markdown editing, table formatting) against CodeMirror states, without a webview.
 - **End to end**: WebDriver (`tauri-driver`) on Windows and Linux, scripted UI tests on macOS: open / edit / save, views, scroll sync, external changes, hot exit after a killed process.
-- **Visual**: screenshots of the preview corpus in both themes on the 3 engines, compared to approved baselines.
+- **Visual**: screenshots of the preview corpus in both themes on the 3 engines, compared to approved baselines; the same corpus in the Rich view (the editor and its Rich extension in a test page).
 - **Keyboard**: shortcut tests with US, French AZERTY, German QWERTZ layouts (§12).
 
 ### 13.5 Accessibility
@@ -513,7 +515,7 @@ Constraints on the architecture of the first release so that later features fit 
 Planned features (not in the first release):
 
 - **Git integration**, including a rendered diff of the document. Specified separately when its phase comes.
-- **Prose mode**: proportional font for prose with monospace kept for code spans, fences, tables and front matter; optional dimming of markdown syntax (iA Writer-like).
+- **Prose mode**: proportional font for prose with monospace kept for code spans, fences, tables and front matter; optional dimming of markdown syntax (iA Writer-like). Partly delivered by the Rich view (`RICH_SPEC.md`: proportional prose, monospace code, markers dimmed or hidden); a prose mode for the source Editor itself stays for later.
 - File tree, workspace-wide find / replace, split editor groups (several tabs visible side by side).
 - Export: HTML (self-contained, like `mdv` output), PDF (print path of `RENDERING_SPEC.md` §18).
 - Wiki links / backlinks across a folder.

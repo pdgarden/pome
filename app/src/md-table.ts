@@ -273,8 +273,8 @@ export function formatTable(t: Table): Formatted {
   return { text: lines.join('\n'), spans };
 }
 
-/** Replaces the table with its formatted text and selects `target`'s content. */
-function apply(
+/** Replaces the table with its formatted text and selects `target`'s content (one undo step). */
+export function applyTable(
   state: EditorState,
   dispatch: (tr: ReturnType<EditorState['update']>) => void,
   t: Table,
@@ -305,18 +305,21 @@ function apply(
 }
 
 /** The table and cell at `at` (default: the single cursor's). */
-function single(state: EditorState, at?: number): { table: Table; cell: Cell } | null {
+export function tableAtCursor(
+  state: EditorState,
+  at?: number,
+): { table: Table; cell: Cell } | null {
   if (state.readOnly || (at === undefined && state.selection.ranges.length > 1)) return null;
   return tableAt(state, at ?? state.selection.main.head);
 }
 
 /** Palette "Format Table" (§5.3); the cursor stays in its cell. */
 export const formatTableCommand: StateCommand = ({ state, dispatch }) => {
-  const at = single(state);
+  const at = tableAtCursor(state);
   if (!at) return false;
   if (state.doc.sliceString(at.table.from, at.table.to) === formatTable(at.table).text) return true;
   const { row, col, inner } = at.cell;
-  return apply(
+  return applyTable(
     state,
     dispatch,
     at.table,
@@ -324,11 +327,11 @@ export const formatTableCommand: StateCommand = ({ state, dispatch }) => {
   );
 };
 
-const emptyRow = (t: Table): string[] => t.header.map(() => '');
+export const emptyRow = (t: Table): string[] => t.header.map(() => '');
 
 /** `Tab` in a table: format, then the next cell (a new row after the last one). */
 export const nextCell: StateCommand = ({ state, dispatch }) => {
-  const at = single(state);
+  const at = tableAtCursor(state);
   if (!at) return false;
   const { table: t, cell } = at;
   const cols = t.header.length;
@@ -339,12 +342,12 @@ export const nextCell: StateCommand = ({ state, dispatch }) => {
     row = row === 0 ? 2 : row + 1;
   }
   if (row - 2 >= t.body.length) t.body.push(emptyRow(t));
-  return apply(state, dispatch, t, { row, col });
+  return applyTable(state, dispatch, t, { row, col });
 };
 
 /** `Shift+Tab` in a table: format, then the previous cell. */
 export const previousCell: StateCommand = ({ state, dispatch }) => {
-  const at = single(state);
+  const at = tableAtCursor(state);
   if (!at) return false;
   const { table: t, cell } = at;
   let row = cell.row;
@@ -356,94 +359,20 @@ export const previousCell: StateCommand = ({ state, dispatch }) => {
     row = row === 2 ? 0 : row === 0 ? 0 : row - 1;
     col = row === 0 && cell.row === 0 ? 0 : t.header.length - 1;
   }
-  return apply(state, dispatch, t, { row, col });
+  return applyTable(state, dispatch, t, { row, col });
 };
 
 /** `Enter` at the end of the table's last row: a new row, cursor in its first cell. */
 export const tableEnter: StateCommand = ({ state, dispatch }) => {
-  const at = single(state);
+  const at = tableAtCursor(state);
   if (!at) return false;
   const { table: t } = at;
   const head = state.selection.main;
   if (!head.empty || head.head !== t.to) return false;
   if (state.doc.lineAt(t.to).number < state.doc.lineAt(t.from).number + 1) return false;
   t.body.push(emptyRow(t));
-  return apply(state, dispatch, t, { row: t.body.length + 1, col: 0 });
+  return applyTable(state, dispatch, t, { row: t.body.length + 1, col: 0 });
 };
-
-// --- Rows and columns (palette) ---------------------------------------------
-
-/** Palette: a row above / below the cursor's (never above the header). */
-export function insertRow(where: 'above' | 'below', pos?: number): StateCommand {
-  return ({ state, dispatch }) => {
-    const at = single(state, pos);
-    if (!at) return false;
-    const { table: t, cell } = at;
-    let index = cell.row <= 1 ? 0 : cell.row - 2 + (where === 'below' ? 1 : 0);
-    if (cell.row <= 1 && where === 'above') index = 0;
-    t.body.splice(index, 0, emptyRow(t));
-    return apply(state, dispatch, t, { row: index + 2, col: cell.col });
-  };
-}
-
-/** Palette: a column left / right of the cursor's. */
-export function insertColumn(where: 'left' | 'right', pos?: number): StateCommand {
-  return ({ state, dispatch }) => {
-    const at = single(state, pos);
-    if (!at) return false;
-    const { table: t, cell } = at;
-    const i = cell.col + (where === 'right' ? 1 : 0);
-    t.header.splice(i, 0, '');
-    t.aligns.splice(i, 0, 'none');
-    for (const row of t.body) if (row.length >= i) row.splice(i, 0, '');
-    return apply(state, dispatch, t, { row: cell.row === 1 ? 0 : cell.row, col: i });
-  };
-}
-
-/** Palette: deletes the cursor's (or `pos`'s) body row (the header stays). */
-export function deleteRowAt(pos?: number): StateCommand {
-  return ({ state, dispatch }) => {
-    const at = single(state, pos);
-    if (!at || at.cell.row < 2) return false;
-    const { table: t, cell } = at;
-    t.body.splice(cell.row - 2, 1);
-    const row = Math.min(cell.row, t.body.length + 1);
-    return apply(state, dispatch, t, { row: row < 2 ? 0 : row, col: cell.col });
-  };
-}
-
-export const deleteRow: StateCommand = deleteRowAt();
-
-/** Palette: deletes the cursor's (or `pos`'s) column (a table keeps one). */
-export function deleteColumnAt(pos?: number): StateCommand {
-  return ({ state, dispatch }) => {
-    const at = single(state, pos);
-    if (!at || at.table.header.length < 2) return false;
-    const { table: t, cell } = at;
-    t.header.splice(cell.col, 1);
-    t.aligns.splice(cell.col, 1);
-    for (const row of t.body) row.splice(cell.col, 1);
-    const col = Math.min(cell.col, t.header.length - 1);
-    return apply(state, dispatch, t, { row: cell.row === 1 ? 0 : cell.row, col });
-  };
-}
-
-export const deleteColumn: StateCommand = deleteColumnAt();
-
-/** Palette: the cursor's (or `pos`'s) column aligned left / center / right / none (Rich §6). */
-export function setAlignment(align: Align, pos?: number): StateCommand {
-  return ({ state, dispatch }) => {
-    const at = single(state, pos);
-    if (!at) return false;
-    const { table: t, cell } = at;
-    t.aligns[cell.col] = align;
-    return apply(state, dispatch, t, {
-      row: cell.row === 1 ? 0 : cell.row,
-      col: cell.col,
-      inner: cell.row === 1 ? 0 : cell.inner,
-    });
-  };
-}
 
 /** Palette "Table: Edit as Source" (Rich §6): the whole table as markdown in Rich. */
 export const editTableAsSource: StateCommand = ({ state, dispatch }) => {

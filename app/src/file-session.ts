@@ -6,6 +6,7 @@
  */
 import { invoke } from '@tauri-apps/api/core';
 import { confirm, message, save as saveDialog } from '@tauri-apps/plugin-dialog';
+import { completionStatus } from '@codemirror/autocomplete';
 import { Transaction, type Text } from '@codemirror/state';
 import { AutoSave, type AutoSaveMode } from './autosave';
 import type { Banners } from './banners';
@@ -125,6 +126,7 @@ export class FileSession {
     this.autoSave = new AutoSave({
       mode: o.autoSave ?? 'off',
       canSave: () => this.dirty && this.doc.path !== null && !this.doc.readOnly,
+      busy: () => completionStatus(this.host.state) !== null,
       save: () => void this.save(false),
     });
     if (o.doc.malformed) this.showMalformed();

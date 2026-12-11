@@ -9,7 +9,14 @@ import { syntaxTree } from '@codemirror/language';
 import type { EditorState, Line, Range, SelectionRange, Text } from '@codemirror/state';
 import { Decoration, type WidgetType } from '@codemirror/view';
 import { normalizeLabel } from '../link-at';
-import { AlertTitleWidget, BulletWidget, TaskWidget, TextWidget, type AlertKind } from './widgets';
+import {
+  AlertTitleWidget,
+  BulletWidget,
+  FoldWidget,
+  TaskWidget,
+  TextWidget,
+  type AlertKind,
+} from './widgets';
 
 type SyntaxNode = ReturnType<ReturnType<typeof syntaxTree>['resolveInner']>;
 
@@ -26,6 +33,10 @@ export interface RichHooks {
   image?: (src: string, alt: string, block: boolean) => WidgetType | null;
   /** The start of the table edited as a grid (`grid.ts`): its cells rendered inline. */
   grid?: number;
+  /** A heading line's section: folded, open, or `null` when it can't fold (§9 chevron). */
+  folded?: (line: Line) => boolean | null;
+  /** Every marker shown, as if each span and line were touched (`rich.revealAll`, §10). */
+  revealAll?: boolean;
 }
 
 /** Any selection range touches `[from, to]` (inside, or at an edge). */
@@ -195,9 +206,14 @@ class Builder {
     this.skip.push([from, to]);
   }
 
+  /** A span's markers are shown: a selection touches it, or `revealAll`. */
+  shown(from: number, to: number): boolean {
+    return this.hooks.revealAll === true || touches(this.sel, from, to);
+  }
+
   lineTouched(pos: number): boolean {
     const l = this.state.doc.lineAt(pos);
-    return touches(this.sel, l.from, l.to);
+    return this.shown(l.from, l.to);
   }
 
   /** Line decorations, one per line. */
@@ -314,6 +330,17 @@ function heading(b: Builder, node: SyntaxNode, level: number): void {
   const line = state.doc.lineAt(node.from);
   b.line(line.from)?.classes.add(`cm-rich-h cm-rich-h${level}`);
   const shown = b.lineTouched(node.from);
+  const folded = b.hooks.folded?.(line) ?? null;
+  if (folded !== null) {
+    const open = child(node, 'HeaderMark');
+    const marker =
+      shown && open?.from === node.from ? Math.min(open.to + 1, line.to) - open.from : 0;
+    b.add(
+      line.from,
+      line.from,
+      Decoration.widget({ widget: new FoldWidget(folded, marker), side: -1 }),
+    );
+  }
   for (const mark of children(node, 'HeaderMark')) {
     if (mark.from === node.from) {
       // `## ` in the left margin when revealed: the text doesn't move (§5).
@@ -402,7 +429,7 @@ function listItem(b: Builder, node: SyntaxNode): boolean {
   const box = task ? child(task, 'TaskMarker') : null;
   let textStart = (box ?? mark).to;
   while (textStart < line.to && /[ \t]/.test(state.sliceDoc(textStart, textStart + 1))) textStart++;
-  if (touches(b.sel, line.from, textStart)) {
+  if (b.shown(line.from, textStart)) {
     b.add(start, textStart, prefixMark);
     return true;
   }
@@ -422,7 +449,7 @@ function listItem(b: Builder, node: SyntaxNode): boolean {
     const lead = /^[ \t]*/.exec(l.text)?.[0].length ?? 0;
     if (!lead || state.doc.lineAt(l.from).from !== l.from) return;
     if (/^[ \t]*(?:>|[-+*][ \t]|\d+[.)][ \t]|```|~~~)/.test(l.text)) return;
-    if (!touches(b.sel, l.from, l.from + lead)) b.add(l.from, l.from + lead, hide);
+    if (!b.shown(l.from, l.from + lead)) b.add(l.from, l.from + lead, hide);
   });
   return true;
 }
@@ -464,14 +491,14 @@ function inline(b: Builder, node: SyntaxNode): boolean | undefined {
   const name = node.name;
   const { state, sel } = b;
   if (SPANS.has(name)) {
-    const shown = touches(sel, node.from, node.to);
+    const shown = b.shown(node.from, node.to);
     for (let c = node.firstChild; c; c = c.nextSibling)
       if (SPAN_MARKS.has(c.name)) b.add(c.from, c.to, shown ? dim : hide);
     return;
   }
   switch (name) {
     case 'InlineCode': {
-      const shown = touches(sel, node.from, node.to);
+      const shown = b.shown(node.from, node.to);
       b.add(node.from, node.to, codeSpan);
       for (const m of children(node, 'CodeMark')) b.add(m.from, m.to, shown ? dim : hide);
       return false;
@@ -481,7 +508,7 @@ function inline(b: Builder, node: SyntaxNode): boolean | undefined {
     case 'Autolink': {
       const url = child(node, 'URL');
       if (!url) return false;
-      const shown = touches(sel, node.from, node.to);
+      const shown = b.shown(node.from, node.to);
       b.add(url.from, url.to, linkMark(state.sliceDoc(url.from, url.to)));
       for (const m of children(node, 'LinkMark')) b.add(m.from, m.to, shown ? dim : hide);
       return false;
@@ -503,12 +530,12 @@ function inline(b: Builder, node: SyntaxNode): boolean | undefined {
       return false;
     }
     case 'Escape':
-      if (!touches(sel, node.from, node.to)) b.add(node.from, node.from + 1, hide);
+      if (!b.shown(node.from, node.to)) b.add(node.from, node.from + 1, hide);
       return false;
     case 'HardBreak': {
       const line = state.doc.lineAt(node.from);
       const end = state.sliceDoc(node.from, node.from + 1) === '\\' ? node.from + 1 : line.to;
-      if (!touches(sel, node.from, end)) b.add(node.from, end, breakWidget);
+      if (!b.shown(node.from, end)) b.add(node.from, end, breakWidget);
       return false;
     }
     case 'HTMLTag':
@@ -527,7 +554,7 @@ function link(b: Builder, node: SyntaxNode): boolean | undefined {
   const url = child(node, 'URL');
   const label = child(node, 'LinkLabel');
   const text = state.sliceDoc(open.to, close.from);
-  const shown = touches(sel, node.from, node.to);
+  const shown = b.shown(node.from, node.to);
   // A footnote reference `[^1]`: its number, as a superscript (§4).
   if (!url && !label && text.startsWith('^')) {
     // `[^1]: text` at a line start is the definition (a paragraph for Lezer
@@ -538,7 +565,7 @@ function link(b: Builder, node: SyntaxNode): boolean | undefined {
       return false;
     }
     const n = footnoteNumbers(state.doc).get(text.slice(1).toLowerCase());
-    if (n !== undefined && !shown)
+    if (n !== undefined && !touches(sel, node.from, node.to))
       b.add(
         node.from,
         node.to,

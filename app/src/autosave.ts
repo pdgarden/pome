@@ -9,6 +9,11 @@ export interface AutoSaveOptions {
   delayMs?: number;
   /** Dirty, has a path, writable. */
   canSave: () => boolean;
+  /**
+   * `afterDelay` waits while this holds (a completion popup open: the
+   * on-save final newline at the cursor would close it), then saves.
+   */
+  busy?: () => boolean;
   save: () => void;
 }
 
@@ -18,7 +23,10 @@ export class AutoSave {
 
   constructor(private readonly o: AutoSaveOptions) {
     this.mode = o.mode;
-    this.delay = new Debouncer(() => this.saveIfNeeded(), o.delayMs ?? 1000);
+    this.delay = new Debouncer(() => {
+      if (this.o.busy?.()) this.delay.trigger();
+      else this.saveIfNeeded();
+    }, o.delayMs ?? 1000);
   }
 
   setMode(mode: AutoSaveMode): void {

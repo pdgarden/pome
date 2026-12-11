@@ -63,6 +63,18 @@ describe('AutoSave', () => {
     expect(save).toHaveBeenCalledTimes(1);
   });
 
+  it('afterDelay waits while busy (a completion popup open), then saves', () => {
+    const save = vi.fn();
+    let busy = true;
+    const a = new AutoSave({ mode: 'afterDelay', canSave: () => true, busy: () => busy, save });
+    a.changed();
+    vi.advanceTimersByTime(3000);
+    expect(save).not.toHaveBeenCalled();
+    busy = false;
+    vi.advanceTimersByTime(1000);
+    expect(save).toHaveBeenCalledTimes(1);
+  });
+
   it('onFocusChange saves when focus leaves, only if it can', () => {
     const { a, save } = make('onFocusChange');
     a.changed();
