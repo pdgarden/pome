@@ -51,6 +51,7 @@ export interface Settings {
   'preview.cursorMarker': boolean;
   'sync.scroll': boolean;
   'zen.columnHint': boolean;
+  'rich.enabled': boolean;
   'debug.perf': boolean;
 }
 
@@ -63,8 +64,8 @@ export interface SettingsPayload {
   error: string | null;
 }
 
-/** The editor's display settings (§5.4) and Zen mode (§4.1). */
-export function editorDisplay(s: Settings, zen = false): EditorDisplay {
+/** The editor's display settings (§5.4), Zen mode (§4.1) and the Rich view (RICH_SPEC §9). */
+export function editorDisplay(s: Settings, zen = false, rich = false): EditorDisplay {
   return {
     fontFamily: s['editor.fontFamily'],
     fontSize: s['editor.fontSize'],
@@ -81,6 +82,7 @@ export function editorDisplay(s: Settings, zen = false): EditorDisplay {
     cursorWidth: s['editor.cursorWidth'],
     zen,
     zenHint: s['zen.columnHint'],
+    rich,
   };
 }
 
@@ -126,14 +128,24 @@ export function onSaveOptions(s: Settings): OnSaveOptions {
   };
 }
 
+/** A view as shown: Rich is Editor while `rich.enabled` is off (RICH_SPEC §3 "Rollout"). */
+export function usableView(view: View, richEnabled: boolean): View {
+  return view === 'rich' && !richEnabled ? 'editor' : view;
+}
+
 /** `defaultView` resolved for a window this wide (§6). */
-export function resolveDefaultView(setting: Settings['defaultView'], windowWidth: number): View {
-  return setting === 'auto' ? autoView(windowWidth) : setting;
+export function resolveDefaultView(
+  setting: Settings['defaultView'],
+  windowWidth: number,
+  richEnabled = false,
+): View {
+  return setting === 'auto' ? autoView(windowWidth) : usableView(setting, richEnabled);
 }
 
 /**
  * The view of a new tab (§6): `--view` > the view of the tab a link was
  * followed from > remembered for this file > JSON: Editor > `defaultView`.
+ * Rich is Editor while `rich.enabled` is off, and for JSON (not markdown).
  */
 export function initialView(o: {
   cli: View | null;
@@ -142,13 +154,14 @@ export function initialView(o: {
   json: boolean;
   setting: Settings['defaultView'];
   windowWidth: number;
+  richEnabled?: boolean;
 }): View {
-  return (
+  const v =
     o.cli ??
     o.link ??
     o.remembered ??
-    (o.json ? 'editor' : resolveDefaultView(o.setting, o.windowWidth))
-  );
+    (o.json ? 'editor' : resolveDefaultView(o.setting, o.windowWidth, o.richEnabled));
+  return usableView(v, (o.richEnabled ?? false) && !o.json);
 }
 
 /**

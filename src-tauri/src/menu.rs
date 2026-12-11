@@ -9,7 +9,9 @@
 //! (WebKit hands key equivalents to the web content before the menu), so the
 //! keybinding dispatcher still decides; the menu only fires for keys the
 //! page left alone. Check items (the views and Zen, §6) show the focused
-//! window's state, which it sends with `set_menu_checks`. Clipboard items stay native (`copy:`…), so they work in
+//! window's state, which it sends with `set_menu_checks`; View → Rich is in
+//! the menu only while that state lists it (setting `rich.enabled`, Rich §3).
+//! Clipboard items stay native (`copy:`…), so they work in
 //! the editor, the preview and dialogs alike.
 
 use crate::state::StateStore;
@@ -49,6 +51,9 @@ pub enum Native {
 }
 
 use Entry::{Check, Cmd, Native as N, Recent, Sep};
+
+/// View → Rich: shown only while the focused window's checks list it.
+const RICH_ID: &str = "view.rich";
 
 /// Our Quit (asks once for every window, `quit.rs`).
 pub const QUIT_ID: &str = "app.quit";
@@ -173,6 +178,7 @@ pub fn model() -> Vec<(&'static str, Vec<Entry>)> {
                 Sep,
                 Check("view.toggleZen", "Zen"),
                 Check("view.editor", "Editor"),
+                Check(RICH_ID, "Rich"),
                 Check("view.split", "Split"),
                 Check("view.preview", "Preview"),
                 Cmd("view.swapSides", "Swap Editor and Preview"),
@@ -259,6 +265,15 @@ struct Keys {
     checked: HashMap<String, bool>,
     /// File → Open Recent (refilled by `refresh_recent`).
     recent: Option<Submenu<Wry>>,
+    /// View → Rich, its menu and position, and whether it is in the menu.
+    rich: Option<RichItem>,
+}
+
+struct RichItem {
+    menu: Submenu<Wry>,
+    item: CheckMenuItem<Wry>,
+    position: usize,
+    shown: bool,
 }
 
 struct Built {
@@ -266,6 +281,7 @@ struct Built {
     items: Vec<MenuItem<Wry>>,
     checks: Vec<CheckMenuItem<Wry>>,
     recent: Option<Submenu<Wry>>,
+    rich: Option<RichItem>,
     /// The Window and Help submenus.
     special: Vec<Submenu<Wry>>,
 }
@@ -277,9 +293,10 @@ fn build(app: &AppHandle) -> tauri::Result<Built> {
     let mut checks = Vec::new();
     let mut special = Vec::new();
     let mut recent = None;
+    let mut rich = None;
     for (title, entries) in model() {
         let sub = Submenu::new(app, title, true)?;
-        for e in entries {
+        for (position, e) in entries.into_iter().enumerate() {
             match e {
                 Cmd(id, label) => {
                     let accel = (id == QUIT_ID).then_some("CmdOrCtrl+Q");
@@ -290,6 +307,14 @@ fn build(app: &AppHandle) -> tauri::Result<Built> {
                 Check(id, label) => {
                     let item = CheckMenuItem::with_id(app, id, label, true, false, None::<&str>)?;
                     sub.append(&item)?;
+                    if id == RICH_ID {
+                        rich = Some(RichItem {
+                            menu: sub.clone(),
+                            item: item.clone(),
+                            position,
+                            shown: true,
+                        });
+                    }
                     checks.push(item);
                 }
                 Sep => sub.append(&PredefinedMenuItem::separator(app)?)?,
@@ -311,6 +336,7 @@ fn build(app: &AppHandle) -> tauri::Result<Built> {
         items,
         checks,
         recent,
+        rich,
         special,
     })
 }
@@ -342,8 +368,14 @@ pub fn install(app: &AppHandle) -> tauri::Result<()> {
         items,
         checks,
         recent,
+        mut rich,
         special,
     } = build(app)?;
+    // Out of the menu until a window has Rich on.
+    if let Some(r) = rich.as_mut() {
+        r.menu.remove(&r.item)?;
+        r.shown = false;
+    }
     app.set_menu(menu)?;
     // Once in the menu bar: AppKit lists the windows in the Window menu.
     #[cfg(target_os = "macos")]
@@ -362,6 +394,7 @@ pub fn install(app: &AppHandle) -> tauri::Result<()> {
         keys.items = items;
         keys.checks = checks;
         keys.recent = recent;
+        keys.rich = rich;
     }
     refresh_recent(app);
     app.on_menu_event(|app, event| {
@@ -517,6 +550,19 @@ pub fn set_menu_checks(
         return Ok(());
     }
     let mut current = state.0.lock().unwrap_or_else(PoisonError::into_inner);
+    if let Some(r) = current.rich.as_mut() {
+        let want = checks.contains_key(RICH_ID);
+        if want != r.shown {
+            let done = if want {
+                r.menu.insert(&r.item, r.position)
+            } else {
+                r.menu.remove(&r.item)
+            };
+            if done.is_ok() {
+                r.shown = want;
+            }
+        }
+    }
     for item in &current.checks {
         if let Some(&on) = checks.get(item.id().as_ref()) {
             let _ = item.set_checked(on);

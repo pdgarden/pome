@@ -45,6 +45,8 @@ export const defaultKeymap: Keybinding[] = [
   { key: 'Mod+2', command: 'view.editor' },
   { key: 'Mod+3', command: 'view.split' },
   { key: 'Mod+4', command: 'view.preview' },
+  // Rich (RICH_SPEC §3): after the four, so `Mod+1…4` keep their meaning.
+  { key: 'Mod+5', command: 'view.rich', when: 'richEnabled' },
   { key: 'F6', command: 'focus.nextPane' },
   { key: 'Shift+F6', command: 'focus.previousPane' },
   // VS Code's theme chord is `Mod+K Mod+T`; pome's chord prefix is `Mod+Alt+K`.

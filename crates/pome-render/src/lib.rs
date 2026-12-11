@@ -85,6 +85,12 @@ pub struct Rendered {
     pub front_matter: Option<FrontMatter>,
 }
 
+/// The emoji of a shortcode name (`tada` → 🎉), as the render writes it
+/// (comrak's table): the Rich view draws `:tada:` with it (RICH_SPEC §4).
+pub fn emoji(shortcode: &str) -> Option<&'static str> {
+    emojis::get_by_shortcode(shortcode).map(|e| e.as_str())
+}
+
 /// Renders a whole markdown document.
 pub fn render(text: &str, _options: &RenderOptions) -> Rendered {
     let (front_matter, body) = front_matter::split(text);
@@ -112,6 +118,18 @@ pub fn render(text: &str, _options: &RenderOptions) -> Rendered {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn emoji_shortcodes_as_rendered() {
+        assert_eq!(emoji("tada"), Some("🎉"));
+        assert_eq!(emoji("+1"), Some("👍"));
+        assert_eq!(emoji("not-an-emoji"), None);
+        assert!(
+            render(":tada:", &RenderOptions::default())
+                .html
+                .contains("🎉")
+        );
+    }
 
     #[test]
     fn serializes_with_camel_case_keys() {

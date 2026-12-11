@@ -31,6 +31,7 @@ const ORDER = [
   'tabs',
   'quick-open',
   'layout-keys',
+  'rich-views',
 ];
 
 requireApp();

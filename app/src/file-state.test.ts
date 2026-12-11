@@ -43,6 +43,8 @@ describe('file state', () => {
     expect(sanitize({ view: 'preview' }).view).toBe('preview');
     expect(sanitize({ view: 'editor', zen: 'split' }).zen).toBe('split');
     expect(sanitize({ zen: true }).zen).toBeUndefined();
+    // Rich (RICH_SPEC §3) is kept: `rich.enabled` decides when the file opens.
+    expect(sanitize({ view: 'rich', zen: 'rich' })).toEqual({ view: 'rich', zen: 'rich' });
   });
 
   it('round-trips selections (main first) and folds', () => {

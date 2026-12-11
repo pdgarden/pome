@@ -52,6 +52,14 @@ vitest on `EditorState`: reveal ranges for nested spans and multi-cursor (pure f
 - `Mod+1` from Rich (Zen), quit, reopen the file: still Zen from Rich.
 - Turn `rich.enabled` off: Rich disappears, the file reopens in Editor.
 
+Checked by Claude (release `.app`, temp `HOME`, 2026-12-08): `Mod+5` on the AZERTY keyboard switches to Rich; the sample document and `mixed-2000.md` render as specified (screenshots: headings, emphasis, code spans, links, emoji, footnote numbers, hard breaks, bullets per level, tasks, quotes, alerts, code fences, tables / HTML as styled source); `Mod+1` from Rich keeps Rich's rendering and column, `Mod+1` again returns to Rich; switch 47–56 ms; typing ≈ Editor under the same load. Unit tests: reveal rules, multi-cursor, line prefixes, task toggle = one undo step, gating, view fallbacks.
+
+Not checked by Claude, for the owner:
+- The reveal while moving with arrows and the mouse (does it feel calm?), `Backspace` after `**`, link hover tooltip and `Mod+Click`, a checkbox click in the app.
+- View menu: the Rich item appears with `rich.enabled` on (and leaves when turned off, live).
+- Zen from Rich remembered across quit / reopen; `rich.enabled` off live (a tab in Rich moves to Editor).
+- Japanese input and press-and-hold accents next to hidden markers (open follow-up from 32).
+
 ## Notes and pitfalls
 
 - Spike (32): span reveal kept (no whole-line fallback). Inline reveal = a viewport `ViewPlugin` reading `update.selectionSet` (the prototype on `spike/rich`, `app/src/rich/spike.ts`, is a starting point, not code to merge); while `view.composing` only map the decorations, never rebuild them (dead keys worked that way, no flicker).

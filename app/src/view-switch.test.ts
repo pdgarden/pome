@@ -51,6 +51,25 @@ describe('planViewSwitch (EDITOR_SPEC §6)', () => {
     ]);
   });
 
+  it('Editor ↔ Rich keep the editor top line; Rich ↔ Split / Preview as the Editor (RICH_SPEC §3)', () => {
+    const cap = { editor: editor({ line: 50, at: 0.4 }) };
+    expect(planViewSwitch('editor', 'rich', cap, true)).toEqual([{ kind: 'keepEditor' }]);
+    expect(planViewSwitch('rich', 'editor', cap, true)).toEqual([{ kind: 'keepEditor' }]);
+    expect(planViewSwitch('rich', 'preview', cap, true)).toEqual(
+      planViewSwitch('editor', 'preview', cap, true),
+    );
+    expect(planViewSwitch('rich', 'split', cap, true)).toEqual(
+      planViewSwitch('editor', 'split', cap, true),
+    );
+    const prev = { preview: { top: 12.3 } };
+    expect(planViewSwitch('preview', 'rich', prev, true)).toEqual([
+      { kind: 'editorTo', line: 12.3 },
+    ]);
+    expect(planViewSwitch('split', 'rich', { ...cap, ...prev }, true)).toEqual([
+      { kind: 'keepEditor' },
+    ]);
+  });
+
   it('a preview never rendered gives nothing to place the editor from', () => {
     expect(planViewSwitch('preview', 'editor', {}, true)).toEqual([]);
     expect(planViewSwitch('split', 'split', { preview: { top: 1 } }, true)).toEqual([]);

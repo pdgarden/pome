@@ -17,7 +17,25 @@ const state = (o: Partial<StatusState> = {}): StatusState => ({
   indentation: 'Spaces: 2',
   root: '/x/repo',
   windows: 1,
+  richEnabled: false,
   ...o,
+});
+
+describe('status bar Rich button', () => {
+  it('shows Rich between Editor and Split only with rich.enabled (RICH_SPEC §3)', () => {
+    const bar = document.createElement('div');
+    const sb = new StatusBar(bar, { run: vi.fn(), keyFor: () => undefined });
+    const labels = (): string[] =>
+      [...bar.querySelectorAll<HTMLButtonElement>('.views button')]
+        .filter((b) => !b.hidden)
+        .map((b) => b.textContent ?? '');
+    sb.update(state());
+    expect(labels()).toEqual(['Zen', 'Editor', 'Split', 'Preview']);
+    sb.update(state({ richEnabled: true, view: 'rich' }));
+    expect(labels()).toEqual(['Zen', 'Editor', 'Rich', 'Split', 'Preview']);
+    const pressed = bar.querySelector('.views button[aria-pressed="true"]');
+    expect(pressed?.textContent).toBe('Rich');
+  });
 });
 
 describe('status bar window count', () => {
@@ -41,7 +59,9 @@ describe('status bar view switcher (§6)', () => {
     const bar = document.createElement('div');
     const run = vi.fn();
     new StatusBar(bar, { run, keyFor: () => undefined }).update(state());
-    const labels = [...bar.querySelectorAll('.views button')].map((b) => b.textContent);
+    const labels = [...bar.querySelectorAll<HTMLButtonElement>('.views button')]
+      .filter((b) => !b.hidden)
+      .map((b) => b.textContent);
     expect(labels).toEqual(['Zen', 'Editor', 'Split', 'Preview']);
     bar.querySelector<HTMLButtonElement>('.views button.zen')?.click();
     expect(run).toHaveBeenCalledWith('view.toggleZen');

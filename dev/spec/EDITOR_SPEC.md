@@ -25,7 +25,7 @@ Conventions: same as `RENDERING_SPEC.md` (**MUST** / **SHOULD** / **MAY**). `Mod
 
 - No project / IDE features: no file tree sidebar, no terminal, no build tasks, no extensions marketplace.
 - No git integration (rendered diff, gutter markers): planned later, §14.
-- No WYSIWYG editing in the preview (the preview is read-only).
+- No WYSIWYG editing in the preview (the preview is read-only). Rendered editing is the **Rich view**: the source itself, displayed rendered (`RICH_SPEC.md`).
 - No sync / cloud / collaboration.
 - UI in **English only** (no localization layer). Document content can be in any language / script.
 
@@ -67,7 +67,7 @@ pome [options] [path[:line[:col]]]...
 
 | Option | Meaning |
 |---|---|
-| `--view editor\|preview\|split` | Initial view (overrides the remembered one). |
+| `--view editor\|rich\|split\|preview` | Initial view (overrides the remembered one; `rich` opens as `editor` while `rich.enabled` is off, §6). |
 | `-w`, `--wait` | Block until the tab(s) opened by this command are closed. Allows `EDITOR="pome --wait"` (git commit messages, etc.). |
 | `-n`, `--new-window` | Open in a new window instead of a tab. |
 | `-r`, `--reuse-window` | Open in the last focused window, whatever its root. |
@@ -110,7 +110,7 @@ pome [options] [path[:line[:col]]]...
 - Each window has a **root folder** used by Quick Open and file search: the git repository root containing the first file opened in it, else that file's folder, else the cwd at launch. Shown in the status bar; changeable (§4.3).
 - **Switch Window…** (`Ctrl+W` on macOS, as VS Code; palette, Window menu): a quick pick of the windows (title, root), most recently focused first, the previous one highlighted (`Ctrl+W` `Enter` goes back). With several windows the status bar shows `⧉ n windows`, which opens it. macOS's own "Move focus to next window" shortcut (System Settings, default ``Cmd+` ``, `Shift` added goes back) cycles pome's windows in every pane (pome reads it at launch: the webview would swallow it otherwise). No Dock badge (badges mean "needs attention" on macOS; the Dock menu already lists the windows).
 - Window size, position and maximized state are remembered (the window used last: focused, moved or resized; Quit doesn't change them). A new window takes them, maximized if it was, else moved down-right off any window at the same place.
-- Fullscreen (native) and **Zen mode** (the fourth view, §6: `Mod+1`, `Mod+Alt+K Z`, the palette or the switcher's Zen button; shows the editor alone; `Mod+1` again goes back to the view Zen was entered from, any other view leaves it for that view): hides all chrome (status bar, the editor's gutters), centers the text column (width = `editor.wrapColumn`, full width when `0`; while in Zen the text wraps at that column even when soft wrap is off, the setting itself unchanged), the column's edges get a very faint hint (a slightly different background outside it, a few characters clear of the text on each side, fading in rather than a hard edge, theme-aware, setting `zen.columnHint`, default on); `Esc Esc` (two within 500 ms, the first keeps its own action) exits, back to the view Zen was entered from.
+- Fullscreen (native) and **Zen mode** (a view of its own, §6: `Mod+1`, `Mod+Alt+K Z`, the palette or the switcher's Zen button; shows the editor alone, rendered when entered from Rich (`RICH_SPEC.md` §3), else as source; `Mod+1` again goes back to the view Zen was entered from, any other view leaves it for that view): hides all chrome (status bar, the editor's gutters), centers the text column (width = `editor.wrapColumn`, full width when `0`; from Rich, the Rich column, the Preview's width; while in Zen the text wraps at that column even when soft wrap is off, the setting itself unchanged), the column's edges get a very faint hint (a slightly different background outside it, a few characters clear of the text on each side, fading in rather than a hard edge, theme-aware, setting `zen.columnHint`, default on); `Esc Esc` (two within 500 ms, the first keeps its own action) exits, back to the view Zen was entered from.
 
 ### 4.2 Open / save
 
@@ -287,7 +287,7 @@ Note: VS Code's `Alt+Shift+I` is used for "cursor at each line end" on all platf
 
 ## 6. Views
 
-Four views per tab: **Zen** (§4.1: the editor alone, no chrome; remembered like the others, with the view it was entered from), **Editor**, **Split**, **Preview**.
+Five views per tab: **Zen** (§4.1: the editor alone, no chrome; remembered like the others, with the view it was entered from), **Editor**, **Rich** (the source displayed rendered, `RICH_SPEC.md`; behind the setting `rich.enabled`), **Split**, **Preview**.
 
 | Action | Shortcut |
 |---|---|
@@ -295,18 +295,19 @@ Four views per tab: **Zen** (§4.1: the editor alone, no chrome; remembered like
 | Editor only | `Mod+2` |
 | Split | `Mod+3` |
 | Preview only | `Mod+4` |
+| Rich (`rich.enabled`) | `Mod+5` (after the four: their numbers don't follow the switcher order) |
 | Cycle views | palette (`Mod+Shift+V` is paste plain, §5.3) |
 | Swap editor / preview sides | palette |
 | Toggle split orientation (side by side ↔ stacked) | palette |
 
-- Also a four-state segmented control in the status bar (§10): Zen | Editor | Split | Preview (the bar is hidden in Zen, so Zen is never shown pressed); the View menu lists the four views (checkmark).
-- The view is per tab; new tabs take: `--view` > for a tab opened by following a `.md` link (§7, §5.6), the view of the tab the link was in > view remembered for this file (§11) > `defaultView` setting (`auto` / `editor` / `split` / `preview`; default `auto`: `split` if the window is ≥ `1100px` wide, else `editor`). Changing `defaultView` in the settings switches the open markdown views at once (live settings, §11).
+- Also a segmented control in the status bar (§10): Zen | Editor | Rich | Split | Preview (the bar is hidden in Zen, so Zen is never shown pressed); the View menu lists the views (checkmark). With `rich.enabled` off, Rich has no button, menu item, palette command or key, and a `rich` view (`--view`, `defaultView`, remembered for a file) opens as Editor; JSON files never open in Rich.
+- The view is per tab; new tabs take: `--view` > for a tab opened by following a `.md` link (§7, §5.6), the view of the tab the link was in > view remembered for this file (§11) > `defaultView` setting (`auto` / `editor` / `rich` / `split` / `preview`; default `auto`: `split` if the window is ≥ `1100px` wide, else `editor`; `RICH_SPEC.md` §3: `rich` instead of `editor` one release after Rich is on by default). Changing `defaultView` in the settings switches the open markdown views at once (live settings, §11).
 - **Split**: draggable divider, ratio remembered (global), double-click resets to 50 %; each pane has a minimum width of `320px` (stacked: minimum height `160px`); dragging a pane below its minimum collapses it (switches view). Default: editor left, preview right.
 - **Focus**: one pane has focus at a time (subtle top border in accent color on the focused pane in Split). `F6` / `Shift+F6` moves focus between panes. Clicking a pane focuses it.
 - **Switching view keeps the position**:
   - Editor → Preview: the preview shows the block containing the topmost visible editor line (if the cursor is visible, the block containing the cursor, at the same height).
   - Preview → Editor: the editor shows the source line of the topmost visible preview block; cursor unchanged if it is in the visible range, else moved to that line.
-  - A pane shown before and after a switch keeps its top line. Into Split with scroll sync on (§9), the newly shown pane is placed by the sync mapping from the other one (the sync would re-anchor it there at the next layout change anyway); the cursor rule above still applies to the editor.
+  - A pane shown before and after a switch keeps its top line (Editor ↔ Rich: the editor's top source line, and the cursor). Into Split with scroll sync on (§9), the newly shown pane is placed by the sync mapping from the other one (the sync would re-anchor it there at the next layout change anyway); the cursor rule above still applies to the editor.
   - A preview not rendered yet (or stale, from Editor view) is placed after its first render.
 - The preview is built even in Editor view only when needed (lazily on switch), to save CPU; in Split and Preview views it is live.
 - **Compact preview in Split**: a split pane is usually narrower than the `1000px` / `1300px` breakpoints of `RENDERING_SPEC.md` §2, so the minimap and the sidebar TOC rarely show there. In Split, the preview therefore never shows the in-document TOC at the top (it would push the content down on every edit); the document outline is the editor's outline panel (§5.6) instead. The minimap follows the normal pane-width rule. Preview view keeps the full `RENDERING_SPEC.md` layout.
@@ -392,6 +393,7 @@ Tested with HTML snapshot tests on a corpus of documents (GFM spec examples, rea
 - **Settings**: JSON files with comments, in the OS config folder (`~/Library/Application Support/pome/`, `%APPDATA%\pome\`, `$XDG_CONFIG_HOME/pome/`):
   - `settings.json`: user preferences (all settings mentioned in this spec, preview settings of `RENDERING_SPEC.md` §17 included). Keys are flat and dotted like VS Code (`"editor.fontSize": 14`); nested objects are accepted. Opened in the editor itself via `Mod+,` (created on first open with every setting commented out at its default), with completion and validation from a JSON schema (`settings.schema.json`, written next to it, also usable by other editors through `"$schema"`). Unknown keys and wrong values are reported (toast) and the default is used for them. Changes apply live. Toggles that change a setting (theme) write it into the file, keeping its comments.
   - `keybindings.json`: overrides, VS Code format (`key`, `command`, `when`), where `when` can test `editorFocus`, `previewFocus`, `view == split`, etc. A `"-command.id"` entry removes that command's default binding, an empty `command` unbinds the key; `"os": "mac" | "windows" | "linux"` (pome's addition) limits an entry to one platform, so one file can be shared across machines; key strings use VS Code syntax (`cmd+shift+p`, chords `ctrl+k ctrl+s`; `cmd` = the Meta key on every platform). Opened by "Preferences: Open Keyboard Shortcuts (JSON)" (created with a commented example, completion of command ids and `when` keys); applied live; bad entries are reported once (toast with their line) and skipped, the rest applies.
+- `rich.enabled` (default `false` while the Rich view is built, `RICH_SPEC.md` §3 "Rollout"): the Rich view (§6) and `Mod+5`; turning it off moves tabs in Rich to Editor.
 - **Defaults** MUST make the app good with no settings file.
 - **Session** (SHOULD, setting `restoreSession`, default on when launched without a file): windows, their tabs, order and active tab are restored on the next launch (with hot-exit buffers, §4.2). `pome file.md` with no running instance opens just that file (plus restored windows only if the setting is `always`).
 - **State** (not user-edited, app data folder): recent files, recently closed tabs, window geometry, split ratio, **per root folder** (LRU of 50) the file tabs of the last window closed with that root (§3; untitled buffers excluded), and **per file** (keyed by absolute path, LRU of 500 files): view (Zen included, §6), cursor / selections, scroll, folds, preview scroll. Reopening a file restores them (`:line` in the CLI wins for the cursor).
@@ -433,7 +435,7 @@ Tested with HTML snapshot tests on a corpus of documents (GFM spec examples, rea
 **Startup**
 
 - The window is created hidden and shown on the first paint of the editor (no white flash, theme applied before paint). The editor is shown first; the preview iframe loads right after, without delaying typing.
-- Frontend: no UI framework (or a very small one); the code is split so the first screen loads only the shell + CodeMirror + markdown mode. Palette, settings UI, Quick Open, find in files, Vim mode, diagnostics are loaded on first use.
+- Frontend: no UI framework (or a very small one); the code is split so the first screen loads only the shell + CodeMirror + markdown mode. Palette, settings UI, Quick Open, find in files, Vim mode, diagnostics, the Rich view (its decorations and stylesheet) are loaded on first use.
 - Highlight.js: core + only the languages used by the document's fences, loaded on demand (and the editor's embedded language grammars likewise). Temml only if the document has math; Mermaid only if it has a diagram.
 - Settings, state and session are read in parallel with webview startup (Rust side), and passed with the first page.
 - **Keep running** (setting, default on for macOS where it's the platform norm, off elsewhere): closing the last window keeps the process alive (menu bar on macOS, no tray icon elsewhere unless enabled), so the next `pome file.md` is a warm start. With the app running, one hidden window MAY be **pre-warmed** (webview and editor loaded, no document) so a new window appears instantly; it costs one webview's memory, so it's a setting (default on with keep running).

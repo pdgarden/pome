@@ -59,10 +59,10 @@ pub const DEFS: &[Def] = &[
     },
     Def {
         key: "defaultView",
-        kind: Kind::Enum(&["auto", "editor", "split", "preview"], "auto"),
+        kind: Kind::Enum(&["auto", "editor", "rich", "split", "preview"], "auto"),
         description: "View of a file opened for the first time (`--view` and the view remembered \
                       for the file win). `auto`: Split if the window is at least 1100 px wide, \
-                      else Editor.",
+                      else Editor. `rich` needs `rich.enabled` (else Editor).",
     },
     Def {
         key: "tabBar",
@@ -291,6 +291,13 @@ pub const DEFS: &[Def] = &[
         kind: Kind::Bool(true),
         description: "In Zen mode, a very faint background outside the text column, so its \
                       edges show.",
+    },
+    Def {
+        key: "rich.enabled",
+        kind: Kind::Bool(false),
+        description: "The Rich view (`Mod+5`): the document rendered as you write, the markdown \
+                      markers shown only where the cursor is. Off: no Rich view, files \
+                      remembered in Rich open in Editor. In progress: off by default.",
     },
     Def {
         key: "app.restoreFolderTabs",
@@ -736,6 +743,21 @@ mod tests {
             assert_eq!(p.warnings.len(), 1, "{bad}: {:?}", p.warnings);
             assert_eq!(p["editor.insertTrigger"], ";;");
         }
+    }
+
+    #[test]
+    fn rich_settings() {
+        assert_eq!(parse("{}")["rich.enabled"], false);
+        let p = parse(r#"{"rich": {"enabled": true}, "defaultView": "rich"}"#);
+        assert_eq!(p["rich.enabled"], true);
+        assert_eq!(p["defaultView"], "rich");
+        assert!(p.warnings.is_empty(), "{:?}", p.warnings);
+        let s = schema();
+        assert_eq!(s["properties"]["rich.enabled"]["type"], "boolean");
+        assert_eq!(
+            s["properties"]["defaultView"]["enum"],
+            json!(["auto", "editor", "rich", "split", "preview"])
+        );
     }
 
     #[test]

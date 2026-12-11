@@ -127,7 +127,8 @@ Delivered in two stages: first a table is a replaced block like display math (re
 - Typography from the Preview's tokens (`mdv.css`): body font and size, line height, heading scale, link color, code font, table / quote / alert / code box styles, the three themes and their palettes (E §10). Rich applies them through a Rich stylesheet scoped to the editor (`.cm-rich …`), generated from or kept in step with `mdv.css`; the visual baselines (`npm run visual`) get Rich screenshots of the corpus to catch drift. Today's harness only loads `preview.html`: Rich needs a new Playwright page that runs the editor shell with the Tauri API mocked (planned as part of the phase).
 - Proportional font for prose, monospace for code spans, fences and the source of revealed complex blocks.
 - Revealed markers: the editor's syntax colors, dimmed; they never shift the line's text horizontally for line prefixes (`#`, `>` go in the left margin) and do shift it for inline markers (they are real characters).
-- Spacing between blocks (margins of the Preview) comes from line decorations, so the cursor's line-based motion is unaffected.
+- Spacing between blocks (margins of the Preview) comes from line decorations, so the cursor's line-based motion is unaffected. A blank line between blocks is short (about a block margin), except while a cursor is on it: then it has its full height, so the caret does.
+- List bullets (disc, circle, square by level) and task checkboxes are drawn like the Preview's (its drawn rounded box, accent fill when checked).
 - `preview.justify` and hyphenation are not applied in Rich (justified text moves while typing).
 
 ## 9. Commands and editor features in Rich

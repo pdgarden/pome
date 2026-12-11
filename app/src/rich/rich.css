@@ -1,0 +1,323 @@
+/* The Rich view (RICH_SPEC §8): the Preview's look (github-markdown.css +
+   mdv.css tokens) for the editor's text, scoped to `.cm-rich` (the editor
+   root in Rich). Font, size, column: `editor-display.ts` (`richDisplay`).
+   Indents: `decorate.ts` (LIST_EM, QUOTE_EM). Loaded with the Rich chunk. */
+
+.cm-rich {
+  --rich-fg: #1f2328;
+  --rich-muted: #59636e;
+  --rich-link: #0969da;
+  --rich-border: #d1d9e0;
+  --rich-border-muted: #d1d9e0b3;
+  --rich-code-bg: #818b981f;
+  --rich-block-bg: #f6f8fa;
+  --rich-note: #0969da;
+  --rich-tip: #1a7f37;
+  --rich-important: #8250df;
+  --rich-warning: #9a6700;
+  --rich-caution: #d1242f;
+  --rich-mono:
+    ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace;
+  --rich-li: 1.75em;
+  /* The base highlight style (editor.ts) follows these: Preview colors. */
+  --syn-heading: var(--rich-fg);
+  --syn-quote: var(--rich-muted);
+  --syn-list: var(--rich-muted);
+  --syn-link: var(--rich-link);
+  --syn-code: var(--rich-fg);
+  --syn-mark: var(--rich-muted);
+  --syn-link-decoration: none;
+}
+:root[data-theme='dark'] .cm-rich {
+  --rich-fg: #f0f6fc;
+  --rich-muted: #9198a1;
+  --rich-link: #4493f8;
+  --rich-border: #3d444d;
+  --rich-border-muted: #3d444db3;
+  --rich-code-bg: #656c7633;
+  --rich-block-bg: #151b23;
+  --rich-note: #4493f8;
+  --rich-tip: #3fb950;
+  --rich-important: #ab7df8;
+  --rich-warning: #d29922;
+  --rich-caution: #f85149;
+}
+:root[data-palette='solarized'] .cm-rich {
+  --rich-fg: #073642;
+  --rich-muted: #586e75;
+  --rich-link: #268bd2;
+  --rich-border: #ddd6c1;
+  --rich-border-muted: rgba(221, 214, 193, 0.7);
+  --rich-code-bg: rgba(147, 161, 161, 0.22);
+  --rich-block-bg: #eee8d5;
+  --rich-note: #268bd2;
+  --rich-tip: #859900;
+  --rich-important: #6c71c4;
+  --rich-warning: #b58900;
+  --rich-caution: #dc322f;
+}
+:root[data-palette='solarized'][data-theme='dark'] .cm-rich {
+  --rich-fg: #93a1a1;
+  --rich-muted: #839496;
+  --rich-border: #1c4752;
+  --rich-border-muted: rgba(28, 71, 82, 0.7);
+  --rich-code-bg: rgba(147, 161, 161, 0.16);
+  --rich-block-bg: #073642;
+}
+
+.cm-rich .cm-content {
+  color: var(--rich-fg);
+}
+/* No active-line band: the page reads like the Preview. */
+.cm-rich .cm-activeLine {
+  background-color: transparent;
+}
+
+/* Revealed markers: dimmed, real characters (inline ones shift the text). */
+.cm-rich .cm-rich-mark {
+  opacity: 0.5;
+}
+/* Line prefixes (`##`, `>`) go in the left margin: the text doesn't move (§5, §8). */
+.cm-rich .cm-rich-margin {
+  position: absolute;
+  transform: translateX(-100%);
+  padding-right: 0.3em;
+  font-size: 0.8rem;
+  font-weight: 400;
+  white-space: pre;
+}
+.cm-rich .cm-rich-prefix {
+  font-family: var(--rich-mono);
+  font-size: 0.85em;
+}
+
+/* Headings (github-markdown.css h1–h6). */
+.cm-rich .cm-rich-h {
+  font-weight: 600;
+  line-height: 1.25;
+  padding-top: 0.9em;
+  padding-bottom: 0.3em;
+}
+.cm-rich .cm-rich-h1 {
+  font-size: 2em;
+  padding-bottom: 0.3em;
+  border-bottom: 1px solid var(--rich-border-muted);
+}
+.cm-rich .cm-rich-h2 {
+  font-size: 1.5em;
+  padding-bottom: 0.3em;
+  border-bottom: 1px solid var(--rich-border-muted);
+}
+.cm-rich .cm-rich-h3 {
+  font-size: 1.25em;
+}
+.cm-rich .cm-rich-h4 {
+  font-size: 1em;
+}
+.cm-rich .cm-rich-h5 {
+  font-size: 0.875em;
+}
+.cm-rich .cm-rich-h6 {
+  font-size: 0.85em;
+  color: var(--rich-muted);
+}
+.cm-rich .cm-rich-setext {
+  font-size: 0.75em;
+  line-height: 1.2;
+  color: var(--rich-muted);
+  opacity: 0.6;
+}
+
+/* Blank lines between blocks: about the Preview's block margin. */
+.cm-rich .cm-rich-blank {
+  font-size: 0.55em;
+}
+
+/* Links: Preview color, no underline (the URL in a tooltip). */
+.cm-rich .cm-rich-link {
+  color: var(--rich-link);
+}
+.cm-rich .cm-rich-fn {
+  color: var(--rich-link);
+  font-size: 0.75em;
+  line-height: 0;
+}
+.cm-rich .cm-rich-emoji {
+  font-family: 'Apple Color Emoji', 'Segoe UI Emoji', 'Noto Color Emoji', sans-serif;
+}
+.cm-rich .cm-rich-br {
+  color: var(--rich-muted);
+  opacity: 0.5;
+  font-size: 0.8em;
+  padding-left: 0.15em;
+}
+
+/* Code spans and blocks. */
+.cm-rich .cm-rich-code-span {
+  font-family: var(--rich-mono);
+  font-size: 85%;
+  padding: 0.2em 0.1em;
+  background-color: var(--rich-code-bg);
+  border-radius: 6px;
+}
+.cm-rich .cm-rich-code {
+  font-family: var(--rich-mono);
+  font-size: 14px;
+  line-height: 1.5;
+  padding-left: 16px;
+  padding-right: 16px;
+  background-color: var(--rich-block-bg);
+}
+.cm-rich .cm-rich-code-first {
+  border-top-left-radius: 6px;
+  border-top-right-radius: 6px;
+  padding-top: 12px;
+}
+.cm-rich .cm-rich-code-last {
+  border-bottom-left-radius: 6px;
+  border-bottom-right-radius: 6px;
+  padding-bottom: 12px;
+}
+.cm-rich .cm-rich-fence {
+  font-size: 11px;
+  line-height: 1.4;
+  color: var(--rich-muted);
+}
+.cm-rich .cm-rich-fence.cm-rich-code-first {
+  padding-top: 6px;
+}
+.cm-rich .cm-rich-fence.cm-rich-code-last {
+  padding-bottom: 6px;
+}
+.cm-rich .cm-rich-fence-src {
+  color: var(--rich-muted);
+}
+.cm-rich .cm-rich-lang {
+  font-family: var(--rich-mono);
+  float: right;
+  padding: 0 6px;
+  border-radius: 4px;
+  color: var(--rich-muted);
+}
+
+/* Lists: the marker hangs left of the text (`text-indent` from decorate.ts). */
+.cm-rich .cm-rich-bullet,
+.cm-rich .cm-rich-task {
+  display: inline-block;
+  width: var(--rich-li);
+  text-indent: 0;
+  text-align: center;
+  color: var(--rich-muted);
+}
+/* The Preview's markers (the browser's disc / circle / square, in the text color). */
+.cm-rich .cm-rich-bullet {
+  color: var(--rich-fg);
+}
+.cm-rich .cm-rich-bullet::before {
+  content: '';
+  display: inline-block;
+  box-sizing: border-box;
+  width: 0.36em;
+  height: 0.36em;
+  vertical-align: 0.15em;
+  background: currentColor;
+}
+.cm-rich .cm-rich-disc::before {
+  border-radius: 50%;
+}
+.cm-rich .cm-rich-circle::before {
+  border-radius: 50%;
+  border: 1.5px solid currentColor;
+  background: transparent;
+}
+/* The Preview's drawn checkbox (preview.css `.task-list-item-checkbox`). */
+.cm-rich .cm-rich-task input {
+  appearance: none;
+  -webkit-appearance: none;
+  box-sizing: border-box;
+  /* Form controls don't inherit the text's size. */
+  font-size: inherit;
+  width: 1em;
+  height: 1em;
+  margin: 0;
+  vertical-align: middle;
+  border: 1.5px solid var(--rich-muted);
+  border-radius: 4px;
+  background: transparent center / 85% no-repeat;
+  cursor: pointer;
+}
+.cm-rich .cm-rich-task input:checked {
+  border-color: var(--rich-link);
+  background-color: var(--rich-link);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3.5 8.5l3 3 6-7' fill='none' stroke='white' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+}
+.cm-rich .cm-rich-number {
+  /* In the marker's slot, like a bullet (the number as typed, §5). */
+  display: inline-block;
+  min-width: var(--rich-li);
+  padding-right: 0.25em;
+  box-sizing: border-box;
+  text-indent: 0;
+  text-align: right;
+  color: var(--rich-muted);
+}
+
+/* Quotes and alerts: a bar per level (`--rich-quotes`: the levels' width). */
+.cm-rich .cm-rich-quote {
+  --rich-bar: var(--rich-border);
+  color: var(--rich-muted);
+  background-image: repeating-linear-gradient(
+    90deg,
+    var(--rich-bar) 0 0.25em,
+    transparent 0.25em 1.25em
+  );
+  /* Short of the last period, so the next bar never peeks at the text's edge. */
+  background-size: calc(var(--rich-quotes) - 0.5em) 100%;
+  background-repeat: no-repeat;
+}
+.cm-rich .cm-rich-alert {
+  color: var(--rich-fg);
+}
+.cm-rich .cm-rich-alert-note {
+  --rich-bar: var(--rich-note);
+}
+.cm-rich .cm-rich-alert-tip {
+  --rich-bar: var(--rich-tip);
+}
+.cm-rich .cm-rich-alert-important {
+  --rich-bar: var(--rich-important);
+}
+.cm-rich .cm-rich-alert-warning {
+  --rich-bar: var(--rich-warning);
+}
+.cm-rich .cm-rich-alert-caution {
+  --rich-bar: var(--rich-caution);
+}
+.cm-rich .cm-rich-alert-title {
+  font-weight: 500;
+  color: var(--rich-bar);
+}
+
+/* Rules (github-markdown.css hr). */
+.cm-rich .cm-rich-hr {
+  display: inline-block;
+  width: 100%;
+  height: 0.25em;
+  vertical-align: middle;
+  background-color: var(--rich-border);
+}
+
+/* Blocks drawn from the render in step 34: styled source until then. */
+.cm-rich .cm-rich-src {
+  font-family: var(--rich-mono);
+  font-size: 14px;
+  line-height: 1.5;
+}
+.cm-rich .cm-rich-html,
+.cm-rich .cm-rich-meta {
+  color: var(--rich-muted);
+}
+.cm-rich .cm-rich-def {
+  font-size: 0.8em;
+  color: var(--rich-muted);
+}

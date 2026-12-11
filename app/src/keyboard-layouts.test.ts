@@ -254,6 +254,7 @@ const CONTEXTS: Context[] = [
   { editorFocus: true, view: 'editor' },
   { previewFocus: true, previewSingleKeys: true, view: 'split' },
   { previewFocus: true, previewSingleKeys: true, view: 'preview' },
+  { editorFocus: true, view: 'rich', richEnabled: true },
 ];
 
 /**

@@ -375,3 +375,14 @@ describe('editing bindings shadow earlier app bindings', () => {
     expect(s.ran).toEqual(['view.cycle']);
   });
 });
+
+describe('Rich gating (RICH_SPEC §3)', () => {
+  it('Mod+5 runs view.rich only with rich.enabled', async () => {
+    const { defaultKeymap } = await import('./keymap');
+    const { evaluateWhen } = await import('./commands');
+    const b = defaultKeymap.find((k) => k.key === 'Mod+5');
+    expect(b).toMatchObject({ command: 'view.rich', when: 'richEnabled' });
+    expect(evaluateWhen(b?.when, { richEnabled: false })).toBe(false);
+    expect(evaluateWhen(b?.when, { richEnabled: true })).toBe(true);
+  });
+});

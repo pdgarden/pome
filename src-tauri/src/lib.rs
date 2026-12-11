@@ -397,6 +397,7 @@ fn run_app(request: Option<Request>, listener: Option<instance::Listener>) {
             app_commands::add_closed_tab,
             app_commands::add_find_query,
             preview::document_headings,
+            preview::emoji_shortcodes,
             app_commands::log_message,
             app_commands::open_log_folder,
             app_commands::help_document,

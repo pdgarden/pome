@@ -179,6 +179,13 @@ pub async fn document_headings(text: String) -> Vec<pome_render::Heading> {
     pome_render::render(&text, &pome_render::RenderOptions::default()).headings
 }
 
+/// Emoji of shortcode names (`["tada", "nope"]` → `["🎉", null]`), for
+/// the Rich view's `:tada:` (RICH_SPEC §4): the render's own table.
+#[tauri::command]
+pub fn emoji_shortcodes(names: Vec<String>) -> Vec<Option<&'static str>> {
+    names.iter().map(|n| pome_render::emoji(n)).collect()
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

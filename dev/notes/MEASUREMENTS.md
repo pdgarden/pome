@@ -13,7 +13,7 @@ Machine: Apple M3 (2023, faster than the "2020-class laptop" of §13), macOS 26 
 | `pome file.md`, keep running, no window (new window) | < 150 ms | editor first paint **304 ms** median, command exits 18 ms, preview 511 ms (`warm` mode, 6 runs, 24) | 498 → 304 (preview after the editor's first paint, 24) | ✗ (a new window is a new webview; pre-warm is MAY, backlog) |
 | Quick Open (§4.3) | first results < 200 ms · filter < 16 ms | 50 000-file tree (capped from 60 000): first files **75 ms**, all 913 ms, cached root 135 ms; this repo 139 / 146 / 52 ms; filter 5–13 ms per key in the app (24) | — | ✓ |
 | Key press → screen | < 16 ms | p95 17 ms, p50 10 (`mixed-2000`, all display features on, step 21) | 36–41 (05) → 17 (09) → 19–22 (11–14) → 18 (15) → 19 (16) → 17 | ≈ (tail = next 60 Hz frame) |
-| Key press → screen, Rich (Rich §10) | < 16 ms | spike prototype (32, Split, 500 keys at line 1000): `mixed-2000` p50 12, p95 20–21 (off: 11 / 19–20); `rich-2000` p50 12, p95 22 (off: 11 / 24–26) | — | ≈ (+1 ms p50, p95 unchanged vs off; real Rich measured in 33 / 36) |
+| Key press → screen, Rich (Rich §10) | < 16 ms | spike prototype (32, Split, 500 keys at line 1000): `mixed-2000` p50 12, p95 20–21 (off: 11 / 19–20); `rich-2000` p50 12, p95 22 (off: 11 / 24–26) | 33, Rich view (500 keys at line 1000, load 2.3–3, Editor measured back to back): `mixed-2000` Rich p50 21 · p95 30 vs Editor 20 · 29; `rich-2000` Rich 20 · 27 vs Editor 15 · 38 (Editor alone was 10 / 17 idle, 21) | ≈ (Rich = Editor under the same load; idle re-measure in 36) |
 | Preview update after debounce, 2 000 lines | < 50 ms | render + ipc + apply p95 19–25 ms, apply p95 2–5 ms (step 15, Mermaid excluded) | 52–54 (05) → 22 (09) → 23–25 | ✓ |
 | Mermaid draw while typing in a diagram | — | 34–42 ms per draw after each debounced render (13) | — | — |
 | Scrolling, 5 000 top-level blocks | no long frames | p95 17 ms, 0 long frames (15) | — | ✓ |
@@ -25,8 +25,9 @@ Machine: Apple M3 (2023, faster than the "2020-class laptop" of §13), macOS 26 
 | Render, `render_2000_lines` (criterion) | — | 5.77 ms (10) | — | ✓ |
 | CI run time (GitHub Actions, 29) | `checks` < ~5 min · `macos` < ~15 min (warm cache) | cold cache: `checks` 3m45s, `macos` 13m19s (clippy 3.6, test 3.9, `tauri build` 4.6 min) · warm: **`checks` 1m24s, `macos` 7m23s** | — | ✓ |
 | CI `visual` job (30) | < ~5 min | cold cache 3m39s, warm **46 s** (46 screenshots, Playwright WebKit on `macos-latest`) | — | ✓ |
+| Switch Editor ↔ Rich (Rich §10) | < 100 ms | **47–56 ms** each way (`mixed-2000`, cursor at 1000, 5 round trips, `view · editor → rich` incl. one frame), top line kept within 2 lines, cursor kept (33) | — | ✓ |
 | Fuzz, 60 s | no panic | 82 939 runs, clean (10) | — | ✓ |
-| Bundles | small first screen | main 752 KB (27) · preview entry 54 KB · engines, palette, quick pick, shortcut reference, find panel, go to, follow link, completion sources, fence grammars, tab bar, `Ctrl+Tab` list, context menu, Quick Open (5.7 KB), user keybindings (2.1 KB) lazy (24) | 634 (15) → 646 (17) → 658 (18) → 664 (19) → 688 (20) → 716 (21) → 734 (22) → 740 (23) → 744 → 747 (25) → 748 (26: Solarized CSS in the preview bundle) → 752 (27: insert picker trigger; list + snippets lazy, 5.8 KB) | — |
+| Bundles | small first screen | main 752 KB (27) · preview entry 54 KB · engines, palette, quick pick, shortcut reference, find panel, go to, follow link, completion sources, fence grammars, tab bar, `Ctrl+Tab` list, context menu, Quick Open (5.7 KB), user keybindings (2.1 KB) lazy (24) | 634 (15) → 646 (17) → 658 (18) → 664 (19) → 688 (20) → 716 (21) → 734 (22) → 740 (23) → 744 → 747 (25) → 748 (26: Solarized CSS in the preview bundle) → 752 (27: insert picker trigger; list + snippets lazy, 5.8 KB) → 754.7 → **757.5** (33: Rich plumbing +2.7 KB; Rich chunk 11.6 KB JS + 4.8 KB CSS, lazy) | ✓ (Rich ≤ +5 KB) |
 | Tabs (§4.1, §13.1) | switch < 16 ms · released preview back < 100 ms · + < 10 MB per background tab | switch 6–10 ms Editor, 8–15 ms Split; re-created preview first paint 83–93 ms (`mixed-2000`); 6 vs 1 tab (Editor) +2–6 MiB; Split, 6 tabs visited (3 previews kept) 317 MiB (22) | — | ✓ |
 | Webview features (§2) | MathML, `:has()`, Custom Highlight API | all present (WKWebView, macOS 26) | — | ✓ |
 
@@ -45,7 +46,7 @@ node bench/gen-tree.mjs && node bench/measure-macos.mjs quickopen   # bench/tree
 node bench/measure-macos.mjs warm                                    # keep running: close the last window, then pome file.md
 ```
 
-`typing` needs the screen unlocked and the terminal allowed under Privacy & Security → Accessibility. It kills a dirty app and then removes the crash backup it left (30). Keys go to whatever view the file opens in: run it on a temp `HOME` whose `defaultView` is `editor` / `split` (32: the owner's `defaultView: preview` turned `e` into a preview command ~470 times).
+`typing` needs the screen unlocked and the terminal allowed under Privacy & Security → Accessibility. It runs the app on a temp `HOME` (33) whose settings open the file in `--view` (default `split`; `--rich`: Editor, then "View: Rich"), so keys never reach a view of the user's settings (32: `defaultView: preview` turned `e` into a preview command ~470 times); the killed app's crash backup goes away with that `HOME`.
 
 Key-to-screen: the keydown's `timeStamp` → just after the next paint (`requestAnimationFrame` + a posted message). It doesn't include the OS input path, the compositor or the display. Keys come from System Events, one every ~60 ms.
 
