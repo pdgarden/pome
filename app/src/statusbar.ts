@@ -101,8 +101,6 @@ export class StatusBar {
     /** Index of the first shown item in the whole list. */
     start: number;
   } | null = null;
-  /** The last press was a drag: its click doesn't count. */
-  private dragged = false;
   private readonly hint: HTMLElement;
   private readonly position: HTMLElement;
   private readonly fileState: HTMLElement;
@@ -217,12 +215,17 @@ export class StatusBar {
       const what = mine ? (w.root ? 'reveal' : '') : 'switch to this window';
       b.title = [where, w.title, what].filter(Boolean).join(' — ');
       b.dataset.label = w.label;
-      b.addEventListener('click', () => {
-        if (this.dragged) return;
+      const act = (): void => {
         if (!mine) this.o.focusWindow(w.label);
         else if (w.root) this.o.run('window.revealRoot');
+      };
+      // A draggable item acts on its pointer release (the drop redraws the
+      // bar, so its own click never comes); assistive presses (no pointer,
+      // `detail` 0) still click.
+      b.addEventListener('click', (e) => {
+        if (!several || e.detail === 0) act();
       });
-      if (several) this.draggable(b, w.label, start);
+      if (several) this.draggable(b, w.label, start, act);
       nodes.push(b);
     }
     count(items.length - end, `${items.length - end} ›`);
@@ -233,10 +236,9 @@ export class StatusBar {
   }
 
   /** Drag to reorder (§10), as tabs: the bar's order changes in every window. */
-  private draggable(b: HTMLElement, label: string, start: number): void {
+  private draggable(b: HTMLElement, label: string, start: number, act: () => void): void {
     b.addEventListener('pointerdown', (e) => {
       if (e.button !== 0) return;
-      this.dragged = false;
       this.drag = { label, el: b, pointer: e.pointerId, x: e.clientX, moved: false, to: -1, start };
       b.setPointerCapture(e.pointerId);
     });
@@ -263,7 +265,6 @@ export class StatusBar {
       const d = this.drag;
       if (!d || e.pointerId !== d.pointer) return;
       this.drag = null;
-      this.dragged = d.moved;
       b.classList.remove('dragging');
       b.style.transform = '';
       for (const el of this.windowItems()) el.classList.remove('drop-before', 'drop-after');
@@ -277,6 +278,7 @@ export class StatusBar {
         if (moved) ws.splice(to, 0, moved);
         this.windowState = { ...this.windowState, windows: ws };
       }
+      if (drop && !d.moved) act();
       // Changes that came during the drag.
       this.windowsShown = '';
       this.renderWindows();
