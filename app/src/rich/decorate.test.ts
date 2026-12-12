@@ -38,7 +38,7 @@ interface Summary {
 function summarize(src: string, cursor = '|'): Summary {
   const state = stateOf(src, cursor);
   const decos = richDecorations(state, [{ from: 0, to: state.doc.length }], {
-    emoji: (n) => (n === 'tada' ? '🎉' : undefined),
+    emoji: (n) => ({ tada: '🎉', '+1': '👍', '-1': '👎', 't-rex': '🦖' })[n],
   }).sort((a, b) => a.from - b.from || a.to - b.to);
   const s: Summary = { hidden: [], widgets: [], marks: {}, lines: {}, styles: {} };
   for (const r of decos) {
@@ -141,6 +141,11 @@ describe('inline reveal (RICH_SPEC §4)', () => {
       'TextWidget:  ',
       'TextWidget:\\',
     ]);
+  });
+
+  it('emoji names with a sign: `:+1:` `:-1:` `:t-rex:`; `:-:` and `12:30` stay text', () => {
+    const s = summarize(':+1: :-1: :t-rex: | :-: | 12:30 a:b+c\n\n|');
+    expect(s.widgets).toEqual(['TextWidget::+1:', 'TextWidget::-1:', 'TextWidget::t-rex:']);
   });
 
   it('a footnote definition is small text, not a reference', () => {

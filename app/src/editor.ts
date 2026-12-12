@@ -280,6 +280,27 @@ const listMarkers: MarkdownConfig = {
 };
 
 /**
+ * Shortcodes with a sign, `:+1:` `:-1:` `:t-rex:` (§5.3): `@lezer/markdown`'s
+ * `Emoji` takes letters, digits and `_` only. This rule runs first and makes
+ * the same `Emoji` node when the name has a `+` or `-` (and a letter or digit,
+ * so `:-:` in a table cell stays text).
+ */
+export const SIGNED_EMOJI = /^(?=[\w+-]*[+-])(?=[\w+-]*[a-zA-Z0-9])[\w+-]+:/;
+const signedEmoji: MarkdownConfig = {
+  parseInline: [
+    {
+      name: 'SignedEmoji',
+      before: 'Emoji',
+      parse(cx, next, pos) {
+        if (next !== 58 /* : */) return -1;
+        const m = SIGNED_EMOJI.exec(cx.slice(pos + 1, cx.end));
+        return m ? cx.addElement(cx.elt('Emoji', pos, pos + 1 + m[0].length)) : -1;
+      },
+    },
+  ],
+};
+
+/**
  * GFM + front matter; fenced code in its language, each grammar loaded the
  * first time a fence names it (§13.1). Its keys and URL paste are replaced
  * by pome's (`markdownKeys`, `markdownPaste`).
@@ -288,7 +309,7 @@ export function markdownSupport(): Extension {
   return markdown({
     base: markdownLanguage,
     codeLanguages: FENCE_LANGUAGES,
-    extensions: [frontMatter, mathBlock, markdownFolds, listMarkers],
+    extensions: [frontMatter, mathBlock, markdownFolds, listMarkers, signedEmoji],
     addKeymap: false,
     pasteURLAsLink: false,
   });

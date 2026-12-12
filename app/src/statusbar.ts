@@ -1,12 +1,11 @@
 /**
  * Status bar (EDITOR_SPEC §10), 24 px: window bar (§4.1), chord hint, selection info, cursor position, dirty /
  * read-only indicator, indentation, encoding, line endings, view switcher (the current view's name: a click opens
- * the views menu, Rich gate G1), color theme (a click: the themes menu). Items run commands;
+ * the views menu, Rich gate G1). Items run commands;
  * more items come with their features. Buttons never take focus, so the
  * focused pane (and the `when` contexts) stay as they are.
  */
 import type { View } from './layout';
-import { THEME_LABEL, type ThemeName } from './theme';
 import { visibleRange, windowNames, type WindowItem } from './window-bar';
 
 export interface StatusState {
@@ -21,7 +20,6 @@ export interface StatusState {
   encoding: string;
   eol: 'LF' | 'CRLF';
   view: View;
-  theme: ThemeName;
   /** `sync.scroll` (§9), shown in Split only. */
   syncScroll: boolean;
   /** `Spaces: 2` / `Tab Size: 4` (§5.4). */
@@ -42,8 +40,6 @@ export interface StatusBarOptions {
   keyFor: (command: string) => string | undefined;
   /** The view switcher was clicked: the menu of the views (§6). */
   viewMenu: () => void;
-  /** The theme item was clicked: the menu of the color themes (§10). */
-  themeMenu: () => void;
   /** Another window's item was clicked. */
   focusWindow: (label: string) => void;
   /** A window item was dragged to index `to` of the bar, counted without it. */
@@ -107,7 +103,6 @@ export class StatusBar {
   private readonly encoding: HTMLButtonElement;
   private readonly eol: HTMLButtonElement;
   private readonly viewSwitch: HTMLButtonElement;
-  private readonly theme: HTMLButtonElement;
   private readonly sync: HTMLButtonElement;
   private shown = '';
 
@@ -137,19 +132,6 @@ export class StatusBar {
     bar.append(vs);
     this.sync = this.button('', 'view.toggleScrollSync');
     bar.append(this.sync);
-    // Color theme (§10): the entry's name, a click lists the themes.
-    const th = document.createElement('button');
-    th.type = 'button';
-    th.tabIndex = -1;
-    th.className = 'theme-switch';
-    th.setAttribute('aria-haspopup', 'menu');
-    th.addEventListener('click', () => o.themeMenu());
-    th.addEventListener('mouseenter', () => {
-      const key = o.keyFor('theme.cycle');
-      th.title = `Color theme${key ? ` (next: ${key})` : ''}`;
-    });
-    this.theme = th;
-    bar.append(th);
     // Keep focus in the pane: clicks act without moving it.
     bar.addEventListener('mousedown', (e) => e.preventDefault());
     // How many window items fit depends on the bar's width.
@@ -178,7 +160,6 @@ export class StatusBar {
     this.sync.textContent = `Sync: ${s.syncScroll ? 'On' : 'Off'}`;
     this.sync.setAttribute('aria-pressed', String(s.syncScroll));
     this.sync.hidden = s.view !== 'split';
-    this.theme.textContent = `Theme: ${THEME_LABEL[s.theme]}`;
   }
 
   /**
