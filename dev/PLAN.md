@@ -15,7 +15,7 @@ The specs describe the target behavior; this file decides **the order** in which
 - Every step leaves the app building, tests green, and ends with a commit.
 - **The specs stay true**: a decision that changes behavior is made by editing the spec section; `dev/notes/DECISIONS.md` keeps one line on *why*. Which file owns what, and which wins on conflict: `dev/PROGRESS.md` → "Sources of truth".
 - **Review gates**: each phase ends with an owner review of the running app (listed in `dev/PROGRESS.md`); fixes from it come before the next phase.
-- **Briefs are written one phase ahead**: `dev/plan/01`–`36` exist (all frozen); Phase 8.5 briefs `P1`–`P3` are written. The briefs for a phase are written (from `dev/plan/_TEMPLATE.md`) when it starts, using `dev/notes/DECISIONS.md` (+ `dev/notes/decisions/`), `dev/notes/MEASUREMENTS.md`, `dev/notes/FEEDBACK.md` and the open follow-ups in `dev/PROGRESS.md`, so they don't go stale.
+- **Briefs are written one phase ahead**: `dev/plan/01`–`36` exist (all frozen); Phase 8.5 briefs `P1`–`P3` too. The briefs for a phase are written (from `dev/plan/_TEMPLATE.md`) when it starts, using `dev/notes/DECISIONS.md` (+ `dev/notes/decisions/`), `dev/notes/MEASUREMENTS.md`, `dev/notes/FEEDBACK.md` and the open follow-ups in `dev/PROGRESS.md`, so they don't go stale.
 
 ## Tech baseline (fixed in step 01)
 
@@ -31,9 +31,9 @@ The specs describe the target behavior; this file decides **the order** in which
 
 `→` = depends on. Size: S ≈ half a session, M ≈ one session, L ≈ may need two.
 
-### Phases 0–8 — done (steps 01–36)
+### Phases 0–8.5 — done (steps 01–36, P1–P3)
 
-Full step tables: `dev/archive/plan-phases-0-2.md`, `dev/archive/plan-phase-3.md`, `dev/archive/plan-phase-4.md`, `dev/archive/plan-phase-5.md`, `dev/archive/plan-phase-6.md`, `dev/archive/plan-phase-7.md`, `dev/archive/plan-phase-8.md`. What was built: `dev/PROGRESS.md` → Log.
+Full step tables: `dev/archive/plan-phases-0-2.md`, `dev/archive/plan-phase-3.md`, `dev/archive/plan-phase-4.md`, `dev/archive/plan-phase-5.md`, `dev/archive/plan-phase-6.md`, `dev/archive/plan-phase-7.md`, `dev/archive/plan-phase-8.md`, `dev/archive/plan-phase-8.5.md`. What was built: `dev/PROGRESS.md` → Log.
 
 | Phase | Steps | Result |
 |---|---|---|
@@ -46,17 +46,7 @@ Full step tables: `dev/archive/plan-phases-0-2.md`, `dev/archive/plan-phase-3.md
 | 6 — Polish (owner's notes) | 25–27 | editing keys, Zen as a 4th view, hairlines, Solarized, insert picker `;;`, owner requests |
 | 7 — macOS first release (0.1) | 28–31 | public repo + conventions, CI, E2E / visual tests, universal `.dmg`, docs, release workflow → **✅ `v0.1.0`** |
 | 8 — Rich view (`RICH_SPEC.md`) | 32–36 | spike (go), inline rendering, complex blocks from the render, table grid, slash menu; gate: views Editor \| Rich \| Split \| Preview, Zen a toggle, Rich on by default → **✅ `v0.2.0`** |
-
-
-### Phase 8.5 — Polish (owner's notes, after `v0.2.0`)
-
-From `dev/notes/FEEDBACK.md` → "Rich gate use (2026-12-11)". Briefs `dev/plan/P1`–`P3` (2026-12-11, owner's choices recorded in `dev/notes/DECISIONS.md`); the phase lives on the local branch `feat/phase-8.5` like Phase 8 (`AGENTS.md` → Git conventions). Release `0.3.0` (breaking settings change in P2).
-
-| # | Step | Spec | Size |
-|---|---|---|---|
-| P1 | **Tabs & windows navigation, status bar**: `Mod+1` / `Mod+2` previous / next tab (view keys lose their default), window bar bottom left + `Mod+3` / `Mod+4` previous / next window, selected characters / lines, auto save delay setting | §4.1, §4.2, §6, §10, §11 | M |
-| P2 | **One palette list + emoji popup**: `theme` = `system` (GitHub, following the OS) or GitHub light / dark, Solarized light / dark (settings migration; status bar menu, `d` / `Mod+Alt+K T` cycle the list); `:` shortcode popup (insert picker rules) | §5.3, §10, §11, `RENDERING_SPEC.md` §3 | M |
-| P3 | **Visual test flake**: preview spec sizes the viewport before math / Mermaid are drawn (`07-mermaid-code · dark` 1403 vs 1249 px in CI): size it after the draw wait, explain the 1432 px Mermaid height seen with a re-measure first, same check in `rich.spec.mjs`, stable over `--repeat-each=5`; new baselines (`05-math`, `07-mermaid-code`) from CI's `update-visual` on the published branch at the gate (this branch isn't pushed) | §13.4 | S |
+| 8.5 — Polish (owner's notes) | P1–P3 | tab / window keys `Mod+1`–`4`, window bar, selection info, auto save delay; one color theme list (breaking, migrated), emoji popup; visual flake fixed → `v0.3.0` |
 
 ### Phase 9 — Windows & Linux
 

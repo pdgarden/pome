@@ -6,7 +6,7 @@ Living state of the implementation. Start every session with:
 
 ## Next step
 
-**Review gate Phase 8.5**: owner use, then the gate PR (recreated branch, CI `update-visual` baselines, see Open follow-ups), `v0.3.0`. Phase 8.5 lives on the local branch `feat/phase-8.5` (never pushed; one commit per step after `npm run ci:local`, `AGENTS.md` → Git conventions).
+**Review gate Phase 8.5, finish**: owner use passed. Left: recreate `feat/phase-8.5` on a new branch with new commit times, push it (owner's approval), PR, CI `update-visual` baselines (see Open follow-ups), rebase-merge; then release `v0.3.0` (`dev/RELEASE.md`), mark the gate done, then write the Phase 9 briefs.
 
 ## Sources of truth
 
@@ -51,7 +51,7 @@ One step per session unless the owner asks for more. A step marked "may need two
 
 ## Steps
 
-Status: `todo` · `in progress` · `done` · `blocked` · `skipped`. Rows of finished phases: `dev/archive/progress-phases-0-2.md`, `dev/archive/progress-phase-3.md`, `dev/archive/progress-phase-4.md`, `dev/archive/progress-phase-5.md`, `dev/archive/progress-phase-6.md`, `dev/archive/progress-phase-7.md`, `dev/archive/progress-phase-8.md`.
+Status: `todo` · `in progress` · `done` · `blocked` · `skipped`. Rows of finished phases: `dev/archive/progress-phases-0-2.md`, `dev/archive/progress-phase-3.md`, `dev/archive/progress-phase-4.md`, `dev/archive/progress-phase-5.md`, `dev/archive/progress-phase-6.md`, `dev/archive/progress-phase-7.md`, `dev/archive/progress-phase-8.md`, `dev/archive/progress-phase-8.5.md`.
 
 | # | Step | Brief | Status | Date | Commit |
 |---|---|---|---|---|---|
@@ -69,11 +69,8 @@ Status: `todo` · `in progress` · `done` · `blocked` · `skipped`. Rows of fin
 | — | **Review gate 0.1**: first macOS release, `v0.1.0` | | done | 2026-12-06 | `chore(release): v0.1.0` |
 | 32–36 | **Phase 8**: Rich view (spike go, inline, complex blocks, grid, slash menu), owner checks passed | `dev/plan/32`–`36` | done | 2026-12-09 | `feat(editor): slash menu, rich finish (step 36)` |
 | — | **Review gate Rich**: `rich.enabled` default on, `v0.2.0` | | done | 2026-12-11 | `chore(release): v0.2.0` (#13) |
-| — | *Write Phase 8.5 briefs* (P1–P3) | `dev/plan/P1`–`P3` | done | 2026-12-11 | `docs(dev): phase 8.5 briefs` |
-| P1 | Tab / window keys, window bar, selection info, auto save delay, owner check passed | `dev/plan/P1-navigation-status-bar.md` | done | 2026-12-12 | `feat(app): tab and window keys, window bar, selection info, auto save delay (step P1)` |
-| P2 | One color theme list (breaking), emoji popup, owner check passed | `dev/plan/P2-theme-list-emoji.md` | done | 2026-12-12 | `feat(settings)!: one color theme list, emoji popup (step P2)` |
-| P3 | Visual test flake (size pages after drawing) | `dev/plan/P3-visual-flake.md` | done | 2026-12-12 | `test(preview): size visual pages after drawing (step P3)` |
-| — | **Review gate Phase 8.5**: owner use, gate PR with CI baselines, `v0.3.0` | | todo | | |
+| P1–P3 | **Phase 8.5**: tab / window keys, window bar, one theme list, emoji popup, visual flake, owner checks passed | `dev/plan/P1`–`P3` | done | 2026-12-12 | `fix(editor): keep an emoji ending a rich grid cell inside its box` |
+| — | **Review gate Phase 8.5**: owner use (passed), gate PR with CI baselines, `v0.3.0` | | in progress | 2026-12-12 | `docs(dev): phase 8.5 review gate` |
 | 37–39 | **Phase 9**: Windows & Linux hardening, CI / E2E, packaging | — | todo | | |
 
 Backlog items pulled into a release get a row here (e.g. `B1`) placed where they'll be done.
@@ -99,22 +96,15 @@ One line each, with the step that should handle it (or `?`). Removed when done.
 - Fence grammars: ~45 languages in the editor (hand list), the rest plain (preview has all 193) → add on request.
 - Main bundle 716 KB (+23.7 in 20, +28 in 21 vs ~10 target): `StreamLanguage` (~8 KB) rides in `@codemirror/language`; dropping legacy modes (shell, TOML…) or lazy palette-only table / list ops (~4 KB) would trim it; startup A/B shows no regression → `?`.
 - `pome` with no app running but another pome of the same bundle id open (an old build, a dev `POME_INSTANCE`): `open -a` activates that one and the command times out → not seen in 31; watch (remove old `.app` copies when installing the rc).
-- Release notes (`scripts/release.mjs notes`) copy the `CHANGELOG.md` section as is: relative `docs/…` links break on the Release page (fixed by hand for `v0.1.0` and `v0.2.0`) → make them absolute in the script.
 - Gate 8.5 baselines: 10 PNGs regenerated locally in P3 (preview `05-math` 979 px, `07-mermaid-code` 1432 px, Rich `07-mermaid-code` 1393 px, all themes); on the published gate branch run CI's `update-visual`, check only those heights change, commit its PNGs → gate.
-- `e2e:memory` long session at P1: retained growth 30 MiB after reclaim (step 30: 1 MiB, before Rich); one run, no A/B vs `v0.2.0` → A/B before the 8.5 gate.
 - Once in step 06, `rou` appeared at the top of a file during scripted key tests; never reproduced → watch.
 
 ## Log
 
-Newest first. Full logs (with each step's manual checks and numbers): `dev/archive/progress-phases-0-2.md`, `dev/archive/progress-phase-3.md`, `dev/archive/progress-phase-4.md`, `dev/archive/progress-phase-5.md`, `dev/archive/progress-phase-6.md`, `dev/archive/progress-phase-7.md`, `dev/archive/progress-phase-8.md`.
+Newest first. Full logs (with each step's manual checks and numbers): `dev/archive/progress-phases-0-2.md`, `dev/archive/progress-phase-3.md`, `dev/archive/progress-phase-4.md`, `dev/archive/progress-phase-5.md`, `dev/archive/progress-phase-6.md`, `dev/archive/progress-phase-7.md`, `dev/archive/progress-phase-8.md`, `dev/archive/progress-phase-8.5.md`.
 
-- 2026-12-12 — **Fix (owner, Rich grid)**: an emoji ending a table cell was drawn out of its box (first column) when the cell wasn't edited: cell marks now inclusive (`grid.ts`).
-- 2026-12-12 — **P3**: visual pages sized after math / Mermaid are drawn and the height is stable (`e2e/visual/settle.mjs`, both specs); flake explained (measured mid-draw); `--repeat-each=5` 460/460; 10 baselines regenerated locally, CI's at the gate.
-- 2026-12-12 — **P2 owner check passed** after 2 notes: theme item removed from the status bar (shortcuts, palette and View menu are enough); Rich draws `:+1:` / `:-1:` (names with `+` / `-`).
-- 2026-12-12 — **P2**: `theme` = `system` + GitHub / Solarized light / dark, old files migrated by Rust at startup (comments kept, in memory if unwritable); status bar theme menu, Next / Choose Color Theme; `:` emoji popup (shortcode inserted, table from Rust on first use, `editor.emojiSuggest`); E2E `theme` scenario. Main bundle +1.4 KB (vs ~1).
-- 2026-12-12 — **P1 owner check passed** after 4 notes: window bar as a segmented control (proposal D), drag to reorder it, up to 45% of the status bar, `n chars, m lines` before `Ln, Col`; click acting on release (the drop's redraw ate it).
-- 2026-12-11 — **P1**: `Mod+1`/`Mod+2` previous / next tab, `Mod+3`/`Mod+4` previous / next window (views lose their digits), window bar bottom left (opening order, root names, overflow counts), `n chars, m lines`, `files.autoSaveDelay`; E2E view scenarios use bound keys, tabs scenario walks tabs. Window keys across real windows → owner check.
-- 2026-12-11 — **Phase 8.5 briefs** P1–P3 written (owner: theme list = 4 entries + `system` following the OS with GitHub, toggles = status bar menu + cycle; window bar named by root folder); Phase 8 compacted.
+- 2026-12-12 — **Review gate 8.5**: owner used the app, happy, no notes; memory A/B vs `v0.2.0` (no leak); release notes links made absolute at the tag; phase compacted.
+- **Phase 8.5 — polish (steps P1–P3 + owner fixes, 2026-12-11 → 12), owner checks passed.** `Mod+1`/`Mod+2` previous / next tab, `Mod+3`/`Mod+4` previous / next window (views lose their digits), window bar as a segmented control (drag to reorder), `n chars, m lines`, `files.autoSaveDelay`; `theme` = `system` + GitHub / Solarized light / dark (breaking, old files migrated by Rust), `:` emoji popup; visual pages sized after drawing (flake explained). Deviations: main bundle +1.4 KB in P2 (vs ~1); theme item dropped from the status bar. Details: `dev/archive/progress-phase-8.5.md`.
 - **Phase 8 — Rich view (steps 32–36 + gate G1–G4, 2026-12-07 → 11), owner checks passed.** Spike go (32); Rich = CodeMirror decorations / widgets over the source (inline reveal, line prefixes), complex blocks from the render (math, Mermaid, HTML, front matter, images), tables edited as a grid through the main caret, slash menu, fold chevrons, `rich.revealAll`, Rich visual harness; gate: views Editor | Rich | Split | Preview with Zen a toggle, compact switcher, `cycleViews`, `rich.enabled` on by default → **`v0.2.0`**. Deviations: main bundle +7 KB over the phase (vs ≤ 5), G3 selection clamp reverted. Details: `dev/archive/progress-phase-8.md`.
 - 2026-12-06 — **Review gate 0.1 passed** by the owner (daily use of rc.1, no notes); `v0.1.0` released; phase compacted.
 - **Phase 7 — macOS first release 0.1 (steps 28–31, 2026-12-05 → 06).** Public repo `pdgarden/pome` (one squashed commit), `AGENTS.md`, trunk-based PRs + Conventional Commits; CI (Linux checks, macOS `.app`, visual baselines, fuzz / bench on `main`, release checks); macOS E2E (8 scenarios), layout tests, memory check after WebKit reclaim; universal ad hoc signed `.dmg`, Open With, Help guide / shortcuts sheet, git-cliff changelog, release workflow. Deviations: version 0.1.0 (not 1.0.0), no Homebrew tap. Details: `dev/archive/progress-phase-7.md`.
