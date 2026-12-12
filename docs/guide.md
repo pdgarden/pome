@@ -64,7 +64,7 @@ The status bar shows the tab's view: click it for the list of views. Every view 
 
 `F6` moves the focus between panes. In the preview, single keys work: `T` contents, `J` / `K` headings, `/` find, `?` all of them. `⌘`-click in the preview jumps to the source line. Type `;;` in the editor to insert a table, a link, a code block…; type `:` and two letters of an emoji's name (`:tad`) to pick an emoji, written as its shortcode (`:tada:`, drawn by the preview and Rich).
 
-**Themes**: System (GitHub, light or dark as macOS is), GitHub Light, GitHub Dark, Solarized Light, Solarized Dark. Click **Theme** in the status bar for the list; `⌥⌘K` then `T` (or `D` in the preview) goes to the next one.
+**Themes**: System (GitHub, light or dark as macOS is), GitHub Light, GitHub Dark, Solarized Light, Solarized Dark. **Theme: Choose Color Theme…** in the palette (`⇧⌘P`) lists them; `⌥⌘K` then `T` (or `D` in the preview) goes to the next one.
 
 `⌘P` opens any markdown file under the window's folder, `⌘R` a recent one.
 

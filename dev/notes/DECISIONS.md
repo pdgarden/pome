@@ -38,3 +38,5 @@
 - 2026-12-12 · P2 · `auto` + Solarized migrates to the OS side's entry, read from `NSUserDefaults AppleInterfaceStyle` (Rust, no window yet); other OSes light until Phase 9; toast only in that case, others logged · E §11
 - 2026-12-12 · P2 · Inside, an entry still resolves to (mode, appearance, palette): `system` keeps mode `auto` (preview media rules, native title bar `null`), others force their side; `preview/theme.ts`, CSS, harness unchanged · R §3
 - 2026-12-12 · P2 · Emoji popup = a completion source behind `editor.suggest` (regex in the main chunk, `emoji-complete.ts` lazy, `emoji_list` fetched once per window); context check shared with the insert picker (`plain-context.ts`, lazy); `filter: false`, re-queried per key · E §5.3
+- 2026-12-12 · P2 owner check · Theme item removed from the status bar (owner: shortcuts / palette are enough, lighter bar) · E §10
+- 2026-12-12 · P2 owner check · Rich draws `:+1:` / `:-1:` / `:t-rex:`: an inline rule before `@lezer/markdown`'s `Emoji` (letters, digits, `_` only) makes the same node for names with a `+` / `-` and a letter or digit · R §2

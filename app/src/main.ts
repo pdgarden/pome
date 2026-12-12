@@ -513,7 +513,6 @@ function refreshStatus(): void {
     encoding: encodingLabel(session.doc),
     eol: session.doc.eol === '\r\n' ? 'CRLF' : 'LF',
     view: views.state.view,
-    theme: theme.name,
     syncScroll: settings?.['sync.scroll'] ?? true,
     indentation: indentationLabel(indentation),
     selection: views.state.view === 'preview' ? null : selectionLabel(view.state),
@@ -858,29 +857,6 @@ async function chooseTheme(): Promise<void> {
     { placeholder: 'Color theme', active: current, restoreFocus, mac },
   );
   if (choice && choice !== theme.name) setTheme(choice);
-}
-
-/**
- * The status bar's theme item (§10): a menu of the list, the current entry
- * checked (as the view switcher). Items run the registered commands.
- */
-async function showThemeMenu(): Promise<void> {
-  const { CheckMenuItem, Menu } = await import('@tauri-apps/api/menu');
-  const keys = menuAccelerators(dispatcher.bindings());
-  const items = await Promise.all(
-    THEMES.map((t) =>
-      // Ids without a dot: the app menu handler (lib.rs) runs ids with one as commands.
-      CheckMenuItem.new({
-        id: `theme-menu-${t}`,
-        text: THEME_LABEL[t],
-        checked: t === theme.name,
-        accelerator: keys[THEME_COMMAND[t]],
-        action: () => commands.execute(THEME_COMMAND[t]),
-      }),
-    ),
-  );
-  const menu = await Menu.new({ items });
-  await menu.popup();
 }
 
 /**
@@ -2661,7 +2637,6 @@ async function start(): Promise<void> {
       run: (id) => commands.execute(id),
       keyFor: (id) => dispatcher.keyFor(id),
       viewMenu: () => void showViewMenu(),
-      themeMenu: () => void showThemeMenu(),
       focusWindow: (label) => void focusWindow(label),
       moveWindow: (label, to) =>
         void invoke('move_window_in_bar', { label, to }).catch((e: unknown) =>
