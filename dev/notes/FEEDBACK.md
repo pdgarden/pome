@@ -60,9 +60,9 @@ One note per session, in order G2 → G3 → G4 → G1; each edits its spec sect
 
 ## Rich gate use (2026-12-11) — not Rich, handled by Phase 8.5 (after `v0.2.0`)
 
-- 2026-12-11 · **tabs**: next / previous tab (left → right order of the tab bar) should be `Mod+2` / `Mod+1` · → **decided**: `Mod+1` previous tab, `Mod+2` next tab by default; the view keys `Mod+1` Rich / `Mod+2` Preview (gate G1) lose their default (still palette commands, bindable in `keybindings.json`)
-- 2026-12-11 · **windows**: same experience as tabs: every window's name shown in a bar, `Mod+3` / `Mod+4` go to the window on the left / right · → **decided**: a window list in the status bar, bottom left (replacing `⧉ n windows`), stable left → right order, the current one marked; `Mod+3` previous, `Mod+4` next window (exact bar look in the brief)
-- 2026-12-11 · **selection info**: with a selection, show the selected characters and lines, bottom left · S
-- 2026-12-11 · **auto save delay**: choose after how long a file is saved automatically (today fixed at 1 s) · S, a setting
-- 2026-12-11 · **color palettes**: one list instead of the light / dark split + palettes: GitHub light, GitHub dark, Solarized light, Solarized dark · breaking settings change (`theme.light` / `theme.dark`, `auto` mode, the `d` / `Mod+Alt+K T` toggles): migrate settings, clean the current behavior fully
-- 2026-12-11 · **emoji popup**: typing a `:` shortcode opens a popup of matching emoji · trigger rules as the insert picker (not in code / URLs, never on paste), shortcode table loaded on first use
+- 2026-12-11 · **tabs**: next / previous tab (left → right order of the tab bar) should be `Mod+2` / `Mod+1` · → **decided**: `Mod+1` previous tab, `Mod+2` next tab by default; the view keys `Mod+1` Rich / `Mod+2` Preview (gate G1) lose their default (still palette commands, bindable in `keybindings.json`) → P1
+- 2026-12-11 · **windows**: same experience as tabs: every window's name shown in a bar, `Mod+3` / `Mod+4` go to the window on the left / right · → **decided**: a window list in the status bar, bottom left (replacing `⧉ n windows`), stable left → right order, the current one marked; `Mod+3` previous, `Mod+4` next window (owner: named by root folder) → P1
+- 2026-12-11 · **selection info**: with a selection, show the selected characters and lines, bottom left · S → P1
+- 2026-12-11 · **auto save delay**: choose after how long a file is saved automatically (today fixed at 1 s) · S, a setting → P1 (`files.autoSaveDelay`)
+- 2026-12-11 · **color palettes**: one list instead of the light / dark split + palettes: GitHub light, GitHub dark, Solarized light, Solarized dark · breaking settings change (`theme.light` / `theme.dark`, `auto` mode, the `d` / `Mod+Alt+K T` toggles): migrate settings, clean the current behavior fully → P2 (owner: `system` + the four, menu + cycle toggles)
+- 2026-12-11 · **emoji popup**: typing a `:` shortcode opens a popup of matching emoji · trigger rules as the insert picker (not in code / URLs, never on paste), shortcode table loaded on first use → P2
