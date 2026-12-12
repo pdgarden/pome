@@ -6,7 +6,7 @@ Living state of the implementation. Start every session with:
 
 ## Next step
 
-**Write the Phase 8.5 briefs** (P1–P2, `dev/PLAN.md`; owner notes in `dev/notes/FEEDBACK.md` → "Rich gate use (2026-12-11)"), compacting Phase 8 into `dev/archive/` as at the 0.1 gate. Rich review gate passed, `v0.2.0` released; back to trunk-based PRs (`AGENTS.md` → Git conventions: the Phase 8 exception is over).
+**Write the Phase 8.5 briefs** (P1–P2, `dev/PLAN.md`; owner notes in `dev/notes/FEEDBACK.md` → "Rich gate use (2026-12-11)"), compacting Phase 8 into `dev/archive/` as at the 0.1 gate. Rich review gate passed, `v0.2.0` released; Phase 8.5 lives on the local branch `feat/phase-8.5` (never pushed; `AGENTS.md` → Git conventions, the phase-branch exception).
 
 ## Sources of truth
 
