@@ -68,7 +68,7 @@ The status bar shows the tab's view: click it for the list of views. Every view 
 
 ## Tabs and windows
 
-`⌘1` / `⌘2` go to the previous / next tab (left to right, wrapping); `⌃1`…`⌃9` to a tab by its place. Bottom left, the status bar lists your windows by their folder, in the order you opened them, this one underlined: click one to go to it, drag one to reorder them, `⌘3` / `⌘4` for the previous / next one (**Window → Previous / Next Window**), `⌃W` to pick one from a list. With many windows, `‹ 2` / `3 ›` count the ones not shown. Select text and the status bar shows how many characters and lines it holds, next to the cursor position.
+`⌘1` / `⌘2` go to the previous / next tab (left to right, wrapping); `⌃1`…`⌃9` to a tab by its place. Bottom left, the status bar lists your windows by their folder, in the order you opened them, this one shaded: click one to go to it, drag one to reorder them, `⌘3` / `⌘4` for the previous / next one (**Window → Previous / Next Window**), `⌃W` to pick one from a list. With many windows, `‹ 2` / `3 ›` count the ones not shown. Select text and the status bar shows how many characters and lines it holds, next to the cursor position.
 
 ## Rich
 
