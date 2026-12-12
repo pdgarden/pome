@@ -9,7 +9,8 @@ export class Debouncer {
 
   constructor(
     private readonly run: () => void,
-    private readonly delayMs: number,
+    /** Applies from the next `trigger()`. */
+    public delayMs: number,
     private readonly maxWaitMs?: number,
   ) {}
 

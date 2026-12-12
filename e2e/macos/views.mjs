@@ -1,6 +1,6 @@
-// The views by their keys (EDITOR_SPEC §6, Rich gate G1), Rich off: `Mod+2`
-// Preview by default; Editor and Split bound in keybindings.json (no default
-// key); Zen toggled over the Editor (`Mod+Alt+K Z`), left by `Esc Esc`, and
+// The views by their keys (EDITOR_SPEC §6, P1): no default digit key (`Mod+1`
+// / `Mod+2` are the tab keys), so Preview, Editor and Split are bound in
+// keybindings.json; Zen toggled over the Editor (`Mod+Alt+K Z`), left by `Esc Esc`, and
 // by switching to Split. Physical digits; letters typed as characters.
 import { rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -15,11 +15,12 @@ export default async function views(t) {
     writeFileSync(
       keys,
       JSON.stringify([
-        { key: 'cmd+3', command: 'view.editor' },
-        { key: 'cmd+4', command: 'view.split' },
+        { key: 'cmd+7', command: 'view.preview' },
+        { key: 'cmd+8', command: 'view.editor' },
+        { key: 'cmd+9', command: 'view.split' },
       ]) + '\n',
     );
-    await t.waitLog(bound, /^keybindings · 2 user entries/, 5000);
+    await t.waitLog(bound, /^keybindings · 3 user entries/, 5000);
     await t.sleep(300);
     const zen = () => {
       t.keystroke('k', ['command', 'option']);
@@ -31,12 +32,12 @@ export default async function views(t) {
     };
     const digit = (d) => () => t.keyCode(t.KEY.digit[d], ['command']);
     const steps = [
-      ['Cmd+2', digit(2), /^view · preview · preview$/],
-      ['Cmd+3', digit(3), /^view · editor · editor$/],
+      ['Cmd+7', digit(7), /^view · preview · preview$/],
+      ['Cmd+8', digit(8), /^view · editor · editor$/],
       ['Mod+Alt+K Z', zen, /^zen · on$/],
       ['Esc Esc', esc2, /^zen · off$/],
       ['Mod+Alt+K Z', zen, /^zen · on$/],
-      ['Cmd+4', digit(4), /^zen · off$/], // Split leaves Zen
+      ['Cmd+9', digit(9), /^zen · off$/], // Split leaves Zen
     ];
     for (const [name, press, pattern] of steps) {
       const from = t.mark();

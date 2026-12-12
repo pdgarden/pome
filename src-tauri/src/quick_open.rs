@@ -440,6 +440,7 @@ pub fn set_window_root(
     let path = path.canonicalize().unwrap_or(path);
     index.release(window.label());
     windows.set_root(window.label(), path.clone());
+    crate::window::emit_windows(tauri::Manager::app_handle(&window));
     logs::info(&format!("window root changed ({})", window.label()));
     Ok(path.to_string_lossy().into_owned())
 }

@@ -31,13 +31,15 @@ release, then the second.
 | `⌘W` | File: Close Tab |
 | `⇧⌘W` | Close Window |
 | `⌃W` | Window: Switch Window… |
+| `⌘3` | Window: Previous Window |
+| `⌘4` | Window: Next Window |
 
 ## Tabs
 
 | Keys | Command |
 |---|---|
-| `⇧⌘]` · `⌃PgDn` | View: Open Next Tab |
-| `⇧⌘[` · `⌃PgUp` | View: Open Previous Tab |
+| `⇧⌘]` · `⌃PgDn` · `⌘2` | View: Open Next Tab |
+| `⇧⌘[` · `⌃PgUp` · `⌘1` | View: Open Previous Tab |
 | `⌃⇥` | View: Open Recently Used Tab |
 | `⌃⇧⇥` | View: Open Least Recently Used Tab |
 | `⌃1 … ⌃9` | Open Tab 1–8 (9: the last tab) |
@@ -115,8 +117,6 @@ release, then the second.
 
 | Keys | Command |
 |---|---|
-| `⌘1` | View: Rich |
-| `⌘2` | View: Preview Only |
 | `⌘;` | View: Cycle Views |
 | `F6` | Focus Next Pane |
 | `⇧F6` | Focus Previous Pane |

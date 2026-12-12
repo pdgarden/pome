@@ -16,10 +16,32 @@ pub struct WindowInfo {
     pub root: PathBuf,
 }
 
+/// One item of the window bar (§4.1, §10), in opening order.
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
+pub struct BarItem {
+    pub label: String,
+    /// Absolute; `""` = none.
+    pub root: String,
+    /// The window's title (tooltip).
+    pub title: String,
+    /// Its active tab's file (the label of a window without a root); `None` = untitled.
+    pub file: Option<String>,
+}
+
+/// What a window shows (set by `set_document_state`).
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+struct Shown {
+    title: String,
+    file: Option<String>,
+}
+
 #[derive(Default)]
 struct Inner {
     /// Most recently focused first.
     windows: Vec<WindowInfo>,
+    /// Labels in opening order (window bar, `window.next`).
+    opened: Vec<String>,
+    shown: HashMap<String, Shown>,
     next: u64,
     /// Document id → window label.
     docs: HashMap<String, String>,
@@ -47,6 +69,8 @@ impl Windows {
     pub fn add(&self, label: &str, root: PathBuf) {
         let mut i = self.lock();
         i.windows.retain(|w| w.label != label);
+        i.opened.retain(|l| l != label);
+        i.opened.push(label.to_owned());
         i.windows.insert(
             0,
             WindowInfo {
@@ -71,6 +95,8 @@ impl Windows {
             i.last_root = Some(w.root.clone());
         }
         i.windows.retain(|w| w.label != label);
+        i.opened.retain(|l| l != label);
+        i.shown.remove(label);
         let ids: Vec<String> = i
             .docs
             .iter()
@@ -86,6 +112,38 @@ impl Windows {
     /// Windows, most recently focused first.
     pub fn order(&self) -> Vec<WindowInfo> {
         self.lock().windows.clone()
+    }
+
+    /// The window bar's items, in opening order.
+    pub fn bar(&self) -> Vec<BarItem> {
+        let i = self.lock();
+        i.opened
+            .iter()
+            .filter_map(|l| {
+                let w = i.windows.iter().find(|w| &w.label == l)?;
+                let shown = i.shown.get(l).cloned().unwrap_or_default();
+                Some(BarItem {
+                    label: l.clone(),
+                    root: w.root.to_string_lossy().into_owned(),
+                    title: shown.title,
+                    file: shown.file,
+                })
+            })
+            .collect()
+    }
+
+    /// Window `label` shows `title` / `file`: whether that changed its bar item.
+    pub fn set_shown(&self, label: &str, title: &str, file: Option<&str>) -> bool {
+        let new = Shown {
+            title: title.to_owned(),
+            file: file.filter(|f| !f.is_empty()).map(str::to_owned),
+        };
+        let mut i = self.lock();
+        if i.shown.get(label) == Some(&new) {
+            return false;
+        }
+        i.shown.insert(label.to_owned(), new);
+        true
     }
 
     pub fn root(&self, label: &str) -> Option<PathBuf> {
@@ -337,6 +395,30 @@ mod tests {
         assert_eq!(ws.remove(&a), vec!["d1".to_owned()]);
         assert_eq!(ws.order(), vec![w("w-2", "/b")]);
         assert_eq!(ws.root("w-2"), Some(PathBuf::from("/b")));
+    }
+
+    #[test]
+    fn bar_in_opening_order_across_focus_changes() {
+        let ws = Windows::default();
+        for (l, r) in [("w-1", "/a"), ("w-2", "/b"), ("w-3", "/c")] {
+            ws.add(l, r.into());
+        }
+        ws.focused("w-1");
+        ws.focused("w-2");
+        let labels = |ws: &Windows| ws.bar().into_iter().map(|b| b.label).collect::<Vec<_>>();
+        assert_eq!(labels(&ws), ["w-1", "w-2", "w-3"]);
+        assert!(ws.set_shown("w-3", "a.md — c", Some("/c/a.md")));
+        assert!(!ws.set_shown("w-3", "a.md — c", Some("/c/a.md")));
+        assert!(ws.set_shown("w-3", "● a.md — c", Some("/c/a.md")));
+        ws.set_root("w-2", "/z".into());
+        ws.remove("w-2");
+        let bar = ws.bar();
+        assert_eq!(labels(&ws), ["w-1", "w-3"]);
+        assert_eq!(bar[1].root, "/c");
+        assert_eq!(bar[1].file.as_deref(), Some("/c/a.md"));
+        assert_eq!(bar[0].file, None);
+        ws.add("w-4", "/d".into());
+        assert_eq!(labels(&ws), ["w-1", "w-3", "w-4"]);
     }
 
     #[test]

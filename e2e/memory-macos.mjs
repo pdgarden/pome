@@ -81,7 +81,7 @@ writeFileSync(
   }) + '\n',
 );
 // The script's digit keys (`Cmd+2` Editor, `Cmd+3` Split, `Cmd+4` Preview,
-// `Cmd+5` Rich): only Rich and Preview have default keys (Rich gate G1).
+// `Cmd+5` Rich): no view has a default digit key (P1: the tab / window keys).
 writeFileSync(
   join(configDir(home), 'keybindings.json'),
   JSON.stringify([

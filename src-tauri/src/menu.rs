@@ -227,6 +227,8 @@ pub fn model() -> Vec<(&'static str, Vec<Entry>)> {
                 N(Native::Zoom),
                 Sep,
                 Cmd("window.switch", "Switch Window…"),
+                Cmd("window.previous", "Previous Window"),
+                Cmd("window.next", "Next Window"),
                 Sep,
                 Cmd("tab.moveLeft", "Move Tab Left"),
                 Cmd("tab.moveRight", "Move Tab Right"),

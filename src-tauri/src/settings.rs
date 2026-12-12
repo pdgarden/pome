@@ -227,8 +227,18 @@ pub const DEFS: &[Def] = &[
     Def {
         key: "files.autoSave",
         kind: Kind::Enum(&["off", "onFocusChange", "afterDelay"], "off"),
-        description: "Save automatically: never, when the window loses focus, or 1 s after the \
-                      last change.",
+        description: "Save automatically: never, when the window loses focus, or \
+                      `files.autoSaveDelay` after the last change.",
+    },
+    Def {
+        key: "files.autoSaveDelay",
+        kind: Kind::Number {
+            min: 200.0,
+            max: 60000.0,
+            default: 1000.0,
+        },
+        description: "With `files.autoSave` `afterDelay`: milliseconds after the last change \
+                      before saving.",
     },
     Def {
         key: "preview.toc",
@@ -745,6 +755,27 @@ mod tests {
         assert_eq!(
             parse(r#"{"preview.language": ""}"#)["preview.language"],
             "en"
+        );
+    }
+
+    #[test]
+    fn auto_save_delay() {
+        assert_eq!(parse("{}")["files.autoSaveDelay"], 1000.0);
+        assert_eq!(
+            parse(r#"{"files.autoSaveDelay": 3000}"#)["files.autoSaveDelay"],
+            3000.0
+        );
+        let p = parse(r#"{"files": {"autoSaveDelay": 50}}"#);
+        assert_eq!(p["files.autoSaveDelay"], 1000.0);
+        assert_eq!(p.warnings.len(), 1, "{:?}", p.warnings);
+        let schema = schema();
+        assert_eq!(
+            schema["properties"]["files.autoSaveDelay"]["minimum"],
+            200.0
+        );
+        assert_eq!(
+            schema["properties"]["files.autoSaveDelay"]["maximum"],
+            60000.0
         );
     }
 

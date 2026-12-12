@@ -79,6 +79,8 @@ export interface FileSessionOptions {
   onSave?: () => OnSaveOptions;
   /** `files.autoSave` at startup (`autoSave.setMode` on change). */
   autoSave?: AutoSaveMode;
+  /** `files.autoSaveDelay` at startup, ms (`autoSave.setDelay` on change). */
+  autoSaveDelay?: number;
   /** `--readonly`: read-only, with "Edit anyway" if the file is writable (§5.7). */
   readonlyRequested?: boolean;
   /** Dirty / read-only / path / format changed; `moved` = new path. */
@@ -125,6 +127,7 @@ export class FileSession {
     if (this.readonlyRequested && !this.doc.readOnly) this.setReadOnly(true);
     this.autoSave = new AutoSave({
       mode: o.autoSave ?? 'off',
+      ...(o.autoSaveDelay === undefined ? {} : { delayMs: o.autoSaveDelay }),
       canSave: () => this.dirty && this.doc.path !== null && !this.doc.readOnly,
       busy: () => completionStatus(this.host.state) !== null,
       save: () => void this.save(false),

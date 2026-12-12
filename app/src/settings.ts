@@ -40,6 +40,8 @@ export interface Settings {
   'files.ensureFinalNewline': boolean;
   'files.trimTrailingWhitespace': boolean;
   'files.autoSave': AutoSaveMode;
+  /** `afterDelay` delay, ms (200–60000). */
+  'files.autoSaveDelay': number;
   'preview.toc': boolean;
   'preview.justify': boolean;
   'preview.language': string;

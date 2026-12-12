@@ -5,7 +5,7 @@ export type AutoSaveMode = 'off' | 'onFocusChange' | 'afterDelay';
 
 export interface AutoSaveOptions {
   mode: AutoSaveMode;
-  /** `afterDelay`: 1 s. */
+  /** `afterDelay`: `files.autoSaveDelay`, 1 s by default. */
   delayMs?: number;
   /** Dirty, has a path, writable. */
   canSave: () => boolean;
@@ -32,6 +32,11 @@ export class AutoSave {
   setMode(mode: AutoSaveMode): void {
     this.mode = mode;
     if (mode !== 'afterDelay') this.delay.cancel();
+  }
+
+  /** `files.autoSaveDelay` changed: applies from the next change. */
+  setDelay(ms: number): void {
+    this.delay.delayMs = ms;
   }
 
   /** The document changed. */

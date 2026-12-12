@@ -35,11 +35,11 @@ Conventions: as `EDITOR_SPEC.md` (**MUST** / **SHOULD** / **MAY**, `Mod`, "Previ
 ## 3. The view
 
 - Views become: **Editor | Rich | Split | Preview** (status bar compact switcher, View menu, palette); Zen is a toggle over Editor or Rich (E §4.1), Rich gate G1.
-- Shortcut: `Mod+1` (Rich gate G1: default keys only for Rich, `Mod+2` Preview and the Zen toggle `Mod+Alt+K Z`; Editor and Split are bindable in `keybindings.json`).
+- Shortcut: none by default since P1 (`Mod+1` / `Mod+2` became previous / next tab, `EDITOR_SPEC.md` §4.1; Rich gate G1 had `Mod+1` Rich, `Mod+2` Preview): the switcher, View menu, palette, `Mod+;` cycle, or a `keybindings.json` entry (`{"key": "cmd+1", "command": "view.rich"}`). Zen toggle `Mod+Alt+K Z`.
 - Rich is per tab and remembered per file like the other views (E §6, §11); `defaultView` accepts `rich`; `--view rich` on the CLI.
 - **Rich is the default view** (Rich gate G1, reversing the "one release later" plan): `defaultView` defaults to `rich` (Editor while `rich.enabled` is off), and `auto` picks **Rich instead of Editor** (`split` if the window is ≥ `1100px` wide, else `rich`). Users who want source by default set `defaultView: editor`.
 - **Zen** over Rich is Rich without chrome; over the Editor, source. Zen over Rich uses the Rich column width (the Preview's, not `editor.wrapColumn`); Editor ↔ Rich keep Zen on; per-file state records the view and whether Zen is on (E §11).
-- **Rollout**: Rich is built on the branch `feat/rich-view` (merged into `main` at the Rich review gate, `AGENTS.md` → Git conventions) behind the setting `rich.enabled` (default `false` while the phase was in progress, `true` from the gate, 2026-12-11). Off: no switcher menu item, View menu item, palette command or `Mod+1`; `--view rich`, `defaultView: rich` and a saved per-file `rich` view open as Editor. The setting stays after the gate as the way to turn Rich off.
+- **Rollout**: Rich is built on the branch `feat/rich-view` (merged into `main` at the Rich review gate, `AGENTS.md` → Git conventions) behind the setting `rich.enabled` (default `false` while the phase was in progress, `true` from the gate, 2026-12-11). Off: no switcher menu item, View menu item or palette command; `--view rich`, `defaultView: rich` and a saved per-file `rich` view open as Editor. The setting stays after the gate as the way to turn Rich off.
 - **Older versions**: a 0.1.x reading `view: rich` from per-file state drops it silently and opens the file in `defaultView` (`auto`: Split on a wide window), keeping the file's other state; `defaultView: rich` in settings shows the usual settings warning and uses `auto`. No error, no lost text; the `rich` choice itself is lost once 0.1.x rewrites the state. Checked in the spike (§14, 0.1.0) and accepted by the owner: only a downgrade produces these values.
 - **Layout**: one pane, the text in a centered column whose width is the Preview's content width (R §2), the Preview's background and typography (§8). No gutter: no line numbers, no fold markers in a gutter (§9).
 - **Switching keeps the position** (E §6): Editor ↔ Rich keep the top visible source line and the cursor; Rich ↔ Preview and Rich ↔ Split use the existing mapping (an editor pane is an editor pane, only heights differ).
@@ -174,7 +174,7 @@ Delivered in two stages: first a table is a replaced block like display math (re
 
 ## 13. Owner decisions (2026-12-07)
 
-1. Shortcut `Mod+5`, `Mod+1…4` unchanged (§3; replaced at Rich gate G1: `Mod+1` Rich, `Mod+2` Preview). Name: **Rich** (chosen over Live, which clashes with the Preview's "live update", E §8).
+1. Shortcut `Mod+5`, `Mod+1…4` unchanged (§3; replaced at Rich gate G1: `Mod+1` Rich, `Mod+2` Preview; no default key since P1). Name: **Rich** (chosen over Live, which clashes with the Preview's "live update", E §8).
 2. Zen keeps the rendering of the view it was entered from (§3).
 3. `Shift+Enter` in a table cell inserts `<br>` (§6).
 4. Click on an image / diagram edits (cursor to its source), double-click zooms (§5).

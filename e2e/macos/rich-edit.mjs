@@ -1,13 +1,15 @@
-// Writing in Rich (RICH_SPEC §4, §7): `rich.enabled` turned on, `Cmd+1`,
+// Writing in Rich (RICH_SPEC §4, §7): `rich.enabled` turned on, Rich by a
+// bound `Cmd+7` (no default digit key, P1),
 // typing next to hidden markers, the slash menu (`/tab` + Return inserts a
 // table, one `Cmd+Z` restores the empty line, `/h2` a heading), then save:
 // the markdown on disk is exactly what was typed (no table, no `/tab`).
-import { writeFileSync } from 'node:fs';
+import { rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { configDir } from '../lib/macos.mjs';
 
 export default async function richEdit(t) {
   const settings = join(configDir(t.pome.home), 'settings.json');
+  const keys = join(configDir(t.pome.home), 'keybindings.json');
   const f = t.file('slash.md', '# Doc\n\nIntro with **bold**.\n');
   await t.open([f]);
   try {
@@ -15,8 +17,12 @@ export default async function richEdit(t) {
     writeFileSync(settings, '{ "defaultView": "split", "rich.enabled": true }\n');
     await t.waitLog(on, /settings changed/, 5000);
     await t.sleep(500);
+    const bound = t.mark();
+    writeFileSync(keys, JSON.stringify([{ key: 'cmd+7', command: 'view.rich' }]) + '\n');
+    await t.waitLog(bound, /^keybindings · 1 user entries/, 5000);
+    await t.sleep(300);
     const rich = t.mark();
-    t.keyCode(t.KEY.digit[1], ['command']);
+    t.keyCode(t.KEY.digit[7], ['command']);
     await t.waitLog(rich, /^view · rich · editor$/, 3000);
     await t.sleep(300);
 
@@ -52,5 +58,6 @@ export default async function richEdit(t) {
     t.assert(text === want, `unexpected text on disk: ${JSON.stringify(text)}`);
   } finally {
     writeFileSync(settings, '{ "defaultView": "split" }\n');
+    rmSync(keys, { force: true });
   }
 }

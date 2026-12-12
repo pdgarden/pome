@@ -26,3 +26,8 @@
 - 2026-12-11 · P1 briefs · Window bar items named by the window's root folder (disambiguated like tab labels), in opening order; it replaces the root item and `⧉ n windows` · owner's choice · E §4.1, §10 (edited in P1)
 - 2026-12-11 · P2 briefs · Emoji popup inserts the shortcode (`:tada:`), not the glyph · drawn by the render, Rich and GitHub; the file stays ASCII · E §5.3 (edited in P2)
 - 2026-12-11 · P1 briefs · Window bar overflow: items shrink (ellipsis, ~8 characters min), then a window of items around the current one with `‹ n` / `n ›` counts opening Switch Window…; at most ~⅓ of the status bar · the current window always visible, right-side items keep their room · E §10 (edited in P1)
+- 2026-12-11 · P1 · `Mod+1` / `Mod+2` = previous / next tab, `Mod+3` / `Mod+4` = previous / next window; views lose their digit keys (`Mod+;` cycle stays) · owner's request (left hand) · E §4.1, §6, `RICH_SPEC.md` §3
+- 2026-12-11 · P1 · Window bar: Rust keeps an opening-order list next to the MRU one and each window's title / active file (`set_document_state`); one `windows-changed` event (labels, roots, titles, files) on open / close / root / title change · brief P1 · E §4.1, §10
+- 2026-12-11 · P1 · Window bar overflow measured, not laid out: capacity = ⅓ of the bar ÷ an 8-character item (font size × 0.6 + padding), recomputed by a `ResizeObserver`; the current window marked only when there are several · E §10
+- 2026-12-11 · P1 · Selection info `n chars, m lines` pluralized (`1 char, 1 line`), cached per `EditorSelection` object; a CRLF counts one character (CodeMirror's document is LF) · E §10
+- 2026-12-11 · P1 · `files.autoSaveDelay` (200–60000 ms, default 1000) applies from the next change (`Debouncer.delayMs` mutable) · E §4.2, §11
