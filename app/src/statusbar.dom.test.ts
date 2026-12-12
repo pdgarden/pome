@@ -100,10 +100,32 @@ describe('status bar window bar (§4.1, P1)', () => {
     );
     expect(items(bar)[0]).toBe(first);
     first.dispatchEvent(ev('pointerup', 260));
-    first.click();
+    first.dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 1 }));
     expect(moveWindow).toHaveBeenCalledWith('w-1', 2);
     expect(focusWindow).not.toHaveBeenCalled();
     expect(items(bar).map((b) => b.textContent)).toEqual(['b', 'c', 'a']);
+  });
+
+  it('a press without a drag acts on release, though the bar redraws', () => {
+    const { bar, sb, run, focusWindow, moveWindow } = make();
+    const windows = [win('w-1', '/a'), win('w-2', '/b')];
+    sb.update(state({ windows, window: 'w-2', root: '/b' }));
+    const ev = (type: string, x: number): PointerEvent =>
+      new PointerEvent(type, { bubbles: true, button: 0, pointerId: 1, clientX: x, clientY: 5 });
+    for (const b of items(bar)) b.setPointerCapture = () => undefined;
+    const [other, mine] = items(bar);
+    other?.dispatchEvent(ev('pointerdown', 10));
+    other?.dispatchEvent(ev('pointermove', 12));
+    other?.dispatchEvent(ev('pointerup', 12));
+    expect(other?.isConnected).toBe(false);
+    expect(focusWindow).toHaveBeenCalledExactlyOnceWith('w-1');
+    // The mouse's own click (if it ever comes) doesn't act twice.
+    other?.dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 1 }));
+    expect(focusWindow).toHaveBeenCalledOnce();
+    mine?.dispatchEvent(ev('pointerdown', 110));
+    mine?.dispatchEvent(ev('pointerup', 110));
+    expect(run).toHaveBeenCalledWith('window.revealRoot');
+    expect(moveWindow).not.toHaveBeenCalled();
   });
 
   it('a window without a root shows its file, else Untitled', () => {
