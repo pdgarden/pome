@@ -649,10 +649,27 @@ body.dragging .pane {
   white-space: nowrap;
 }
 
-#status-bar .window-item.current {
+/* Several windows: one segmented group, as the view switcher (owner's
+   pick D, P1 check); the current segment shaded. */
+#status-bar .window-bar.several {
+  gap: 0;
+  border: 1px solid var(--divider);
+  border-radius: 5px;
+}
+
+#status-bar .window-bar.several button {
+  border-radius: 0;
+  line-height: 16px;
+}
+
+#status-bar .window-bar.several .window-item + .window-item {
+  border-left: 1px solid var(--divider);
+}
+
+#status-bar .window-item.current,
+#status-bar .window-item.current:hover {
   color: var(--fg);
-  box-shadow: inset 0 -2px 0 var(--accent);
-  border-radius: 4px 4px 0 0;
+  background: var(--ui-active);
 }
 
 #status-bar .window-item.dragging {

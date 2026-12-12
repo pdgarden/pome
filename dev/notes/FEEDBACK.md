@@ -69,7 +69,7 @@ One note per session, in order G2 → G3 → G4 → G1; each edits its spec sect
 
 ## Owner check P1 (2026-12-12)
 
-- 2026-12-12 · window names in the status bar run together: better visual separation · cosmetic → HTML proposals (each theme), owner picks one
+- 2026-12-12 · window names in the status bar run together: better visual separation · cosmetic → HTML proposals (each theme), owner picked **D · Segmented control** → done
 - 2026-12-12 · `n chars, m lines` belongs on the right, next to `Ln, Col` · → moved before the position
 - 2026-12-12 · reorder the window bar by drag and drop, like tabs · → drag reorders it in every window (`Mod+3` / `Mod+4` follow)
 - 2026-12-12 · the window bar may take ~40–50% of the status bar · → 45%

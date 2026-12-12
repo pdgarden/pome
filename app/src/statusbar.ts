@@ -227,6 +227,7 @@ export class StatusBar {
     }
     count(items.length - end, `${items.length - end} ›`);
     this.windowBar.replaceChildren(...nodes);
+    this.windowBar.classList.toggle('several', several);
     // One window without a root: nothing to show (as before the bar).
     this.windowBar.hidden = !several && !root;
   }
