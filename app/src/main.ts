@@ -2649,6 +2649,10 @@ async function start(): Promise<void> {
       keyFor: (id) => dispatcher.keyFor(id),
       viewMenu: () => void showViewMenu(),
       focusWindow: (label) => void focusWindow(label),
+      moveWindow: (label, to) =>
+        void invoke('move_window_in_bar', { label, to }).catch((e: unknown) =>
+          console.warn('move window', e),
+        ),
     });
     views = new Views({
       workspace,

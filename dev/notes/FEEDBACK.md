@@ -66,3 +66,10 @@ One note per session, in order G2 → G3 → G4 → G1; each edits its spec sect
 - 2026-12-11 · **auto save delay**: choose after how long a file is saved automatically (today fixed at 1 s) · S, a setting → P1 (`files.autoSaveDelay`)
 - 2026-12-11 · **color palettes**: one list instead of the light / dark split + palettes: GitHub light, GitHub dark, Solarized light, Solarized dark · breaking settings change (`theme.light` / `theme.dark`, `auto` mode, the `d` / `Mod+Alt+K T` toggles): migrate settings, clean the current behavior fully → P2 (owner: `system` + the four, menu + cycle toggles)
 - 2026-12-11 · **emoji popup**: typing a `:` shortcode opens a popup of matching emoji · trigger rules as the insert picker (not in code / URLs, never on paste), shortcode table loaded on first use → P2
+
+## Owner check P1 (2026-12-12)
+
+- 2026-12-12 · window names in the status bar run together: better visual separation · cosmetic → HTML proposals (each theme), owner picks one
+- 2026-12-12 · `n chars, m lines` belongs on the right, next to `Ln, Col` · → moved before the position
+- 2026-12-12 · reorder the window bar by drag and drop, like tabs · → drag reorders it in every window (`Mod+3` / `Mod+4` follow)
+- 2026-12-12 · the window bar may take ~40–50% of the status bar · → 45%

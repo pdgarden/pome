@@ -105,6 +105,19 @@ pub fn window_bar(
     windows.bar()
 }
 
+/// A window bar item dragged to index `to` (counted without it, §10):
+/// every window's bar follows.
+#[tauri::command]
+pub fn move_window_in_bar(app: tauri::AppHandle, label: String, to: usize) {
+    use tauri::Manager;
+    if app
+        .state::<crate::windows::Windows>()
+        .move_in_bar(&label, to)
+    {
+        emit_windows(&app);
+    }
+}
+
 /// Tells every window the window bar's items (a window opened, closed,
 /// changed root or active file, §10).
 pub fn emit_windows(app: &tauri::AppHandle) {

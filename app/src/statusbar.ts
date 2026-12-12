@@ -1,5 +1,5 @@
 /**
- * Status bar (EDITOR_SPEC §10), 24 px: window bar (§4.1), selection info, chord hint, cursor position, dirty /
+ * Status bar (EDITOR_SPEC §10), 24 px: window bar (§4.1), chord hint, selection info, cursor position, dirty /
  * read-only indicator, indentation, encoding, line endings, view switcher (the current view's name: a click opens
  * the views menu, Rich gate G1), theme toggle. Items run commands;
  * more items come with their features. Buttons never take focus, so the
@@ -44,6 +44,8 @@ export interface StatusBarOptions {
   viewMenu: () => void;
   /** Another window's item was clicked. */
   focusWindow: (label: string) => void;
+  /** A window item was dragged to index `to` of the bar, counted without it. */
+  moveWindow: (label: string, to: number) => void;
 }
 
 /** Names of the views (switcher, its menu). */
@@ -66,6 +68,12 @@ const TITLES: Record<string, string> = {
 /** Smallest width of a window bar item, in characters (§10). */
 const MIN_ITEM_CH = 8;
 
+/** Share of the status bar the window bar may take (§10). */
+const WINDOW_BAR_SHARE = 0.45;
+
+/** Pointer travel before a press on a window item becomes a drag (px). */
+const DRAG_START = 4;
+
 const THEME_LABEL: Record<ThemeMode, string> = { auto: 'Auto', light: 'Light', dark: 'Dark' };
 
 /** `Ln 12, Col 4`, or `3 selections`. */
@@ -82,6 +90,19 @@ export class StatusBar {
     window: '',
   };
   private windowsShown = '';
+  /** A window item being dragged (§10); the bar isn't redrawn meanwhile. */
+  private drag: {
+    label: string;
+    el: HTMLElement;
+    pointer: number;
+    x: number;
+    moved: boolean;
+    to: number;
+    /** Index of the first shown item in the whole list. */
+    start: number;
+  } | null = null;
+  /** The last press was a drag: its click doesn't count. */
+  private dragged = false;
   private readonly hint: HTMLElement;
   private readonly position: HTMLElement;
   private readonly fileState: HTMLElement;
@@ -98,9 +119,9 @@ export class StatusBar {
     private readonly o: StatusBarOptions,
   ) {
     this.windowBar = this.span('window-bar');
-    this.selection = this.span('item selection');
     this.hint = this.span('item hint');
     bar.append(Object.assign(document.createElement('span'), { className: 'spacer' }));
+    this.selection = this.span('item selection');
     this.position = this.span('item position');
     this.fileState = this.span('item file-state');
     this.indentation = this.button('', 'editor.changeIndentation');
@@ -158,6 +179,7 @@ export class StatusBar {
    * counts of the hidden ones (a click: Switch Window…).
    */
   private renderWindows(): void {
+    if (this.drag) return;
     const { root, window: current } = this.windowState;
     // This window first registers after its page starts: never an empty bar.
     let items = this.windowState.windows;
@@ -194,10 +216,13 @@ export class StatusBar {
       const where = w.root || w.file || 'Untitled';
       const what = mine ? (w.root ? 'reveal' : '') : 'switch to this window';
       b.title = [where, w.title, what].filter(Boolean).join(' — ');
+      b.dataset.label = w.label;
       b.addEventListener('click', () => {
+        if (this.dragged) return;
         if (!mine) this.o.focusWindow(w.label);
         else if (w.root) this.o.run('window.revealRoot');
       });
+      if (several) this.draggable(b, w.label, start);
       nodes.push(b);
     }
     count(items.length - end, `${items.length - end} ›`);
@@ -206,14 +231,71 @@ export class StatusBar {
     this.windowBar.hidden = !several && !root;
   }
 
-  /** Window items that fit at their smallest in about a third of the bar. */
+  /** Drag to reorder (§10), as tabs: the bar's order changes in every window. */
+  private draggable(b: HTMLElement, label: string, start: number): void {
+    b.addEventListener('pointerdown', (e) => {
+      if (e.button !== 0) return;
+      this.dragged = false;
+      this.drag = { label, el: b, pointer: e.pointerId, x: e.clientX, moved: false, to: -1, start };
+      b.setPointerCapture(e.pointerId);
+    });
+    b.addEventListener('pointermove', (e) => {
+      const d = this.drag;
+      if (!d || e.pointerId !== d.pointer) return;
+      const dx = e.clientX - d.x;
+      if (!d.moved && Math.abs(dx) < DRAG_START) return;
+      d.moved = true;
+      b.classList.add('dragging');
+      b.style.transform = `translateX(${dx}px)`;
+      // The drop index: items whose center the pointer passed.
+      const others = this.windowItems().filter((el) => el !== b);
+      d.to = others.filter((el) => {
+        const r = el.getBoundingClientRect();
+        return e.clientX > r.left + r.width / 2;
+      }).length;
+      others.forEach((el, i) => {
+        el.classList.toggle('drop-before', i === d.to);
+        el.classList.toggle('drop-after', i === others.length - 1 && d.to === others.length);
+      });
+    });
+    const end = (e: PointerEvent, drop: boolean): void => {
+      const d = this.drag;
+      if (!d || e.pointerId !== d.pointer) return;
+      this.drag = null;
+      this.dragged = d.moved;
+      b.classList.remove('dragging');
+      b.style.transform = '';
+      for (const el of this.windowItems()) el.classList.remove('drop-before', 'drop-after');
+      const items = this.windowItems();
+      if (drop && d.moved && d.to >= 0 && d.to !== items.indexOf(b)) {
+        const to = d.start + d.to;
+        this.o.moveWindow(d.label, to);
+        // Shown at once; every window's bar follows from Rust.
+        const ws = this.windowState.windows.filter((w) => w.label !== d.label);
+        const moved = this.windowState.windows.find((w) => w.label === d.label);
+        if (moved) ws.splice(to, 0, moved);
+        this.windowState = { ...this.windowState, windows: ws };
+      }
+      // Changes that came during the drag.
+      this.windowsShown = '';
+      this.renderWindows();
+    };
+    b.addEventListener('pointerup', (e) => end(e, true));
+    b.addEventListener('pointercancel', (e) => end(e, false));
+  }
+
+  private windowItems(): HTMLElement[] {
+    return [...this.windowBar.querySelectorAll<HTMLElement>('.window-item')];
+  }
+
+  /** Window items that fit at their smallest in the bar's share of the status bar. */
   private capacity(n: number): number {
     const width = this.bar.clientWidth;
     if (!width || n < 2) return n;
     const fontSize = parseFloat(getComputedStyle(this.bar).fontSize) || 12;
     // ~0.6 em per character, 12 px of padding, 2 px of gap.
     const item = MIN_ITEM_CH * fontSize * 0.6 + 14;
-    const room = width / 3;
+    const room = width * WINDOW_BAR_SHARE;
     if (n * item <= room) return n;
     const counts = 2 * (3 * fontSize * 0.6 + 14);
     return Math.max(1, Math.floor((room - counts) / item));
