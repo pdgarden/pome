@@ -108,6 +108,7 @@ One line each, with the step that should handle it (or `?`). Removed when done.
 
 Newest first. Full logs (with each step's manual checks and numbers): `dev/archive/progress-phases-0-2.md`, `dev/archive/progress-phase-3.md`, `dev/archive/progress-phase-4.md`, `dev/archive/progress-phase-5.md`, `dev/archive/progress-phase-6.md`, `dev/archive/progress-phase-7.md`, `dev/archive/progress-phase-8.md`.
 
+- 2026-12-12 — **Fix (owner, Rich grid)**: an emoji ending a table cell was drawn out of its box (first column) when the cell wasn't edited: cell marks now inclusive (`grid.ts`).
 - 2026-12-12 — **P3**: visual pages sized after math / Mermaid are drawn and the height is stable (`e2e/visual/settle.mjs`, both specs); flake explained (measured mid-draw); `--repeat-each=5` 460/460; 10 baselines regenerated locally, CI's at the gate.
 - 2026-12-12 — **P2 owner check passed** after 2 notes: theme item removed from the status bar (shortcuts, palette and View menu are enough); Rich draws `:+1:` / `:-1:` (names with `+` / `-`).
 - 2026-12-12 — **P2**: `theme` = `system` + GitHub / Solarized light / dark, old files migrated by Rust at startup (comments kept, in memory if unwritable); status bar theme menu, Next / Choose Color Theme; `:` emoji popup (shortcode inserted, table from Rust on first use, `editor.emojiSuggest`); E2E `theme` scenario. Main bundle +1.4 KB (vs ~1).

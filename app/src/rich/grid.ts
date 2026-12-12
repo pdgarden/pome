@@ -341,7 +341,9 @@ function gridDecorations(state: EditorState, act: Active, picked: boolean): Deco
       if (lead < end) {
         const attributes: Record<string, string> = {};
         if (active) attributes['aria-label'] = `Table cell, row ${r + 1}, column ${i + 1}`;
-        out.push(Decoration.mark({ class: cls, attributes }).range(lead, end));
+        // Inclusive: a widget replacing the cell's first / last characters
+        // (an emoji `:+1:`) stays inside the box, not out of the grid's flow.
+        out.push(Decoration.mark({ class: cls, attributes, inclusive: true }).range(lead, end));
       } else out.push(Decoration.widget({ widget: new EmptyCell(cls), side: 1 }).range(c.from));
       if (!active && !c.empty) {
         const text = state.sliceDoc(c.a, c.b);
