@@ -21,7 +21,7 @@ Moving between tabs and windows with the left hand, and two small status bar / s
     - one item per window of the process, named by its **root folder** name, disambiguated like tab labels (shortest distinct parent path) when two roots share a name; a window without a root shows its active tab's file name (or `Untitled`);
     - **stable left → right order**: the order the windows were opened (not most recently focused); a closed window leaves the list, a new one goes at the end;
     - the current window marked (accent underline or bold, as the active tab), others muted; a click on another one focuses it; a click on the current one keeps today's root action (reveal the root); tooltip = full root path (+ the window's title);
-    - with one window: just its root, as today; too many to fit: items shrink with an ellipsis, then the bar shows the current one and its neighbours with `‹ n` / `n ›` counts (pick the simplest that keeps the current one visible, record it);
+    - with one window: just its root, as today; **too many to fit** (decided 2026-12-11): items shrink with an ellipsis down to a minimum width (~8 characters), then the bar shows a window of items around the current one, always visible, with `‹ n` / `n ›` counts of the hidden ones on each side; a click on a count opens Switch Window…; the bar never takes more than about a third of the status bar (the right-side items keep their room);
     - every window's bar updates when a window opens, closes, changes root or its active file changes (for the no-root fallback): one Rust event to all windows.
   - **Window keys**: `Mod+3` = `window.previous`, `Mod+4` = `window.next` (new commands, the bar's order, wrapping; with one window, nothing). Window menu items "Previous Window" / "Next Window" with these keys. Switch Window… (`Ctrl+W`, MRU quick pick) and macOS's ``Cmd+` `` unchanged.
   - **Selection info**: with a non-empty selection, the status bar shows `n chars, m lines` (sums over all selections; characters as code points, line breaks counted; lines touched by a selection, a range ending at column 0 not counting its last line), **bottom left**, after the window bar; nothing without a selection. In Preview view (editor hidden), not shown. Kept cheap: computed on selection change only (no full-document pass).
@@ -48,7 +48,7 @@ Moving between tabs and windows with the left hand, and two small status bar / s
 
 - Open three tabs: `Cmd+1` / `Cmd+2` walk them left / right and wrap; views still reachable from the switcher (and `Mod+;`).
 - `pome -n` in three folders (two with the same folder name): the bar in each window, the marked current one, `Cmd+3` / `Cmd+4`, a click on another window, a click on the current one (reveal root); close one window.
-- The bar's look with a long root name and with 6+ windows.
+- The bar's look with a long root name and with 6+ windows (the `‹ n` / `n ›` counts, a click on one).
 - Select a word, a few lines, then with several cursors: the counts bottom left.
 - `"files.autoSave": "afterDelay"` + `"files.autoSaveDelay": 5000`.
 
