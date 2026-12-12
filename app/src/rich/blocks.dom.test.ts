@@ -253,6 +253,18 @@ describe('Rich block widgets (Rich §5)', () => {
     view.destroy();
   });
 
+  it('an emoji ending a grid cell is drawn in its cell, not out of the grid’s flow (§6)', async () => {
+    const doc = '| a | b |\n|---|---|\n|:x:| :+1: |\n| c | d |';
+    const emoji = async (names: string[]) => names.map((n) => (n === 'x' ? '❌' : '👍'));
+    const view = richView(doc, doc.length - 3, { emoji });
+    await flush();
+    const cells = view.contentDOM.querySelectorAll('.cm-rich-grow')[1]?.children ?? [];
+    const drawn = [...cells].filter((c) => c.classList.contains('cm-rich-cell'));
+    expect(drawn.map((c) => c.querySelector('.cm-rich-emoji')?.textContent)).toEqual(['❌', '👍']);
+    expect([...cells].some((c) => c.classList.contains('cm-rich-emoji'))).toBe(false);
+    view.destroy();
+  });
+
   it('a click on a `<details>` summary toggles it, keeps the cursor, stays open', () => {
     const doc = '<details>\n<summary>More</summary>\n\nBody.\n\n</details>\n\nend';
     const view = richView(doc, doc.length);
