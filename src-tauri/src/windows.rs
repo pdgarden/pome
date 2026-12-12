@@ -132,6 +132,19 @@ impl Windows {
             .collect()
     }
 
+    /// Moves window `label` to index `to` of the bar (a drag, §10), `to`
+    /// counted without it: whether the order changed.
+    pub fn move_in_bar(&self, label: &str, to: usize) -> bool {
+        let mut i = self.lock();
+        let Some(at) = i.opened.iter().position(|l| l == label) else {
+            return false;
+        };
+        let l = i.opened.remove(at);
+        let to = to.min(i.opened.len());
+        i.opened.insert(to, l);
+        at != to
+    }
+
     /// Window `label` shows `title` / `file`: whether that changed its bar item.
     pub fn set_shown(&self, label: &str, title: &str, file: Option<&str>) -> bool {
         let new = Shown {
@@ -419,6 +432,12 @@ mod tests {
         assert_eq!(bar[0].file, None);
         ws.add("w-4", "/d".into());
         assert_eq!(labels(&ws), ["w-1", "w-3", "w-4"]);
+        assert!(ws.move_in_bar("w-4", 0));
+        assert_eq!(labels(&ws), ["w-4", "w-1", "w-3"]);
+        assert!(!ws.move_in_bar("w-4", 0));
+        assert!(ws.move_in_bar("w-4", 9));
+        assert_eq!(labels(&ws), ["w-1", "w-3", "w-4"]);
+        assert!(!ws.move_in_bar("w-9", 0));
     }
 
     #[test]

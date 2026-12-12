@@ -31,3 +31,4 @@
 - 2026-12-11 · P1 · Window bar overflow measured, not laid out: capacity = ⅓ of the bar ÷ an 8-character item (font size × 0.6 + padding), recomputed by a `ResizeObserver`; the current window marked only when there are several · E §10
 - 2026-12-11 · P1 · Selection info `n chars, m lines` pluralized (`1 char, 1 line`), cached per `EditorSelection` object; a CRLF counts one character (CodeMirror's document is LF) · E §10
 - 2026-12-11 · P1 · `files.autoSaveDelay` (200–60000 ms, default 1000) applies from the next change (`Debouncer.delayMs` mutable) · E §4.2, §11
+- 2026-12-12 · P1 owner check · Window bar: drag reorders it (Rust's opening-order list, `move_window_in_bar`, every bar follows; `Mod+3` / `Mod+4` too); up to 45% of the status bar; `n chars, m lines` moved right, before `Ln, Col` · owner's notes · E §4.1, §10

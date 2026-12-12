@@ -385,6 +385,7 @@ fn run_app(request: Option<Request>, listener: Option<instance::Listener>) {
             window::set_document_state,
             window::list_windows,
             window::window_bar,
+            window::move_window_in_bar,
             window::focus_window,
             app_commands::update_setting,
             app_commands::settings_schema,

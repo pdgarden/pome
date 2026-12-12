@@ -32,12 +32,20 @@ function make(): {
   sb: StatusBar;
   run: ReturnType<typeof vi.fn>;
   focusWindow: ReturnType<typeof vi.fn>;
+  moveWindow: ReturnType<typeof vi.fn>;
 } {
   const bar = document.createElement('div');
   const run = vi.fn();
   const focusWindow = vi.fn();
-  const sb = new StatusBar(bar, { run, keyFor: () => undefined, viewMenu: vi.fn(), focusWindow });
-  return { bar, sb, run, focusWindow };
+  const moveWindow = vi.fn();
+  const sb = new StatusBar(bar, {
+    run,
+    keyFor: () => undefined,
+    viewMenu: vi.fn(),
+    focusWindow,
+    moveWindow,
+  });
+  return { bar, sb, run, focusWindow, moveWindow };
 }
 
 const items = (bar: HTMLElement): HTMLButtonElement[] => [
@@ -70,6 +78,34 @@ describe('status bar window bar (§4.1, P1)', () => {
     expect(items(bar).map((b) => b.textContent)).toEqual(['docs', 'notes']);
   });
 
+  it('a drag reorders it; its click does nothing', () => {
+    const { bar, sb, focusWindow, moveWindow } = make();
+    const windows = [win('w-1', '/a'), win('w-2', '/b'), win('w-3', '/c')];
+    sb.update(state({ windows, window: 'w-2', root: '/b' }));
+    // Items 100 px wide side by side.
+    items(bar).forEach((b, i) => {
+      b.getBoundingClientRect = () => new DOMRect(i * 100, 0, 100, 20);
+      b.setPointerCapture = () => undefined;
+    });
+    const ev = (type: string, x: number): PointerEvent =>
+      new PointerEvent(type, { bubbles: true, button: 0, pointerId: 1, clientX: x, clientY: 5 });
+    const first = items(bar)[0];
+    if (!first) throw new Error('no item');
+    first.dispatchEvent(ev('pointerdown', 50));
+    first.dispatchEvent(ev('pointermove', 260));
+    expect(items(bar)[2]?.classList.contains('drop-after')).toBe(true);
+    // A windows-changed meanwhile waits for the drop.
+    sb.update(
+      state({ windows: windows.map((w) => ({ ...w, title: 'x' })), window: 'w-2', root: '/b' }),
+    );
+    expect(items(bar)[0]).toBe(first);
+    first.dispatchEvent(ev('pointerup', 260));
+    first.click();
+    expect(moveWindow).toHaveBeenCalledWith('w-1', 2);
+    expect(focusWindow).not.toHaveBeenCalled();
+    expect(items(bar).map((b) => b.textContent)).toEqual(['b', 'c', 'a']);
+  });
+
   it('a window without a root shows its file, else Untitled', () => {
     const { bar, sb } = make();
     const windows = [win('w-1', '/r'), { ...win('w-2', ''), file: '/x/notes.md' }, win('w-3', '')];
@@ -79,7 +115,7 @@ describe('status bar window bar (§4.1, P1)', () => {
 });
 
 describe('status bar selection info (§10)', () => {
-  it('shows the text bottom left, hidden without one', () => {
+  it('shows the text bottom right, before the position, hidden without one', () => {
     const { bar, sb } = make();
     const el = bar.querySelector<HTMLElement>('.selection');
     sb.update(state());
@@ -87,8 +123,9 @@ describe('status bar selection info (§10)', () => {
     sb.update(state({ selection: '12 chars, 2 lines' }));
     expect(el?.hidden).toBe(false);
     expect(el?.textContent).toBe('12 chars, 2 lines');
-    // Before the spacer: bottom left, after the window bar.
-    expect(bar.children[1]).toBe(el);
+    // After the spacer, just before `Ln, Col`.
+    expect(el?.previousElementSibling?.className).toBe('spacer');
+    expect(el?.nextElementSibling?.className).toBe('item position');
   });
 });
 
@@ -97,7 +134,13 @@ describe('status bar view switcher (§6, gate G1)', () => {
     const bar = document.createElement('div');
     const run = vi.fn();
     const viewMenu = vi.fn();
-    const sb = new StatusBar(bar, { run, keyFor: () => undefined, viewMenu, focusWindow: vi.fn() });
+    const sb = new StatusBar(bar, {
+      run,
+      keyFor: () => undefined,
+      viewMenu,
+      focusWindow: vi.fn(),
+      moveWindow: vi.fn(),
+    });
     const item = bar.querySelector<HTMLButtonElement>('button.view-switch');
     sb.update(state());
     expect(item?.textContent).toBe('Editor');

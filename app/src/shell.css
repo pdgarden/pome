@@ -624,13 +624,14 @@ body.dragging .pane {
 }
 
 /* Window bar (§4.1, §10): each window by its root folder's name, the
-   current one marked; items shrink to ~8 characters, the bar to ⅓. */
+   current one marked; items shrink to ~8 characters, the bar to 45%;
+   drag to reorder. */
 #status-bar .window-bar {
   display: flex;
   flex: 0 1 auto;
   gap: 2px;
   min-width: 0;
-  max-width: 33%;
+  max-width: 45%;
   overflow: hidden;
 }
 
@@ -652,6 +653,21 @@ body.dragging .pane {
   color: var(--fg);
   box-shadow: inset 0 -2px 0 var(--accent);
   border-radius: 4px 4px 0 0;
+}
+
+#status-bar .window-item.dragging {
+  position: relative;
+  z-index: 1;
+  opacity: 0.85;
+  background: var(--ui-active);
+}
+
+#status-bar .window-item.drop-before {
+  box-shadow: inset 2px 0 0 var(--accent);
+}
+
+#status-bar .window-item.drop-after {
+  box-shadow: inset -2px 0 0 var(--accent);
 }
 
 #status-bar .window-count {
