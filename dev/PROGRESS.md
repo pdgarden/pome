@@ -6,7 +6,7 @@ Living state of the implementation. Start every session with:
 
 ## Next step
 
-**Write the Phase 8.5 briefs** (P1–P2, `dev/PLAN.md`; owner notes in `dev/notes/FEEDBACK.md` → "Rich gate use (2026-12-11)"), compacting Phase 8 into `dev/archive/` as at the 0.1 gate. Rich review gate passed, `v0.2.0` released; Phase 8.5 lives on the local branch `feat/phase-8.5` (never pushed; `AGENTS.md` → Git conventions, the phase-branch exception).
+**Write the Phase 8.5 briefs** (P1–P3, `dev/PLAN.md`; owner notes in `dev/notes/FEEDBACK.md` → "Rich gate use (2026-12-11)"), compacting Phase 8 into `dev/archive/` as at the 0.1 gate. Rich review gate passed, `v0.2.0` released; Phase 8.5 lives on the local branch `feat/phase-8.5` (never pushed; `AGENTS.md` → Git conventions, the phase-branch exception).
 
 ## Sources of truth
 
@@ -74,7 +74,7 @@ Status: `todo` · `in progress` · `done` · `blocked` · `skipped`. Rows of fin
 | 35 | Table grid editing (source styled as a grid, 32) | `dev/plan/35` | done | 2026-12-08 | `feat(editor): table grid editing in rich (step 35)` |
 | 36 | Slash menu, finish (baselines, targets, docs) | `dev/plan/36` | done | 2026-12-09 | `feat(editor): slash menu, rich finish (step 36)` |
 | — | **Review gate Rich**: `rich.enabled` on by default, `v0.2.0` | | done | 2026-12-11 | `chore(release): v0.2.0` (#13) |
-| P1–P2 | **Phase 8.5**: polish from the owner's notes (navigation keys, window bar, status bar, auto save delay, one palette list, emoji popup) → `0.3.0` | — | todo | | |
+| P1–P3 | **Phase 8.5**: polish from the owner's notes (navigation keys, window bar, status bar, auto save delay, one palette list, emoji popup), visual test flake → `0.3.0` | — | todo | | |
 | 37–39 | **Phase 9**: Windows & Linux hardening, CI / E2E, packaging | — | todo | | |
 
 Backlog items pulled into a release get a row here (e.g. `B1`) placed where they'll be done.
@@ -101,7 +101,7 @@ One line each, with the step that should handle it (or `?`). Removed when done.
 - Main bundle 716 KB (+23.7 in 20, +28 in 21 vs ~10 target): `StreamLanguage` (~8 KB) rides in `@codemirror/language`; dropping legacy modes (shell, TOML…) or lazy palette-only table / list ops (~4 KB) would trim it; startup A/B shows no regression → `?`.
 - `pome` with no app running but another pome of the same bundle id open (an old build, a dev `POME_INSTANCE`): `open -a` activates that one and the command times out → not seen in 31; watch (remove old `.app` copies when installing the rc).
 - Release notes (`scripts/release.mjs notes`) copy the `CHANGELOG.md` section as is: relative `docs/…` links break on the Release page (fixed by hand for `v0.1.0` and `v0.2.0`) → make them absolute in the script.
-- CI `visual`: `07-mermaid-code · dark` flaky (1403 vs 1249 px, blank band): the preview spec sizes the viewport before math / Mermaid are drawn; a re-measure changes the baselines' heights → fix + `update-visual`.
+- CI `visual`: `07-mermaid-code · dark` flaky (1403 vs 1249 px, blank band): the preview spec sizes the viewport before math / Mermaid are drawn; a re-measure changes the baselines' heights (`05-math` 1017 → 979, `07-mermaid-code` 1249 → 1432 px, the latter unexplained) → P3.
 - Once in step 06, `rou` appeared at the top of a file during scripted key tests; never reproduced → watch.
 
 ## Log
