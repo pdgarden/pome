@@ -6,7 +6,7 @@ Living state of the implementation. Start every session with:
 
 ## Next step
 
-**P3 — Visual test flake**: `dev/plan/P3-visual-flake.md`. Phase 8.5 lives on the local branch `feat/phase-8.5` (never pushed; one commit per step after `npm run ci:local`, `AGENTS.md` → Git conventions).
+**Review gate Phase 8.5**: owner use, then the gate PR (recreated branch, CI `update-visual` baselines, see Open follow-ups), `v0.3.0`. Phase 8.5 lives on the local branch `feat/phase-8.5` (never pushed; one commit per step after `npm run ci:local`, `AGENTS.md` → Git conventions).
 
 ## Sources of truth
 
@@ -72,7 +72,7 @@ Status: `todo` · `in progress` · `done` · `blocked` · `skipped`. Rows of fin
 | — | *Write Phase 8.5 briefs* (P1–P3) | `dev/plan/P1`–`P3` | done | 2026-12-11 | `docs(dev): phase 8.5 briefs` |
 | P1 | Tab / window keys, window bar, selection info, auto save delay, owner check passed | `dev/plan/P1-navigation-status-bar.md` | done | 2026-12-12 | `feat(app): tab and window keys, window bar, selection info, auto save delay (step P1)` |
 | P2 | One color theme list (breaking), emoji popup, owner check passed | `dev/plan/P2-theme-list-emoji.md` | done | 2026-12-12 | `feat(settings)!: one color theme list, emoji popup (step P2)` |
-| P3 | Visual test flake (size pages after drawing) | `dev/plan/P3-visual-flake.md` | todo | | |
+| P3 | Visual test flake (size pages after drawing) | `dev/plan/P3-visual-flake.md` | done | 2026-12-12 | `test(preview): size visual pages after drawing (step P3)` |
 | — | **Review gate Phase 8.5**: owner use, gate PR with CI baselines, `v0.3.0` | | todo | | |
 | 37–39 | **Phase 9**: Windows & Linux hardening, CI / E2E, packaging | — | todo | | |
 
@@ -100,7 +100,7 @@ One line each, with the step that should handle it (or `?`). Removed when done.
 - Main bundle 716 KB (+23.7 in 20, +28 in 21 vs ~10 target): `StreamLanguage` (~8 KB) rides in `@codemirror/language`; dropping legacy modes (shell, TOML…) or lazy palette-only table / list ops (~4 KB) would trim it; startup A/B shows no regression → `?`.
 - `pome` with no app running but another pome of the same bundle id open (an old build, a dev `POME_INSTANCE`): `open -a` activates that one and the command times out → not seen in 31; watch (remove old `.app` copies when installing the rc).
 - Release notes (`scripts/release.mjs notes`) copy the `CHANGELOG.md` section as is: relative `docs/…` links break on the Release page (fixed by hand for `v0.1.0` and `v0.2.0`) → make them absolute in the script.
-- CI `visual`: `07-mermaid-code · dark` flaky (1403 vs 1249 px, blank band): the preview spec sizes the viewport before math / Mermaid are drawn; a re-measure changes the baselines' heights (`05-math` 1017 → 979, `07-mermaid-code` 1249 → 1432 px, the latter unexplained) → P3.
+- Gate 8.5 baselines: 10 PNGs regenerated locally in P3 (preview `05-math` 979 px, `07-mermaid-code` 1432 px, Rich `07-mermaid-code` 1393 px, all themes); on the published gate branch run CI's `update-visual`, check only those heights change, commit its PNGs → gate.
 - `e2e:memory` long session at P1: retained growth 30 MiB after reclaim (step 30: 1 MiB, before Rich); one run, no A/B vs `v0.2.0` → A/B before the 8.5 gate.
 - Once in step 06, `rou` appeared at the top of a file during scripted key tests; never reproduced → watch.
 
@@ -108,6 +108,7 @@ One line each, with the step that should handle it (or `?`). Removed when done.
 
 Newest first. Full logs (with each step's manual checks and numbers): `dev/archive/progress-phases-0-2.md`, `dev/archive/progress-phase-3.md`, `dev/archive/progress-phase-4.md`, `dev/archive/progress-phase-5.md`, `dev/archive/progress-phase-6.md`, `dev/archive/progress-phase-7.md`, `dev/archive/progress-phase-8.md`.
 
+- 2026-12-12 — **P3**: visual pages sized after math / Mermaid are drawn and the height is stable (`e2e/visual/settle.mjs`, both specs); flake explained (measured mid-draw); `--repeat-each=5` 460/460; 10 baselines regenerated locally, CI's at the gate.
 - 2026-12-12 — **P2 owner check passed** after 2 notes: theme item removed from the status bar (shortcuts, palette and View menu are enough); Rich draws `:+1:` / `:-1:` (names with `+` / `-`).
 - 2026-12-12 — **P2**: `theme` = `system` + GitHub / Solarized light / dark, old files migrated by Rust at startup (comments kept, in memory if unwritable); status bar theme menu, Next / Choose Color Theme; `:` emoji popup (shortcode inserted, table from Rust on first use, `editor.emojiSuggest`); E2E `theme` scenario. Main bundle +1.4 KB (vs ~1).
 - 2026-12-12 — **P1 owner check passed** after 4 notes: window bar as a segmented control (proposal D), drag to reorder it, up to 45% of the status bar, `n chars, m lines` before `Ln, Col`; click acting on release (the drop's redraw ate it).

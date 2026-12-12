@@ -25,10 +25,10 @@ Make the visual baselines deterministic. CI's `visual` job failed once on `07-me
 
 ## Acceptance criteria
 
-- [ ] The 1432 px height is explained (one `DECISIONS.md` line).
-- [ ] Both specs size the page after everything is drawn and the height is stable.
-- [ ] `--repeat-each=5` over the corpus passes locally, every run the same heights.
-- [ ] `npm run ci:local -- --visual` green with local baselines; the gate follow-up written.
+- [x] The 1432 px height is explained (one `DECISIONS.md` line).
+- [x] Both specs size the page after everything is drawn and the height is stable.
+- [x] `--repeat-each=5` over the corpus passes locally, every run the same heights.
+- [x] `npm run ci:local -- --visual` green with local baselines; the gate follow-up written.
 
 ## Tests
 
