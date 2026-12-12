@@ -2,6 +2,29 @@
 
 All notable changes to pome. Versions follow [SemVer](https://semver.org); release candidates are tagged `vX.Y.Z-rc.N`. Sections after the first are generated from the commit log by `npm run release:prepare` (git-cliff), then edited.
 
+## 0.3.0 — 2026-12-12
+
+Polish: tab and window keys, a window bar, one list of color themes, an emoji popup. macOS only (12+, universal). Not notarized: see [First open](docs/guide.md#first-open).
+
+### Breaking
+
+- **Themes**: `theme` is now one of `system` (GitHub, light or dark as macOS is), `github-light`, `github-dark`, `solarized-light`, `solarized-dark`; `theme.light` / `theme.dark` and `auto` / `light` / `dark` are gone. Your `settings.json` is migrated at the first start, comments kept.
+- **Keys**: `⌘1`–`⌘4` now move between tabs and windows; views have no digit key by default (`⌘;` cycles them, or bind one in `keybindings.json`).
+
+### Features
+
+- **Tabs and windows**: `⌘1` / `⌘2` previous / next tab, `⌘3` / `⌘4` previous / next window. See [Tabs and windows](docs/guide.md#tabs-and-windows).
+- **Window bar**, bottom left of the status bar: your windows by folder, the current one shaded; click to go, drag to reorder.
+- **Selection info**: `n chars, m lines` in the status bar while text is selected.
+- **Color themes**: **Theme: Choose Color Theme…** in the palette, `⌥⌘K` `T` (or `D` in the preview) for the next one.
+- **Emoji popup**: type `:` and two letters (`:tad`) to pick an emoji, written as its shortcode (`:tada:`) and drawn by the preview and Rich (`editor.emojiSuggest`).
+- **`files.autoSaveDelay`**: milliseconds after the last change before auto save (default 1000).
+
+### Fixes
+
+- Rich draws `:+1:`, `:-1:` and other shortcodes with `+` / `-`.
+- Rich tables: an emoji ending a cell stays inside its box.
+
 ## 0.2.0 — 2026-12-11
 
 Rich view: write markdown while it is drawn as the preview draws it, now the default view. macOS only (12+, universal). Not notarized: see [First open](docs/guide.md#first-open).
