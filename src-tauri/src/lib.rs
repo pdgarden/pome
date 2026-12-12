@@ -384,6 +384,7 @@ fn run_app(request: Option<Request>, listener: Option<instance::Listener>) {
             preview::render_preview,
             window::set_document_state,
             window::list_windows,
+            window::window_bar,
             window::focus_window,
             app_commands::update_setting,
             app_commands::settings_schema,
@@ -477,7 +478,7 @@ fn window_destroyed(window: &tauri::Window) {
     window.state::<quick_open::FileIndex>().release(label);
     window.state::<quit::DirtyDocs>().remove(label);
     let ids = window.state::<Windows>().remove(label);
-    window::emit_count(window.app_handle());
+    window::emit_windows(window.app_handle());
     let code = if requests::QUITTING.load(Ordering::Acquire) {
         2
     } else {

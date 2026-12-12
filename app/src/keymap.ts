@@ -30,6 +30,11 @@ export const defaultKeymap: Keybinding[] = [
   { key: 'Mod+Shift+[', command: 'tab.previous', os: 'mac' },
   { key: 'Ctrl+PageDown', command: 'tab.next' },
   { key: 'Ctrl+PageUp', command: 'tab.previous' },
+  // Left hand, on the physical digits (§12, P1): last, so the menus show them.
+  { key: 'Mod+1', command: 'tab.previous' },
+  { key: 'Mod+2', command: 'tab.next' },
+  { key: 'Mod+3', command: 'window.previous' },
+  { key: 'Mod+4', command: 'window.next' },
   { key: 'Ctrl+Tab', command: 'tab.mruNext' },
   { key: 'Ctrl+Shift+Tab', command: 'tab.mruPrevious' },
   // On the physical digit (§12); 9 = the last tab (VS Code).
@@ -41,10 +46,8 @@ export const defaultKeymap: Keybinding[] = [
   { key: 'Mod+Shift+PageDown', command: 'tab.moveRight' },
   { key: 'Mod+Shift+T', command: 'tab.reopenClosed' },
   { key: 'Mod+,', command: 'settings.open' },
-  // Views (§6, Rich gate G1): keys for Rich and Preview only; Editor and
-  // Split are palette / menu / switcher commands, bindable in keybindings.json.
-  { key: 'Mod+1', command: 'view.rich', when: 'richEnabled' },
-  { key: 'Mod+2', command: 'view.preview' },
+  // Views (§6, P1): `Mod+;` cycles them; each view is a palette / menu /
+  // switcher command, bindable in keybindings.json (`Mod+1` / `Mod+2` are the tab keys).
   { key: 'Mod+;', command: 'view.cycle' },
   { key: 'F6', command: 'focus.nextPane' },
   { key: 'Shift+F6', command: 'focus.previousPane' },

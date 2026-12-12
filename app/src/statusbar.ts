@@ -1,5 +1,5 @@
 /**
- * Status bar (EDITOR_SPEC §10), 24 px: window root folder, window count (when several), chord hint, cursor position, dirty /
+ * Status bar (EDITOR_SPEC §10), 24 px: window bar (§4.1), selection info, chord hint, cursor position, dirty /
  * read-only indicator, indentation, encoding, line endings, view switcher (the current view's name: a click opens
  * the views menu, Rich gate G1), theme toggle. Items run commands;
  * more items come with their features. Buttons never take focus, so the
@@ -7,6 +7,7 @@
  */
 import type { View } from './layout';
 import type { ThemeMode } from './theme';
+import { visibleRange, windowNames, type WindowItem } from './window-bar';
 
 export interface StatusState {
   /** Chord hint or message; `null` = none. */
@@ -25,10 +26,14 @@ export interface StatusState {
   syncScroll: boolean;
   /** `Spaces: 2` / `Tab Size: 4` (§5.4). */
   indentation: string;
+  /** `12 chars, 3 lines` (`selectionText`); `null` = no selection, or Preview view. */
+  selection: string | null;
   /** Root folder of the window (§4.1), absolute; `''` = none. */
   root: string;
-  /** Windows of the process: an item when there are several (§4.1). */
-  windows: number;
+  /** Windows of the process in opening order (window bar, §4.1). */
+  windows: WindowItem[];
+  /** This window's label. */
+  window: string;
 }
 
 export interface StatusBarOptions {
@@ -37,6 +42,8 @@ export interface StatusBarOptions {
   keyFor: (command: string) => string | undefined;
   /** The view switcher was clicked: the menu of the views (§6). */
   viewMenu: () => void;
+  /** Another window's item was clicked. */
+  focusWindow: (label: string) => void;
 }
 
 /** Names of the views (switcher, its menu). */
@@ -56,11 +63,8 @@ const TITLES: Record<string, string> = {
   'window.switch': 'Switch window',
 };
 
-/** Last component of a folder path (`/a/b/` → `b`). */
-export function folderName(path: string): string {
-  const parts = path.split(/[\\/]/).filter(Boolean);
-  return parts.at(-1) ?? path;
-}
+/** Smallest width of a window bar item, in characters (§10). */
+const MIN_ITEM_CH = 8;
 
 const THEME_LABEL: Record<ThemeMode, string> = { auto: 'Auto', light: 'Light', dark: 'Dark' };
 
@@ -70,8 +74,14 @@ export function positionText(s: Pick<StatusState, 'line' | 'col' | 'selections'>
 }
 
 export class StatusBar {
-  private readonly root: HTMLButtonElement;
-  private readonly windows: HTMLButtonElement;
+  private readonly windowBar: HTMLElement;
+  private readonly selection: HTMLElement;
+  private windowState: Pick<StatusState, 'root' | 'windows' | 'window'> = {
+    root: '',
+    windows: [],
+    window: '',
+  };
+  private windowsShown = '';
   private readonly hint: HTMLElement;
   private readonly position: HTMLElement;
   private readonly fileState: HTMLElement;
@@ -87,11 +97,8 @@ export class StatusBar {
     private readonly bar: HTMLElement,
     private readonly o: StatusBarOptions,
   ) {
-    this.root = this.button('', 'window.revealRoot');
-    this.root.classList.add('root');
-    this.windows = this.button('', 'window.switch');
-    this.windows.classList.add('windows');
-    bar.append(this.root, this.windows);
+    this.windowBar = this.span('window-bar');
+    this.selection = this.span('item selection');
     this.hint = this.span('item hint');
     bar.append(Object.assign(document.createElement('span'), { className: 'spacer' }));
     this.position = this.span('item position');
@@ -116,17 +123,19 @@ export class StatusBar {
     bar.append(this.theme);
     // Keep focus in the pane: clicks act without moving it.
     bar.addEventListener('mousedown', (e) => e.preventDefault());
+    // How many window items fit depends on the bar's width.
+    if (typeof ResizeObserver !== 'undefined')
+      new ResizeObserver(() => this.renderWindows()).observe(bar);
   }
 
   update(s: StatusState): void {
     const key = JSON.stringify(s);
     if (key === this.shown) return;
     this.shown = key;
-    this.root.textContent = s.root ? folderName(s.root) : '';
-    this.root.hidden = !s.root;
-    this.root.dataset.title = s.root ? `${s.root} — reveal` : '';
-    this.windows.textContent = `⧉ ${s.windows} windows`;
-    this.windows.hidden = s.windows < 2;
+    this.windowState = { root: s.root, windows: s.windows, window: s.window };
+    this.renderWindows();
+    this.selection.textContent = s.selection ?? '';
+    this.selection.hidden = !s.selection;
     this.hint.textContent = s.hint ?? '';
     this.position.textContent = positionText(s);
     this.fileState.textContent = s.readOnly ? '🔒 Read-only' : s.dirty ? '● Modified' : '';
@@ -141,6 +150,73 @@ export class StatusBar {
     this.sync.setAttribute('aria-pressed', String(s.syncScroll));
     this.sync.hidden = s.view !== 'split';
     this.theme.textContent = `Theme: ${THEME_LABEL[s.theme]}`;
+  }
+
+  /**
+   * The window bar (§4.1, §10): every window by name, the current one marked;
+   * with too many to fit, a run around the current one and `‹ n` / `n ›`
+   * counts of the hidden ones (a click: Switch Window…).
+   */
+  private renderWindows(): void {
+    const { root, window: current } = this.windowState;
+    // This window first registers after its page starts: never an empty bar.
+    let items = this.windowState.windows;
+    if (!items.some((w) => w.label === current))
+      items = [...items, { label: current, root, title: '', file: null }];
+    // Rust's root wins: it can be newer than the list (Open Other Folder…).
+    items = items.map((w) => (w.label === current ? { ...w, root } : w));
+    const capacity = this.capacity(items.length);
+    const key = JSON.stringify([items, current, capacity]);
+    if (key === this.windowsShown) return;
+    this.windowsShown = key;
+    const names = windowNames(items);
+    const at = items.findIndex((w) => w.label === current);
+    const [start, end] = visibleRange(items.length, at, capacity);
+    const nodes: HTMLElement[] = [];
+    const count = (n: number, text: string): void => {
+      if (!n) return;
+      const b = this.button(text, 'window.switch');
+      b.classList.add('window-count');
+      b.dataset.title = `${n} more window${n === 1 ? '' : 's'} — switch window`;
+      nodes.push(b);
+    };
+    count(start, `‹ ${start}`);
+    const several = items.length > 1;
+    for (const w of items.slice(start, end)) {
+      const mine = w.label === current;
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.tabIndex = -1;
+      b.className = 'window-item';
+      b.classList.toggle('current', mine && several);
+      b.textContent = names.get(w.label) ?? '';
+      if (mine) b.setAttribute('aria-current', 'true');
+      const where = w.root || w.file || 'Untitled';
+      const what = mine ? (w.root ? 'reveal' : '') : 'switch to this window';
+      b.title = [where, w.title, what].filter(Boolean).join(' — ');
+      b.addEventListener('click', () => {
+        if (!mine) this.o.focusWindow(w.label);
+        else if (w.root) this.o.run('window.revealRoot');
+      });
+      nodes.push(b);
+    }
+    count(items.length - end, `${items.length - end} ›`);
+    this.windowBar.replaceChildren(...nodes);
+    // One window without a root: nothing to show (as before the bar).
+    this.windowBar.hidden = !several && !root;
+  }
+
+  /** Window items that fit at their smallest in about a third of the bar. */
+  private capacity(n: number): number {
+    const width = this.bar.clientWidth;
+    if (!width || n < 2) return n;
+    const fontSize = parseFloat(getComputedStyle(this.bar).fontSize) || 12;
+    // ~0.6 em per character, 12 px of padding, 2 px of gap.
+    const item = MIN_ITEM_CH * fontSize * 0.6 + 14;
+    const room = width / 3;
+    if (n * item <= room) return n;
+    const counts = 2 * (3 * fontSize * 0.6 + 14);
+    return Math.max(1, Math.floor((room - counts) / item));
   }
 
   private span(className: string): HTMLElement {

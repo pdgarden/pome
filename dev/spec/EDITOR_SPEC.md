@@ -98,7 +98,8 @@ pome [options] [path[:line[:col]]]...
 
   | Action | macOS | Windows / Linux |
   |---|---|---|
-  | Next / previous tab | `Cmd+Shift+]` / `Cmd+Shift+[`, `Ctrl+PageDown` / `Ctrl+PageUp` | `Ctrl+PageDown` / `Ctrl+PageUp` |
+  | Previous / next tab (tab bar order, wrapping) | `Cmd+1` / `Cmd+2` (left hand, P1), `Cmd+Shift+[` / `Cmd+Shift+]`, `Ctrl+PageUp` / `Ctrl+PageDown` | `Ctrl+1` / `Ctrl+2`, `Ctrl+PageUp` / `Ctrl+PageDown` |
+  | Previous / next window (window bar order, wrapping) | `Cmd+3` / `Cmd+4` | `Ctrl+3` / `Ctrl+4` |
   | Recently used tab (hold `Ctrl` to keep cycling) | `Ctrl+Tab` / `Ctrl+Shift+Tab` | same |
   | Go to tab 1…9 | `Ctrl+1…9` | `Alt+1…9` |
   | Move tab left / right | `Cmd+Shift+PageUp` / `Cmd+Shift+PageDown` | `Ctrl+Shift+PageUp` / `Ctrl+Shift+PageDown` |
@@ -107,8 +108,9 @@ pome [options] [path[:line[:col]]]...
 
   `Ctrl+Shift+[` / `]` stays free on Windows / Linux for folding (§5.4), as in VS Code.
 
-- Each window has a **root folder** used by Quick Open and file search: the git repository root containing the first file opened in it, else that file's folder, else the cwd at launch. Shown in the status bar; changeable (§4.3).
-- **Switch Window…** (`Ctrl+W` on macOS, as VS Code; palette, Window menu): a quick pick of the windows (title, root), most recently focused first, the previous one highlighted (`Ctrl+W` `Enter` goes back). With several windows the status bar shows `⧉ n windows`, which opens it. macOS's own "Move focus to next window" shortcut (System Settings, default ``Cmd+` ``, `Shift` added goes back) cycles pome's windows in every pane (pome reads it at launch: the webview would swallow it otherwise). No Dock badge (badges mean "needs attention" on macOS; the Dock menu already lists the windows).
+- Each window has a **root folder** used by Quick Open and file search: the git repository root containing the first file opened in it, else that file's folder, else the cwd at launch. Shown in the status bar's window bar; changeable (§4.3).
+- **Window bar** (status bar, bottom left, P1): one item per window of the process, in the order the windows were opened (a closed one leaves, a new one goes at the end; never reordered by focus), named by its root folder's name, disambiguated like tab labels when two roots share a name (`a/docs`, `b/docs`); a window without a root shows its active tab's file name (or `Untitled`). The current window is marked (accent underline) when there are several; a click on another focuses it, on the current one reveals its root; tooltip: root path and window title. Items shrink with an ellipsis down to ~8 characters; past that, the bar shows a run of items around the current one (always visible) with `‹ n` / `n ›` counts of the hidden ones, which open Switch Window…; the bar takes at most about a third of the status bar. Every window's bar follows windows opening, closing, changing root or active file. `Mod+3` / `Mod+4` (Window menu: Previous / Next Window) walk it, wrapping.
+- **Switch Window…** (`Ctrl+W` on macOS, as VS Code; palette, Window menu): a quick pick of the windows (title, root), most recently focused first, the previous one highlighted (`Ctrl+W` `Enter` goes back); the window bar's `‹ n` / `n ›` counts open it too. macOS's own "Move focus to next window" shortcut (System Settings, default ``Cmd+` ``, `Shift` added goes back) cycles pome's windows in every pane (pome reads it at launch: the webview would swallow it otherwise). No Dock badge (badges mean "needs attention" on macOS; the Dock menu already lists the windows).
 - Window size, position and maximized state are remembered (the window used last: focused, moved or resized; Quit doesn't change them). A new window takes them, maximized if it was, else moved down-right off any window at the same place.
 - Fullscreen (native) and **Zen mode** (a **toggle** over the current view, Editor or Rich only, Rich gate G1: `Mod+Alt+K Z`, the palette, the View menu or the switcher's menu, §6; Editor ↔ Rich keep it, the Zen of Rich staying rendered (`RICH_SPEC.md` §3); switching to Split or Preview turns it off; not available in Split / Preview): hides all chrome (status bar, the editor's gutters), centers the text column (width = `editor.wrapColumn`, full width when `0`; from Rich, the Rich column, the Preview's width; while in Zen the text wraps at that column even when soft wrap is off, the setting itself unchanged), the column's edges get a very faint hint (a slightly different background outside it, a few characters clear of the text on each side, fading in rather than a hard edge, theme-aware, setting `zen.columnHint`, default on); `Esc Esc` (two within 500 ms, the first keeps its own action) exits, the view unchanged.
 
@@ -141,7 +143,7 @@ pome [options] [path[:line[:col]]]...
 - **On save options** (settings): ensure final newline (default on), trim trailing whitespace (default **off**: two trailing spaces are a hard line break in markdown; when on, a run of exactly 2+ spaces after text is kept).
 - **Closing a dirty tab or window** asks (one dialog listing all dirty documents when closing a window or quitting) Save / Don't save / Cancel, unless hot exit is on.
 - **Hot exit** (SHOULD, default on): on quit, unsaved buffers (including untitled) are stored in the app data folder and restored on next launch, like Sublime. Unsaved content MUST survive a crash: backup written ≤ 2 s after the last change.
-- **Auto save** (setting, default off): `off`, `on focus change`, `after delay` (1 s; it waits while a suggestion popup is open, so the on-save edits can't close it).
+- **Auto save** (setting, default off): `off`, `on focus change`, `after delay` (setting `files.autoSaveDelay`, milliseconds, default `1000`, 200–60000; it waits while a suggestion popup is open, so the on-save edits can't close it).
 
 ### 4.3 Quick Open and file search
 
@@ -291,10 +293,8 @@ Four views per tab (Rich gate G1): **Editor**, **Rich** (the source displayed re
 
 | Action | Shortcut |
 |---|---|
-| Rich (`rich.enabled`) | `Mod+1` |
-| Preview only | `Mod+2` |
 | Zen toggle (Editor, Rich; §4.1) | `Mod+Alt+K Z` (`Esc Esc` leaves) |
-| Editor only, Split | palette, View menu, switcher (no default key: bind one in `keybindings.json`, §11) |
+| Editor only, Rich (`rich.enabled`), Split, Preview only | palette, View menu, switcher (no default key since P1, `Mod+1` / `Mod+2` being the tab keys, §4.1: bind one in `keybindings.json`, §11) |
 | Cycle views (the `cycleViews` list) | `Mod+;` |
 | Swap editor / preview sides | palette |
 | Toggle split orientation (side by side ↔ stacked) | palette |
@@ -380,7 +380,7 @@ Tested with HTML snapshot tests on a corpus of documents (GFM spec examples, rea
 
 ## 10. App chrome
 
-- **Status bar** (bottom, `24px`, can be hidden): `Ln x, Col y` (or "`n` selections"), word count / reading time (of selection if any), language mode (Markdown), indentation, encoding, line endings, view switcher (§6), scroll sync toggle, theme toggle, dirty / read-only indicator, window count when several (§4.1). Clicking an item opens the matching action.
+- **Status bar** (bottom, `24px`, can be hidden): bottom left the window bar (§4.1) and, with a non-empty selection outside Preview view, `n chars, m lines` (summed over every selection: characters as code points, a line break counting one; lines touched, a range ending at a line's start not counting that line; computed on selection change only); `Ln x, Col y` (or "`n` selections"), word count / reading time (of selection if any), language mode (Markdown), indentation, encoding, line endings, view switcher (§6), scroll sync toggle, theme toggle, dirty / read-only indicator. Clicking an item opens the matching action.
 - **Command palette** (`Mod+Shift+P`): every command enabled in the current context, fuzzy matched (equal scores: shorter title first), showing its shortcut; commands recently run from the palette first (last 20, remembered across restarts). Every feature MUST be a registered command (this is also the extension point, §14).
 - **Menus**: native menu bar on macOS (App, File, Edit, Selection, View, Go, Window, Help; the Window menu has Switch Window… and lists the windows; items run their command in the focused window, a command whose context doesn't hold there does nothing); on Windows / Linux, a native menu bar that can be hidden (toggle `Alt`).
 - **Theme**: one app-wide theme mode, `auto` / `light` / `dark` (`RENDERING_SPEC.md` §3), applying to the window chrome, the editor and the preview together. The preview `d` shortcut, the status bar toggle and the chord `Mod+Alt+K T` (cycle) change this same setting. Editor color themes are derived from the same tokens. Two **color palettes**: GitHub (default) and Solarized, each with a light and a dark variant; settings `theme.light` / `theme.dark` (`github` / `solarized`) choose the palette used for each appearance, so the mode cycle is unchanged. User theme files (custom tokens) are MAY (backlog).
@@ -394,7 +394,8 @@ Tested with HTML snapshot tests on a corpus of documents (GFM spec examples, rea
 - **Settings**: JSON files with comments, in the OS config folder (`~/Library/Application Support/pome/`, `%APPDATA%\pome\`, `$XDG_CONFIG_HOME/pome/`):
   - `settings.json`: user preferences (all settings mentioned in this spec, preview settings of `RENDERING_SPEC.md` §17 included). Keys are flat and dotted like VS Code (`"editor.fontSize": 14`); nested objects are accepted. Opened in the editor itself via `Mod+,` (created on first open with every setting commented out at its default), with completion and validation from a JSON schema (`settings.schema.json`, written next to it, also usable by other editors through `"$schema"`). Unknown keys and wrong values are reported (toast) and the default is used for them. Changes apply live. Toggles that change a setting (theme) write it into the file, keeping its comments.
   - `keybindings.json`: overrides, VS Code format (`key`, `command`, `when`), where `when` can test `editorFocus`, `previewFocus`, `view == split`, etc. A `"-command.id"` entry removes that command's default binding, an empty `command` unbinds the key; `"os": "mac" | "windows" | "linux"` (pome's addition) limits an entry to one platform, so one file can be shared across machines; key strings use VS Code syntax (`cmd+shift+p`, chords `ctrl+k ctrl+s`; `cmd` = the Meta key on every platform). Opened by "Preferences: Open Keyboard Shortcuts (JSON)" (created with a commented example, completion of command ids and `when` keys); applied live; bad entries are reported once (toast with their line) and skipped, the rest applies.
-- `rich.enabled` (default `true` since the Rich review gate, `RICH_SPEC.md` §3 "Rollout"): the Rich view (§6) and `Mod+1`; turning it off moves tabs in Rich to Editor (Zen kept).
+- `files.autoSave` (`off` / `onFocusChange` / `afterDelay`, default `off`) and `files.autoSaveDelay` (milliseconds, default `1000`, 200–60000, out of range → warning and the default; live), §4.2.
+- `rich.enabled` (default `true` since the Rich review gate, `RICH_SPEC.md` §3 "Rollout"): the Rich view (§6); turning it off moves tabs in Rich to Editor (Zen kept).
 - `rich.slashMenu` (default `true`): in Rich, `/` at the start of an empty block opens the insert picker (`RICH_SPEC.md` §7). `rich.revealAll` (default `false`): Rich shows every markdown marker, not only at the cursor; drawn images, math, diagrams and tables stay (`RICH_SPEC.md` §10).
 - **Defaults** MUST make the app good with no settings file.
 - **Session** (SHOULD, setting `restoreSession`, default on when launched without a file): windows, their tabs, order and active tab are restored on the next launch (with hot-exit buffers, §4.2). `pome file.md` with no running instance opens just that file (plus restored windows only if the setting is `always`).

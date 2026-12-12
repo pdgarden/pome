@@ -63,6 +63,20 @@ describe('AutoSave', () => {
     expect(save).toHaveBeenCalledTimes(1);
   });
 
+  it('afterDelay uses files.autoSaveDelay, changed live', () => {
+    const save = vi.fn();
+    const a = new AutoSave({ mode: 'afterDelay', delayMs: 3000, canSave: () => true, save });
+    a.changed();
+    vi.advanceTimersByTime(2999);
+    expect(save).not.toHaveBeenCalled();
+    vi.advanceTimersByTime(1);
+    expect(save).toHaveBeenCalledTimes(1);
+    a.setDelay(500);
+    a.changed();
+    vi.advanceTimersByTime(500);
+    expect(save).toHaveBeenCalledTimes(2);
+  });
+
   it('afterDelay waits while busy (a completion popup open), then saves', () => {
     const save = vi.fn();
     let busy = true;

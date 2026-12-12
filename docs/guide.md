@@ -52,11 +52,11 @@ Each tab has a view, remembered per file:
 | View | Shortcut | |
 |---|---|---|
 | Editor | | source only |
-| Rich | `⌘1` | the document rendered as you write (below); the default view |
+| Rich | | the document rendered as you write (below); the default view |
 | Split | | source and preview side by side, scroll synced |
-| Preview | `⌘2` | rendered only |
+| Preview | | rendered only |
 
-The status bar shows the tab's view: click it for the list of views. Every view is also in **View** and the palette (`⇧⌘P`, "View: …"); to give Editor or Split a key, add it in `keybindings.json` (below), e.g. `{ "key": "cmd+3", "command": "view.split" }`.
+The status bar shows the tab's view: click it for the list of views. Every view is also in **View** and the palette (`⇧⌘P`, "View: …"); to give a view a key, add it in `keybindings.json` (below), e.g. `{ "key": "cmd+5", "command": "view.split" }`.
 
 `⌘;` cycles through the views listed in the setting `cycleViews`, Rich and Preview by default: `"cycleViews": ["rich", "split", "preview"]` adds Split.
 
@@ -66,9 +66,13 @@ The status bar shows the tab's view: click it for the list of views. Every view 
 
 `⌘P` opens any markdown file under the window's folder, `⌘R` a recent one.
 
+## Tabs and windows
+
+`⌘1` / `⌘2` go to the previous / next tab (left to right, wrapping); `⌃1`…`⌃9` to a tab by its place. Bottom left, the status bar lists your windows by their folder, in the order you opened them, this one underlined: click one to go to it, `⌘3` / `⌘4` for the previous / next one (**Window → Previous / Next Window**), `⌃W` to pick one from a list. With many windows, `‹ 2` / `3 ›` count the ones not shown. Select text and the status bar shows how many characters and lines it holds.
+
 ## Rich
 
-Rich shows the document as the preview draws it (headings at size, **bold** in bold, tables, math, diagrams) while you type in it. The markdown is still the document: nothing is converted, and what you type is what is saved. New tabs open in Rich; otherwise `⌘1`, the status bar's view menu or **View → Rich**. To turn Rich off, set `"rich.enabled": false` in the settings (files remembered in Rich then open in the Editor); to keep Rich but open files as source, set `"defaultView": "editor"`.
+Rich shows the document as the preview draws it (headings at size, **bold** in bold, tables, math, diagrams) while you type in it. The markdown is still the document: nothing is converted, and what you type is what is saved. New tabs open in Rich; otherwise the status bar's view menu, **View → Rich** or `⌘;`. To turn Rich off, set `"rich.enabled": false` in the settings (files remembered in Rich then open in the Editor); to keep Rich but open files as source, set `"defaultView": "editor"`.
 
 - **Markers show where the cursor is.** Put the cursor in a bold word and its `**` appear, dimmed; on a heading line its `##` appear in the left margin. Move away and they hide again. The cursor steps through them like any character.
 - **Blocks**: math, Mermaid diagrams, HTML blocks and front matter are drawn; click (or arrow into) one to edit its source, the drawing stays under it while you type. Double-click an image or a diagram to zoom. Click a checkbox to tick it. `⌘`-click a link to follow it.
@@ -88,6 +92,8 @@ Rich settings: `rich.enabled` (on), `rich.slashMenu` (the `/` menu, on), `rich.r
   "editor.fontSize": 15,
   "theme": "auto", // auto, light, dark
   "theme.dark": "solarized", // the palette for dark mode: github or solarized
+  "files.autoSave": "afterDelay", // off, onFocusChange, afterDelay
+  "files.autoSaveDelay": 3000, // milliseconds after the last change
 }
 ```
 

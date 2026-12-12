@@ -508,7 +508,7 @@ fn create_window_with(
         },
     );
     windows.add(&label, root);
-    crate::window::emit_count(app);
+    crate::window::emit_windows(app);
     let mut b = WebviewWindowBuilder::new(app, &label, WebviewUrl::App("index.html".into()))
         .title("pome")
         .min_inner_size(480.0, 320.0)

@@ -4,7 +4,7 @@ import { getCurrentWebview } from '@tauri-apps/api/webview';
 import { getCurrentWebviewWindow } from '@tauri-apps/api/webviewWindow';
 import { message, open as openDialog } from '@tauri-apps/plugin-dialog';
 import { EditorView, type ViewUpdate } from '@codemirror/view';
-import type { Extension } from '@codemirror/state';
+import type { EditorSelection, EditorState, Extension } from '@codemirror/state';
 import type { PreviewKeyState } from './bridge';
 import { jumpPosition, type JumpRequest } from './jump';
 import { CommandRegistry, evaluateWhen, OVERLAY_ATTR, type Context } from './commands';
@@ -112,6 +112,8 @@ import {
 } from './settings';
 import { ScrollSync } from './scroll-sync';
 import { StatusBar, VIEW_LABELS } from './statusbar';
+import { selectionInfo, selectionText } from './selection-info';
+import { stepWindow, type WindowItem } from './window-bar';
 import { PALETTE_LABEL, PALETTES, Theme, nextMode, type ThemeMode } from './theme';
 import { Toasts } from './toast';
 import { ViewSwitcher } from './view-switch';
@@ -190,7 +192,10 @@ let tabBarLoading = false;
 /** Root folder of this window (§4.1): relative paths, untitled documents' images. */
 let windowRoot = '';
 /** Windows of the process (status bar item when > 1). */
-let windowCount = 1;
+/** The window bar: every window, in opening order (§4.1). */
+let windowItems: WindowItem[] = [];
+/** Selection info cache: computed once per selection (§10). */
+let selectionShown: { sel: EditorSelection; text: string | null } | undefined;
 /** Default bindings `keybindings.json` removed (shown in the `F1` reference). */
 let removedBindings: Keybinding[] = [];
 /** Bumped by each `keybindings.json` load: a slower older one is dropped. */
@@ -482,6 +487,15 @@ async function revealInPreview(): Promise<void> {
   });
 }
 
+/** `n chars, m lines` of the selection; `null` without one (§10). */
+function selectionLabel(state: EditorState): string | null {
+  if (selectionShown?.sel !== state.selection) {
+    const info = selectionInfo(state);
+    selectionShown = { sel: state.selection, text: info ? selectionText(info) : null };
+  }
+  return selectionShown.text;
+}
+
 function refreshStatus(): void {
   const session = cur()?.session;
   const indentation = cur()?.indentation;
@@ -502,8 +516,10 @@ function refreshStatus(): void {
     theme: theme.mode,
     syncScroll: settings?.['sync.scroll'] ?? true,
     indentation: indentationLabel(indentation),
+    selection: views.state.view === 'preview' ? null : selectionLabel(view.state),
     root: windowRoot,
-    windows: windowCount,
+    windows: windowItems,
+    window: appWindow.label,
   });
   refreshMenuChecks();
 }
@@ -705,6 +721,8 @@ function registerCommands(): void {
   r('window.close', 'Close Window', () => appWindow.close());
   r('window.new', 'New Window', newWindow);
   r('window.switch', 'Window: Switch Window…', switchWindow);
+  r('window.next', 'Window: Next Window', () => void stepWindowCmd(1));
+  r('window.previous', 'Window: Previous Window', () => void stepWindowCmd(-1));
   r(
     'window.revealRoot',
     `Reveal Window Root Folder in ${mac ? 'Finder' : 'File Manager'}`,
@@ -1377,7 +1395,10 @@ function applySettings(p: SettingsPayload): void {
   sync?.setEnabled(settings['sync.scroll']);
   sync?.setMarker(settings['preview.cursorMarker']);
   refreshStatus();
-  for (const t of tabs.tabs) t.session.autoSave.setMode(settings['files.autoSave']);
+  for (const t of tabs.tabs) {
+    t.session.autoSave.setMode(settings['files.autoSave']);
+    t.session.autoSave.setDelay(settings['files.autoSaveDelay']);
+  }
   setPerfEnabled(perfForced || settings['debug.perf']);
   if (before && before.defaultView !== settings.defaultView && views && tab && !tab.json)
     void views.setView(resolveDefaultView(settings.defaultView, window.innerWidth, richEnabled()));
@@ -1573,6 +1594,7 @@ function createTab(o: OpenedDocument, s: Settings, t: Target = {}): Tab {
       };
     },
     autoSave: s['files.autoSave'],
+    autoSaveDelay: s['files.autoSaveDelay'],
     readonlyRequested: o.readonly,
     defaultDir: tab.untitledDir,
     onChange: (moved) => {
@@ -1710,6 +1732,18 @@ function activate(tab: Tab): void {
   if (started) views.focus(pane);
   else views.markFocused(pane);
   perfLog(`tab · switch · ${(performance.now() - start).toFixed(1)} ms`);
+}
+
+/** Next / previous window of the window bar (§4.1), wrapping. */
+async function stepWindowCmd(step: 1 | -1): Promise<void> {
+  const label = stepWindow(windowItems, appWindow.label, step);
+  if (label) await focusWindow(label);
+}
+
+async function focusWindow(label: string): Promise<void> {
+  await invoke('focus_window', { label }).catch((e: unknown) =>
+    toasts.show(`Couldn’t switch window: ${String(e)}`, { kind: 'error' }),
+  );
 }
 
 /** Next / previous tab (§4.1), wrapping. */
@@ -2422,10 +2456,7 @@ async function switchWindow(): Promise<void> {
       restoreFocus,
     },
   );
-  if (label && label !== appWindow.label)
-    await invoke('focus_window', { label }).catch((e: unknown) =>
-      toasts.show(`Couldn’t switch window: ${String(e)}`, { kind: 'error' }),
-    );
+  if (label && label !== appWindow.label) await focusWindow(label);
 }
 
 /**
@@ -2617,6 +2648,7 @@ async function start(): Promise<void> {
       run: (id) => commands.execute(id),
       keyFor: (id) => dispatcher.keyFor(id),
       viewMenu: () => void showViewMenu(),
+      focusWindow: (label) => void focusWindow(label),
     });
     views = new Views({
       workspace,
@@ -2673,14 +2705,14 @@ async function start(): Promise<void> {
       if (EDITING.has(e.payload) && editInField(e.payload)) return;
       commands.execute(e.payload);
     });
-    await listen<number>('window-count', (e) => {
-      windowCount = e.payload;
+    await listen<WindowItem[]>('windows-changed', (e) => {
+      windowItems = e.payload;
       refreshStatus();
     });
     // Windows opened before this one listened.
-    void invoke<WindowRow[]>('list_windows')
-      .then((rows) => {
-        windowCount = rows.length;
+    void invoke<WindowItem[]>('window_bar')
+      .then((items) => {
+        windowItems = items;
         refreshStatus();
       })
       .catch(() => undefined);

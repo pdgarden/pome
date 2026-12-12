@@ -52,6 +52,12 @@ Moving between tabs and windows with the left hand, and two small status bar / s
 - Select a word, a few lines, then with several cursors: the counts bottom left.
 - `"files.autoSave": "afterDelay"` + `"files.autoSaveDelay": 5000`.
 
+### Not checked by Claude (P1, 2026-12-11)
+
+- **Window keys / bar with several real windows**: no E2E scenario opens several windows; the bar's logic, order and labels are unit-tested (vitest, Rust), the keys were not pressed across real windows. Please run the `pome -n` check above.
+- **Overflow look** (6+ windows, long root names, `‹ n` / `n ›`): computed from an estimated 8-character width, never seen on screen.
+- Menus: **Window → Previous / Next Window** show `⌘3` / `⌘4`, **Go → Next / Previous Tab** `⌘2` / `⌘1`, View items no digit (from the accelerator test, not looked at).
+
 ## Notes and pitfalls
 
 - `Windows::order()` is MRU (Switch Window needs it): add an opening sequence number (or a second list) rather than changing it.

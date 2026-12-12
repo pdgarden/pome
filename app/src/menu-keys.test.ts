@@ -28,6 +28,11 @@ describe('menu accelerators', () => {
     expect(keys['preview.find']).toBeUndefined();
     expect(keys['theme.cycle']).toBeUndefined(); // a chord
     expect(keys['view.toggleWordWrap']).toBeUndefined(); // Alt+Z
-    expect(keys['tab.next']).toBe('Ctrl+PageDown');
+    expect(keys['tab.next']).toBe('CmdOrCtrl+2');
+    expect(keys['tab.previous']).toBe('CmdOrCtrl+1');
+    expect(keys['window.previous']).toBe('CmdOrCtrl+3');
+    expect(keys['window.next']).toBe('CmdOrCtrl+4');
+    expect(keys['view.rich']).toBeUndefined();
+    expect(keys['view.preview']).toBeUndefined();
   });
 });

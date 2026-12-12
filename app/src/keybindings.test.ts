@@ -376,25 +376,26 @@ describe('editing bindings shadow earlier app bindings', () => {
   });
 });
 
-describe('Rich gating (RICH_SPEC §3)', () => {
-  it('Mod+1 runs view.rich only with rich.enabled', async () => {
-    const { defaultKeymap } = await import('./keymap');
-    const { evaluateWhen } = await import('./commands');
-    const b = defaultKeymap.find((k) => k.key === 'Mod+1');
-    expect(b).toMatchObject({ command: 'view.rich', when: 'richEnabled' });
-    expect(evaluateWhen(b?.when, { richEnabled: false })).toBe(false);
-    expect(evaluateWhen(b?.when, { richEnabled: true })).toBe(true);
-  });
-
-  it('default view keys: Rich, Preview, the Zen toggle (gate G1)', async () => {
+describe('digit keys (P1)', () => {
+  it('Mod+1…4: previous / next tab, previous / next window; views have no digit', async () => {
     const { defaultKeymap } = await import('./keymap');
     const keyOf = (c: string): string[] =>
       defaultKeymap.filter((k) => k.command === c).map((k) => k.key);
-    expect(keyOf('view.rich')).toEqual(['Mod+1']);
-    expect(keyOf('view.preview')).toEqual(['Mod+2']);
-    expect(keyOf('view.toggleZen')).toEqual(['Mod+Alt+K Z']);
+    const commandOf = (key: string): string[] =>
+      defaultKeymap.filter((k) => k.key === key).map((k) => k.command);
+    expect(commandOf('Mod+1')).toEqual(['tab.previous']);
+    expect(commandOf('Mod+2')).toEqual(['tab.next']);
+    expect(commandOf('Mod+3')).toEqual(['window.previous']);
+    expect(commandOf('Mod+4')).toEqual(['window.next']);
+    // Last binding: the one the menus show.
+    expect(keyOf('tab.next').at(-1)).toBe('Mod+2');
+    expect(keyOf('tab.previous').at(-1)).toBe('Mod+1');
+    expect(keyOf('view.rich')).toEqual([]);
+    expect(keyOf('view.preview')).toEqual([]);
     expect(keyOf('view.editor')).toEqual([]);
     expect(keyOf('view.split')).toEqual([]);
-    expect(defaultKeymap.some((k) => /^Mod\+[345]$/.test(k.key))).toBe(false);
+    expect(keyOf('view.cycle')).toEqual(['Mod+;']);
+    expect(keyOf('view.toggleZen')).toEqual(['Mod+Alt+K Z']);
+    expect(defaultKeymap.some((k) => /^Mod\+[5-9]$/.test(k.key))).toBe(false);
   });
 });

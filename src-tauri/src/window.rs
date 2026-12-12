@@ -11,6 +11,16 @@ pub fn set_document_state(
     path: Option<String>,
 ) -> Result<(), String> {
     window.set_title(&title).map_err(|e| e.to_string())?;
+    {
+        use tauri::Manager;
+        let app = window.app_handle();
+        if app
+            .state::<crate::windows::Windows>()
+            .set_shown(window.label(), &title, path.as_deref())
+        {
+            emit_windows(app);
+        }
+    }
     #[cfg(target_os = "macos")]
     {
         let w = window.clone();
@@ -87,9 +97,18 @@ pub fn focus_window(window: tauri::WebviewWindow, label: String) -> Result<(), S
     w.set_focus().map_err(|e| e.to_string())
 }
 
-/// Tells every window how many windows there are (status bar item, §10).
-pub fn emit_count(app: &tauri::AppHandle) {
+/// The window bar's items, in opening order (§4.1, §10).
+#[tauri::command]
+pub fn window_bar(
+    windows: tauri::State<'_, crate::windows::Windows>,
+) -> Vec<crate::windows::BarItem> {
+    windows.bar()
+}
+
+/// Tells every window the window bar's items (a window opened, closed,
+/// changed root or active file, §10).
+pub fn emit_windows(app: &tauri::AppHandle) {
     use tauri::{Emitter, Manager};
-    let n = app.state::<crate::windows::Windows>().order().len();
-    let _ = app.emit("window-count", n);
+    let items = app.state::<crate::windows::Windows>().bar();
+    let _ = app.emit("windows-changed", items);
 }
