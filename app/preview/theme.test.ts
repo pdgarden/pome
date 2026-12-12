@@ -1,18 +1,58 @@
 import { describe, expect, it } from 'vitest';
-import { appearance, nextMode } from '../src/theme';
+import { nextTheme, resolveTheme, type ThemeName } from '../src/theme';
 import { forcedMedia } from './theme';
 
 describe('theme', () => {
-  it('cycles auto → light → dark', () => {
-    expect(nextMode('auto')).toBe('light');
-    expect(nextMode('light')).toBe('dark');
-    expect(nextMode('dark')).toBe('auto');
+  it('cycles through the list in order, back to system', () => {
+    const seen: ThemeName[] = [];
+    let t: ThemeName = 'system';
+    for (let i = 0; i < 6; i++) {
+      seen.push(t);
+      t = nextTheme(t);
+    }
+    expect(seen).toEqual([
+      'system',
+      'github-light',
+      'github-dark',
+      'solarized-light',
+      'solarized-dark',
+      'system',
+    ]);
   });
 
-  it('auto follows the OS, forced modes ignore it', () => {
-    expect(appearance('auto', true)).toBe('dark');
-    expect(appearance('auto', false)).toBe('light');
-    expect(appearance('light', true)).toBe('light');
+  it('system follows the OS with GitHub, the others ignore it', () => {
+    expect(resolveTheme('system', true)).toEqual({
+      appearance: 'dark',
+      palette: 'github',
+      mode: 'auto',
+    });
+    expect(resolveTheme('system', false)).toEqual({
+      appearance: 'light',
+      palette: 'github',
+      mode: 'auto',
+    });
+    for (const osDark of [true, false]) {
+      expect(resolveTheme('github-light', osDark)).toEqual({
+        appearance: 'light',
+        palette: 'github',
+        mode: 'light',
+      });
+      expect(resolveTheme('github-dark', osDark)).toEqual({
+        appearance: 'dark',
+        palette: 'github',
+        mode: 'dark',
+      });
+      expect(resolveTheme('solarized-light', osDark)).toEqual({
+        appearance: 'light',
+        palette: 'solarized',
+        mode: 'light',
+      });
+      expect(resolveTheme('solarized-dark', osDark)).toEqual({
+        appearance: 'dark',
+        palette: 'solarized',
+        mode: 'dark',
+      });
+    }
   });
 
   it('rewrites prefers-color-scheme media to force a side', () => {

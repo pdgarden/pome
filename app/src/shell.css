@@ -1246,6 +1246,12 @@ body.dragging .pane {
   text-align: center;
 }
 
+.pome-emoji-glyph {
+  font-size: 15px;
+  font-weight: normal;
+  line-height: 1;
+}
+
 .pome-insert-glyph svg {
   width: 15px;
   height: 15px;

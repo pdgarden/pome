@@ -186,10 +186,29 @@ pub fn emoji_shortcodes(names: Vec<String>) -> Vec<Option<&'static str>> {
     names.iter().map(|n| pome_render::emoji(n)).collect()
 }
 
+/// Every `(shortcode, emoji)` of the render's table, for the editor's emoji
+/// popup (EDITOR_SPEC §5.3): fetched once per window, on its first use.
+#[tauri::command]
+pub fn emoji_list() -> Vec<(&'static str, &'static str)> {
+    pome_render::emoji_list().collect()
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
     use std::time::Duration;
+
+    #[test]
+    fn emoji_list_matches_the_render_table() {
+        let list = emoji_list();
+        assert!(list.len() > 1500, "{}", list.len());
+        let tada = list.iter().find(|(n, _)| *n == "tada").expect("tada");
+        assert_eq!(Some(tada.1), emoji_shortcodes(vec!["tada".into()])[0]);
+        for name in ["+1", "thumbsup", "smile"] {
+            assert!(list.iter().any(|(n, _)| *n == name), "{name}");
+        }
+        assert!(list.iter().all(|(n, e)| pome_render::emoji(n) == Some(*e)));
+    }
 
     fn block_on<F: Future>(f: F) -> F::Output {
         tauri::async_runtime::block_on(f)

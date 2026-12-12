@@ -52,6 +52,12 @@ Two owner requests from `v0.2.0` use (`dev/notes/FEEDBACK.md` → "Rich gate use
 - Status bar menu and `Mod+Alt+K T` / `d` through the five entries; `system` with the OS switched light ↔ dark.
 - Write a few `:smile`, `:+1`, `:thumbsup:` in Editor and Rich; check URLs, times and code stay quiet.
 
+Checked by Claude (2026-12-12): migration table, comments / commas, unwritable file and schema in Rust tests; theme resolution, cycle order, status bar label / menu click, emoji trigger contexts, ranking, paste / undo in vitest; E2E `theme` cycles `Mod+Alt+K T` through the list writing `settings.json`. **Not checked by Claude** (needs your eyes / your machine):
+- The migration on **your** real `settings.json` (first launch of the rebuilt `.app`): the expected entry, your comments kept, no warning toast. If yours is `auto` with a Solarized palette, a toast names the entry picked from the OS appearance.
+- The native theme menu from the status bar (look, check mark, a click applies) and `d` in a focused preview (toast `Theme: …`).
+- `system` with macOS switched light ↔ dark while pome runs.
+- The emoji popup's look (emoji in the glyph column, `:name:`, matched letters) in Editor and Rich, and that `:tada:` turns into 🎉 in Rich once the cursor leaves it.
+
 ## Notes and pitfalls
 
 - First paint (§3, decision 06): the window applies the theme before settings arrive; the initial value must resolve from the new setting (and from a not-yet-migrated file) without a flash.

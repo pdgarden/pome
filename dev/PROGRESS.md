@@ -6,7 +6,7 @@ Living state of the implementation. Start every session with:
 
 ## Next step
 
-**P2 — One color theme list (breaking), emoji popup**: `dev/plan/P2-theme-list-emoji.md`. Phase 8.5 lives on the local branch `feat/phase-8.5` (never pushed; one commit per step after `npm run ci:local`, `AGENTS.md` → Git conventions).
+**P2 owner check** (`dev/plan/P2-theme-list-emoji.md` → Owner check), then **P3 — Visual test flake**: `dev/plan/P3-visual-flake.md`. Phase 8.5 lives on the local branch `feat/phase-8.5` (never pushed; one commit per step after `npm run ci:local`, `AGENTS.md` → Git conventions).
 
 ## Sources of truth
 
@@ -71,7 +71,7 @@ Status: `todo` · `in progress` · `done` · `blocked` · `skipped`. Rows of fin
 | — | **Review gate Rich**: `rich.enabled` default on, `v0.2.0` | | done | 2026-12-11 | `chore(release): v0.2.0` (#13) |
 | — | *Write Phase 8.5 briefs* (P1–P3) | `dev/plan/P1`–`P3` | done | 2026-12-11 | `docs(dev): phase 8.5 briefs` |
 | P1 | Tab / window keys, window bar, selection info, auto save delay, owner check passed | `dev/plan/P1-navigation-status-bar.md` | done | 2026-12-12 | `feat(app): tab and window keys, window bar, selection info, auto save delay (step P1)` |
-| P2 | One color theme list (breaking), emoji popup | `dev/plan/P2-theme-list-emoji.md` | todo | | |
+| P2 | One color theme list (breaking), emoji popup | `dev/plan/P2-theme-list-emoji.md` | done | 2026-12-12 | `feat(settings)!: one color theme list, emoji popup (step P2)` |
 | P3 | Visual test flake (size pages after drawing) | `dev/plan/P3-visual-flake.md` | todo | | |
 | — | **Review gate Phase 8.5**: owner use, gate PR with CI baselines, `v0.3.0` | | todo | | |
 | 37–39 | **Phase 9**: Windows & Linux hardening, CI / E2E, packaging | — | todo | | |
@@ -108,6 +108,7 @@ One line each, with the step that should handle it (or `?`). Removed when done.
 
 Newest first. Full logs (with each step's manual checks and numbers): `dev/archive/progress-phases-0-2.md`, `dev/archive/progress-phase-3.md`, `dev/archive/progress-phase-4.md`, `dev/archive/progress-phase-5.md`, `dev/archive/progress-phase-6.md`, `dev/archive/progress-phase-7.md`, `dev/archive/progress-phase-8.md`.
 
+- 2026-12-12 — **P2**: `theme` = `system` + GitHub / Solarized light / dark, old files migrated by Rust at startup (comments kept, in memory if unwritable); status bar theme menu, Next / Choose Color Theme; `:` emoji popup (shortcode inserted, table from Rust on first use, `editor.emojiSuggest`); E2E `theme` scenario. Main bundle +1.4 KB (vs ~1).
 - 2026-12-12 — **P1 owner check passed** after 4 notes: window bar as a segmented control (proposal D), drag to reorder it, up to 45% of the status bar, `n chars, m lines` before `Ln, Col`; click acting on release (the drop's redraw ate it).
 - 2026-12-11 — **P1**: `Mod+1`/`Mod+2` previous / next tab, `Mod+3`/`Mod+4` previous / next window (views lose their digits), window bar bottom left (opening order, root names, overflow counts), `n chars, m lines`, `files.autoSaveDelay`; E2E view scenarios use bound keys, tabs scenario walks tabs. Window keys across real windows → owner check.
 - 2026-12-11 — **Phase 8.5 briefs** P1–P3 written (owner: theme list = 4 entries + `system` following the OS with GitHub, toggles = status bar menu + cycle; window bar named by root folder); Phase 8 compacted.

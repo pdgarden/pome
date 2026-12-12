@@ -41,8 +41,8 @@ Relative image paths MUST resolve against the markdown file's folder.
 
 ## 3. Theme
 
-- Three modes: **auto** (follows the OS, live when the OS theme changes), **light**, **dark**. Cycle order: auto → light → dark.
-- Colors are defined as tokens for both themes (page background, text, muted, accent, border, UI background, hover, shadow, rulers, find highlights, minimap colors). Light theme = GitHub light, dark = GitHub dark (`#0d1117` background, `#4493f8` accent). The app can switch the palette to **Solarized** light / dark (`EDITOR_SPEC.md` §10): the same tokens with Solarized values, highlight.js Solarized themes, Mermaid `base` theme with Solarized variables.
+- One list of color themes (`EDITOR_SPEC.md` §10, P2): **system** (GitHub light or dark, following the OS, live when the OS theme changes), **GitHub light**, **GitHub dark**, **Solarized light**, **Solarized dark**. Cycle order: system → GitHub light → GitHub dark → Solarized light → Solarized dark → system. Each entry resolves to an appearance (light / dark: the stylesheets' own media rules for `system`, forced otherwise) and a palette.
+- Colors are defined as tokens for both themes (page background, text, muted, accent, border, UI background, hover, shadow, rulers, find highlights, minimap colors). Light theme = GitHub light, dark = GitHub dark (`#0d1117` background, `#4493f8` accent). The Solarized entries use the same tokens with Solarized values, highlight.js Solarized themes, Mermaid `base` theme with Solarized variables.
 - The theme applies to everything: prose, syntax highlighting (highlight.js GitHub / GitHub Dark), Mermaid diagrams (re-rendered with `default` / `dark` theme), minimap.
 - A forced theme MUST be applied before the first paint (no flash of the wrong theme).
 - The mode is remembered (§17).
@@ -57,7 +57,7 @@ Relative image paths MUST resolve against the markdown file's folder.
 
 - **Toolbar**, fixed top right (left of the minimap): Help (`?`) only. No theme button (it is in the status bar, key `d`) and no find button (`/`, `Mod+F`, palette).
 - **Reading progress bar**: `2px` accent bar at the very top, width = scroll position / max scroll.
-- **Toast**: small message at the bottom center, visible `1.4s`, used to confirm toggles ("Minimap hidden", "Code: wrap", "Theme: dark", "Link copied"…).
+- **Toast**: small message at the bottom center, visible `1.4s`, used to confirm toggles ("Minimap hidden", "Code: wrap", "Theme: Solarized Dark", "Link copied"…).
 - **Help overlay** (`?`): modal listing the keyboard shortcuts (§16); closes on backdrop click, `?` or `Esc`.
 
 ## 6. Table of contents
@@ -164,7 +164,7 @@ VS Code-like overview of the whole document, on the right (`≥ 1000px`, toggle 
 | `l` | toggle line numbers in code |
 | `w` | code blocks: scroll → wrap → full width |
 | `e` | tables: text width ↔ full width |
-| `d` | theme: auto → light → dark |
+| `d` | next color theme (system → GitHub light / dark → Solarized light / dark) |
 | `?` | help |
 | `Esc` | close, in priority order: zoom, help, find |
 
@@ -174,11 +174,10 @@ VS Code-like overview of the whole document, on the right (`≥ 1000px`, toggle 
 
 ## 17. Persisted preferences
 
-Remembered across documents (browser `localStorage`, prefix `mdv-`); failures to read / write MUST be silent.
+Remembered across documents (browser `localStorage`, prefix `mdv-`); failures to read / write MUST be silent. In pome these are settings (`EDITOR_SPEC.md` §7, §11), and the theme is the app's `theme` setting only (§3): no `theme` key is kept here.
 
 | Key | Values | Default |
 |---|---|---|
-| `theme` | `auto`, `light`, `dark` | `auto` |
 | `no-toc` | `1` / `0` | TOC shown |
 | `no-map` | `1` / `0` | minimap shown |
 | `ln` | `1` / `0` | no line numbers |

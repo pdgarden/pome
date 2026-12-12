@@ -9,12 +9,10 @@ import type { CursorBlinking, EditorDisplay, WhitespaceMode } from './editor-dis
 import type { IndentSettings } from './indentation';
 import { defaultView as autoView, type View } from './layout';
 import type { OnSaveOptions } from './on-save';
-import type { Palette, ThemeMode } from './theme';
+import type { ThemeName } from './theme';
 
 export interface Settings {
-  theme: ThemeMode;
-  'theme.light': Palette;
-  'theme.dark': Palette;
+  theme: ThemeName;
   defaultView: 'auto' | View;
   cycleViews: View[];
   tabBar: 'auto' | 'always' | 'never';
@@ -37,6 +35,7 @@ export interface Settings {
   'editor.imagesFolder': string;
   'editor.suggest': boolean;
   'editor.insertTrigger': string;
+  'editor.emojiSuggest': boolean;
   'files.ensureFinalNewline': boolean;
   'files.trimTrailingWhitespace': boolean;
   'files.autoSave': AutoSaveMode;

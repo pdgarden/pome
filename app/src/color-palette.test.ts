@@ -6,40 +6,43 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { isPalette, Theme, type Appearance, type Palette } from './theme';
+import { isThemeName, Theme, type Appearance, type Palette } from './theme';
 
 describe('theme resolution', () => {
-  it('mode × appearance × palette → <html data-theme data-palette>', () => {
-    const t = new Theme('light');
+  it('entry → <html data-theme data-palette>, listeners on change only', () => {
+    const t = new Theme('github-light');
     const seen: [string, Appearance, Palette][] = [];
     t.subscribe((m, a, p) => seen.push([m, a, p]));
     const root = document.documentElement;
     expect(root.dataset.theme).toBe('light');
     expect(root.dataset.palette).toBe('github');
-    t.set('light', { light: 'solarized', dark: 'github' });
+    t.set('solarized-light');
     expect(root.dataset.palette).toBe('solarized');
     expect(t.palette).toBe('solarized');
-    // The dark appearance uses its own palette.
-    t.set('dark');
+    t.set('github-dark');
     expect(root.dataset.theme).toBe('dark');
     expect(root.dataset.palette).toBe('github');
-    t.set('dark', { light: 'solarized', dark: 'solarized' });
+    t.set('solarized-dark');
     expect(root.dataset.palette).toBe('solarized');
+    // `system`: the OS side (light under happy-dom), GitHub, media left alone.
+    t.set('system');
     expect(seen.map((s) => s.join(' '))).toEqual([
       'light light github',
       'light light solarized',
       'dark dark github',
       'dark dark solarized',
+      'auto light github',
     ]);
     // Nothing changed: no notification.
-    t.set('dark', { light: 'solarized', dark: 'solarized' });
-    expect(seen).toHaveLength(4);
+    t.set('system');
+    expect(seen).toHaveLength(5);
   });
 
-  it('palette values of the settings', () => {
-    expect(isPalette('github')).toBe(true);
-    expect(isPalette('solarized')).toBe(true);
-    expect(isPalette('monokai')).toBe(false);
+  it('theme values of the settings', () => {
+    expect(isThemeName('system')).toBe(true);
+    expect(isThemeName('solarized-dark')).toBe(true);
+    expect(isThemeName('dark')).toBe(false);
+    expect(isThemeName('auto')).toBe(false);
   });
 });
 

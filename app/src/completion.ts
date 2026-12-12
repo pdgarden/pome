@@ -9,8 +9,7 @@ import {
   type CompletionResult,
 } from '@codemirror/autocomplete';
 import { syntaxTree } from '@codemirror/language';
-import type { EditorState } from '@codemirror/state';
-import type { Extension } from '@codemirror/state';
+import type { EditorState, Extension } from '@codemirror/state';
 import type { Heading } from './bridge';
 import { insertPicker, insertSource } from './insert-trigger';
 
@@ -83,6 +82,34 @@ export function triggerAt(state: EditorState, pos: number, explicit: boolean): T
   return null;
 }
 
+/**
+ * An emoji shortcode being typed before `pos` (§5.3): a `:` that doesn't
+ * follow a letter or digit (`http:`, `12:30`, `a:b` stay quiet), then 2+
+ * shortcode characters; a single cursor. `from` = the `:`. The context
+ * (code, math, URLs…) is checked by the lazy half (`emoji-complete.ts`).
+ */
+export function emojiTriggerAt(
+  state: EditorState,
+  pos: number,
+): { from: number; query: string } | null {
+  if (state.selection.ranges.length > 1) return null;
+  const line = state.doc.lineAt(pos);
+  const before = line.text.slice(Math.max(0, pos - line.from - 64), pos - line.from);
+  const m = /:([a-z0-9_+-]{2,})$/.exec(before);
+  if (!m) return null;
+  const query = m[1] ?? '';
+  const from = pos - query.length - 1;
+  const prev = from > line.from ? state.sliceDoc(from - 1, from) : '';
+  if (/[\p{L}\p{N}]/u.test(prev)) return null;
+  return { from, query };
+}
+
+const emojiSource = (ctx: CompletionContext): Promise<CompletionResult | null> | null => {
+  const t = emojiTriggerAt(ctx.state, ctx.pos);
+  if (!t) return null;
+  return import('./emoji-complete').then((m) => m.completeEmoji(ctx, t.from, t.query));
+};
+
 /** What the sources need from the shell (Rust commands). */
 export interface CompletionHost {
   /** Headings of the current text, with the renderer's ids. */
@@ -98,22 +125,32 @@ export interface CompletionOptions {
   suggest: boolean;
   /** Insert picker trigger (`editor.insertTrigger`), `""` = off. */
   insertTrigger: string;
+  /** Emoji popup after `:` (`editor.emojiSuggest`, needs `suggest`). */
+  emoji: boolean;
 }
 
 interface InsertRow {
   insertIcon?: string;
   insertGlyph?: string;
   insertTone?: string;
+  /** An emoji row: the emoji itself in the glyph's place. */
+  emojiGlyph?: string;
 }
 
 /**
  * Insert picker rows (RICH_SPEC §7, gate G4 "Compact"): a drawn glyph before
  * the label (the picker's own constant SVG / text), the markdown it inserts
- * in a pill after it.
+ * in a pill after it. Emoji rows show the emoji there.
  */
 const insertGlyph = {
   render: (c: object): HTMLElement | null => {
     const r = c as InsertRow;
+    if (r.emojiGlyph) {
+      const el = document.createElement('span');
+      el.className = 'pome-insert-glyph pome-emoji-glyph';
+      el.textContent = r.emojiGlyph;
+      return el;
+    }
     if (!r.insertGlyph) return null;
     const el = document.createElement('span');
     el.className = 'pome-insert-glyph';
@@ -151,7 +188,9 @@ export function markdownCompletion(host: CompletionHost, o: CompletionOptions): 
   return [
     insertPicker(o.insertTrigger),
     autocompletion({
-      override: o.suggest ? [source, insertSource] : [insertSource],
+      override: o.suggest
+        ? [source, insertSource, ...(o.emoji ? [emojiSource] : [])]
+        : [insertSource],
       icons: false,
       activateOnTypingDelay: 50,
       addToOptions: [insertGlyph, insertSrc],

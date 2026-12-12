@@ -90,18 +90,30 @@ pub struct SettingsService {
     pub path: PathBuf,
     current: Mutex<Parsed>,
     watcher: Mutex<Option<FileWatcher>>,
+    /// What the theme migration at startup did (logged), and whether it
+    /// shows as a toast.
+    migration: Mutex<Option<(Notice, bool)>>,
 }
 
 impl SettingsService {
     pub fn load(dir: PathBuf) -> Self {
         let path = dir.join(settings::FILE_NAME);
+        let migration = migrate_file(&dir, &path);
         let (parsed, _) = settings::load(&path);
         Self {
             dir,
             path,
             current: Mutex::new(parsed),
             watcher: Mutex::new(None),
+            migration: Mutex::new(migration),
         }
+    }
+
+    pub fn take_migration_notice(&self) -> Option<(Notice, bool)> {
+        self.migration
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .take()
     }
 
     pub fn current(&self) -> Parsed {
@@ -151,6 +163,47 @@ impl SettingsService {
         }
         Ok(())
     }
+}
+
+/// Rewrites a pre-0.3 `settings.json` once (step P2, EDITOR_SPEC §11): the
+/// theme list replaces the mode and palettes, comments kept. Unwritable: the
+/// translation still applies (`settings::load` makes it in memory) and an
+/// error says so; `auto` with Solarized: a toast names the entry picked.
+fn migrate_file(dir: &Path, path: &Path) -> Option<(Notice, bool)> {
+    let text = std::fs::read_to_string(path).ok()?;
+    let m = crate::theme_migration::migrate(&text, &crate::theme_migration::os_dark)?;
+    if let Err(e) = write_file(path, m.text.as_bytes()) {
+        let message = format!(
+            "Couldn’t update the theme in {}: {e}. The new setting applies anyway.",
+            settings::FILE_NAME
+        );
+        return Some((
+            Notice {
+                kind: "error",
+                message,
+                log_action: false,
+            },
+            true,
+        ));
+    }
+    // Completion in other editors (`$schema`) knows the new values.
+    if let Ok(schema) = serde_json::to_vec_pretty(&settings::schema()) {
+        let _ = write_file(&dir.join(settings::SCHEMA_FILE_NAME), &schema);
+    }
+    let theme = m.theme?;
+    let notice = Notice {
+        kind: "info",
+        message: if m.from_os {
+            format!(
+                "Themes are now one list: \"theme\" is \"{theme}\" (your palette for the \
+                 current OS appearance). \"system\" follows the OS with GitHub only."
+            )
+        } else {
+            format!("settings.json migrated to the theme list: \"theme\" is \"{theme}\"")
+        },
+        log_action: false,
+    };
+    Some((notice, m.from_os))
 }
 
 /// `debug.perf`: the setting, or forced by the environment / command line.
@@ -349,4 +402,49 @@ pub fn recent_files(store: tauri::State<'_, StateStore>) -> Vec<String> {
 pub fn clear_recent(app: AppHandle, store: tauri::State<'_, StateStore>) {
     store.clear_recent();
     crate::menu::refresh_recent(&app);
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    const OLD: &str = "{\n  // mine\n  \"theme\": \"dark\",\n  \"theme.dark\": \"solarized\"\n}\n";
+
+    #[test]
+    fn migration_rewrites_the_file_once() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join(settings::FILE_NAME);
+        std::fs::write(&path, OLD).unwrap();
+        let (n, show) = migrate_file(dir.path(), &path).unwrap();
+        assert!(!show, "{}", n.message);
+        assert_eq!(
+            std::fs::read_to_string(&path).unwrap(),
+            "{\n  // mine\n  \"theme\": \"solarized-dark\"\n}\n"
+        );
+        assert!(dir.path().join(settings::SCHEMA_FILE_NAME).exists());
+        assert!(migrate_file(dir.path(), &path).is_none());
+        assert!(migrate_file(dir.path(), &dir.path().join("missing.json")).is_none());
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn unwritable_file_migrates_in_memory() {
+        use std::os::unix::fs::PermissionsExt;
+        let dir = tempfile::tempdir().unwrap();
+        let sub = dir.path().join("pome");
+        std::fs::create_dir(&sub).unwrap();
+        let path = sub.join(settings::FILE_NAME);
+        std::fs::write(&path, OLD).unwrap();
+        // `write_file` falls back to writing in place: lock both.
+        std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o444)).unwrap();
+        std::fs::set_permissions(&sub, std::fs::Permissions::from_mode(0o555)).unwrap();
+        let out = migrate_file(&sub, &path);
+        let (p, _) = settings::load(&path);
+        std::fs::set_permissions(&sub, std::fs::Permissions::from_mode(0o755)).unwrap();
+        let (n, show) = out.unwrap();
+        assert!(show && n.kind == "error", "{}", n.message);
+        assert_eq!(std::fs::read_to_string(&path).unwrap(), OLD);
+        assert_eq!(p.text("theme"), "solarized-dark");
+        assert!(p.warnings.is_empty(), "{:?}", p.warnings);
+    }
 }

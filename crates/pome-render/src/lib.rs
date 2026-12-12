@@ -91,6 +91,12 @@ pub fn emoji(shortcode: &str) -> Option<&'static str> {
     emojis::get_by_shortcode(shortcode).map(|e| e.as_str())
 }
 
+/// Every `(shortcode, emoji)` of the same table, in its order (emoji with
+/// several names give one pair each): the editor's `:` popup (EDITOR_SPEC §5.3).
+pub fn emoji_list() -> impl Iterator<Item = (&'static str, &'static str)> {
+    emojis::iter().flat_map(|e| e.shortcodes().map(move |s| (s, e.as_str())))
+}
+
 /// Renders a whole markdown document.
 pub fn render(text: &str, _options: &RenderOptions) -> Rendered {
     let (front_matter, body) = front_matter::split(text);

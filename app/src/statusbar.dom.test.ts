@@ -13,7 +13,7 @@ const state = (o: Partial<StatusState> = {}): StatusState => ({
   encoding: 'UTF-8',
   eol: 'LF',
   view: 'editor',
-  theme: 'auto',
+  theme: 'system',
   syncScroll: true,
   indentation: 'Spaces: 2',
   selection: null,
@@ -42,6 +42,7 @@ function make(): {
     run,
     keyFor: () => undefined,
     viewMenu: vi.fn(),
+    themeMenu: vi.fn(),
     focusWindow,
     moveWindow,
   });
@@ -160,6 +161,7 @@ describe('status bar view switcher (§6, gate G1)', () => {
       run,
       keyFor: () => undefined,
       viewMenu,
+      themeMenu: vi.fn(),
       focusWindow: vi.fn(),
       moveWindow: vi.fn(),
     });
@@ -171,6 +173,33 @@ describe('status bar view switcher (§6, gate G1)', () => {
     expect(bar.querySelector('button.zen')).toBeNull();
     item?.click();
     expect(viewMenu).toHaveBeenCalledOnce();
+    expect(run).not.toHaveBeenCalled();
+  });
+});
+
+describe('status bar theme item (§10)', () => {
+  it("shows the entry's name; a click opens the themes menu", () => {
+    const bar = document.createElement('div');
+    const run = vi.fn();
+    const themeMenu = vi.fn();
+    const sb = new StatusBar(bar, {
+      run,
+      keyFor: () => undefined,
+      viewMenu: vi.fn(),
+      themeMenu,
+      focusWindow: vi.fn(),
+      moveWindow: vi.fn(),
+    });
+    const item = bar.querySelector<HTMLButtonElement>('button.theme-switch');
+    sb.update(state());
+    expect(item?.textContent).toBe('Theme: System');
+    sb.update(state({ theme: 'github-dark' }));
+    expect(item?.textContent).toBe('Theme: GitHub Dark');
+    sb.update(state({ theme: 'solarized-light' }));
+    expect(item?.textContent).toBe('Theme: Solarized Light');
+    expect(item?.getAttribute('aria-haspopup')).toBe('menu');
+    item?.click();
+    expect(themeMenu).toHaveBeenCalledOnce();
     expect(run).not.toHaveBeenCalled();
   });
 });

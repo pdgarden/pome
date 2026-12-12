@@ -1,41 +1,69 @@
 /**
- * App-wide theme (EDITOR_SPEC §10, RENDERING_SPEC §3): one mode, `auto` /
- * `light` / `dark`, for the window chrome, the editor and the preview, and a
- * color palette per appearance (`theme.light` / `theme.dark`: GitHub or
- * Solarized). The shell's colors are CSS variables keyed on
+ * App-wide color theme (EDITOR_SPEC §10, RENDERING_SPEC §3): one list,
+ * `system` (GitHub light or dark, following the OS) and four fixed themes,
+ * for the window chrome, the editor and the preview. An entry resolves to
+ * an appearance and a palette: the shell's colors are CSS variables keyed on
  * `<html data-theme data-palette>`; the preview applies the same theme
  * inside its iframe (`preview/theme.ts`).
  */
 
-export type ThemeMode = 'auto' | 'light' | 'dark';
+export type ThemeName =
+  'system' | 'github-light' | 'github-dark' | 'solarized-light' | 'solarized-dark';
 export type Appearance = 'light' | 'dark';
 export type Palette = 'github' | 'solarized';
+/**
+ * How the preview's stylesheets take the theme (`preview/theme.ts`): `auto`
+ * keeps their `prefers-color-scheme` rules (`system`), `light` / `dark`
+ * force one side.
+ */
+export type ThemeMode = 'auto' | Appearance;
 
-export const PALETTES: readonly Palette[] = ['github', 'solarized'];
-export const PALETTE_LABEL: Record<Palette, string> = { github: 'GitHub', solarized: 'Solarized' };
+/** The list, in the order `theme.cycle` steps through (§10). */
+export const THEMES: readonly ThemeName[] = [
+  'system',
+  'github-light',
+  'github-dark',
+  'solarized-light',
+  'solarized-dark',
+];
 
-/** The palette chosen for each appearance (settings `theme.light` / `theme.dark`). */
-export interface Palettes {
-  light: Palette;
-  dark: Palette;
+export const THEME_LABEL: Record<ThemeName, string> = {
+  system: 'System',
+  'github-light': 'GitHub Light',
+  'github-dark': 'GitHub Dark',
+  'solarized-light': 'Solarized Light',
+  'solarized-dark': 'Solarized Dark',
+};
+
+/** Command ids choosing one entry (palette, status bar menu). */
+export const THEME_COMMAND: Record<ThemeName, string> = {
+  system: 'theme.system',
+  'github-light': 'theme.githubLight',
+  'github-dark': 'theme.githubDark',
+  'solarized-light': 'theme.solarizedLight',
+  'solarized-dark': 'theme.solarizedDark',
+};
+
+export function isThemeName(v: unknown): v is ThemeName {
+  return typeof v === 'string' && (THEMES as readonly string[]).includes(v);
 }
 
-export function isPalette(v: unknown): v is Palette {
-  return typeof v === 'string' && (PALETTES as readonly string[]).includes(v);
+/** Cycle order of §10: system → GitHub light / dark → Solarized light / dark → system. */
+export function nextTheme(name: ThemeName): ThemeName {
+  return THEMES[(THEMES.indexOf(name) + 1) % THEMES.length] as ThemeName;
 }
 
-const MODES: readonly ThemeMode[] = ['auto', 'light', 'dark'];
-/** Cycle order of §3: auto → light → dark. */
-export function nextMode(mode: ThemeMode): ThemeMode {
-  return MODES[(MODES.indexOf(mode) + 1) % MODES.length] as ThemeMode;
-}
-
-export function appearance(mode: ThemeMode, osDark: boolean): Appearance {
-  return mode === 'auto' ? (osDark ? 'dark' : 'light') : mode;
-}
-
-export function isThemeMode(v: unknown): v is ThemeMode {
-  return typeof v === 'string' && (MODES as readonly string[]).includes(v);
+/** An entry's appearance and palette; `system` with the OS side. */
+export function resolveTheme(
+  name: ThemeName,
+  osDark: boolean,
+): { appearance: Appearance; palette: Palette; mode: ThemeMode } {
+  if (name === 'system') {
+    const appearance = osDark ? 'dark' : 'light';
+    return { appearance, palette: 'github', mode: 'auto' };
+  }
+  const [palette, appearance] = name.split('-') as [Palette, Appearance];
+  return { appearance, palette, mode: appearance };
 }
 
 export type ThemeListener = (mode: ThemeMode, appearance: Appearance, palette: Palette) => void;
@@ -43,36 +71,37 @@ export type ThemeListener = (mode: ThemeMode, appearance: Appearance, palette: P
 export class Theme {
   private readonly os = matchMedia('(prefers-color-scheme: dark)');
   private readonly listeners: ThemeListener[] = [];
-  private palettes: Palettes = { light: 'github', dark: 'github' };
 
-  /** `mode` = the `theme` setting, set again once the settings arrive. */
-  constructor(public mode: ThemeMode = 'auto') {
-    // Live OS changes in auto mode (§3).
+  /** `name` = the `theme` setting, set again once the settings arrive. */
+  constructor(public name: ThemeName = 'system') {
+    // Live OS changes for `system` (§3).
     this.os.addEventListener('change', () => {
-      if (this.mode === 'auto') this.apply();
+      if (this.name === 'system') this.apply();
     });
     this.apply();
   }
 
+  private get resolved(): ReturnType<typeof resolveTheme> {
+    return resolveTheme(this.name, this.os.matches);
+  }
+
   get appearance(): Appearance {
-    return appearance(this.mode, this.os.matches);
+    return this.resolved.appearance;
   }
 
-  /** The palette shown now (the current appearance's). */
   get palette(): Palette {
-    return this.palettes[this.appearance];
+    return this.resolved.palette;
   }
 
-  /** Applies a mode (from the `theme` setting, or a toggle that also writes it). */
-  set(mode: ThemeMode, palettes: Palettes = this.palettes): void {
-    if (
-      mode === this.mode &&
-      palettes.light === this.palettes.light &&
-      palettes.dark === this.palettes.dark
-    )
-      return;
-    this.mode = mode;
-    this.palettes = { ...palettes };
+  /** `auto` for `system` (the stylesheets' own media rules), else the appearance. */
+  get mode(): ThemeMode {
+    return this.resolved.mode;
+  }
+
+  /** Applies an entry (from the `theme` setting, or a toggle that also writes it). */
+  set(name: ThemeName): void {
+    if (name === this.name) return;
+    this.name = name;
     this.apply();
   }
 
@@ -83,12 +112,11 @@ export class Theme {
   }
 
   private apply(): void {
-    const a = this.appearance;
-    const p = this.palette;
+    const { appearance: a, palette: p, mode } = this.resolved;
     const root = document.documentElement;
     root.dataset.theme = a;
     root.dataset.palette = p;
     root.style.colorScheme = a;
-    for (const f of this.listeners) f(this.mode, a, p);
+    for (const f of this.listeners) f(mode, a, p);
   }
 }
