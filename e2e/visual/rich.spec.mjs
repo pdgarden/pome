@@ -8,6 +8,7 @@ import { readFileSync } from 'node:fs';
 import { expect, test } from '@playwright/test';
 import { CORPUS_JSON } from './global-setup.mjs';
 import { RICH_PORT } from './playwright.config.mjs';
+import { sizeToContent } from './settle.mjs';
 
 const corpus = JSON.parse(readFileSync(CORPUS_JSON, 'utf8'));
 
@@ -21,9 +22,6 @@ const SOLARIZED = [
 ];
 const SOLARIZED_DOCS = new Set(['01-gfm-basics', '04-alerts', '07-mermaid-code']);
 
-/** Tallest page captured (CSS px): long READMEs are cut there. */
-const MAX_HEIGHT = 4000;
-
 for (const [name, doc] of Object.entries(corpus)) {
   const themes = SOLARIZED_DOCS.has(name) ? [...THEMES, ...SOLARIZED] : THEMES;
   for (const theme of themes) {
@@ -35,25 +33,9 @@ for (const [name, doc] of Object.entries(corpus)) {
         doc,
         theme,
       });
-      // Every line drawn (CodeMirror draws the viewport): the page as tall as
-      // the document, up to the cap.
-      for (let i = 0; i < 3; i++) {
-        const height = await page.evaluate(
-          () => document.querySelector('.cm-scroller')?.scrollHeight ?? 900,
-        );
-        await page.setViewportSize({ width: 900, height: Math.min(height, MAX_HEIGHT) });
-        await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => r(null))));
-      }
-      await page.evaluate(() => document.fonts.ready);
-      await page.waitForFunction(() => {
-        const math = [...document.querySelectorAll('.cm-rich-block .math[data-math]')];
-        const diagrams = [...document.querySelectorAll('.cm-rich-block div.mermaid')];
-        return (
-          !document.querySelector('.cm-rich-math-pending') &&
-          math.every((m) => m.dataset.drawn !== undefined || m.classList.contains('math-error')) &&
-          diagrams.every((d) => /\b(drawn|failed|error)\b/.test(d.className))
-        );
-      });
+      // CodeMirror draws the lines near its viewport, math / diagrams draw
+      // later: grow the page until every line is drawn and its height stable.
+      await sizeToContent(page, { editor: true, root: '.cm-rich-block' });
       await expect(page).toHaveScreenshot(`rich-${name}-${theme.name}.png`);
     });
   }

@@ -3,6 +3,7 @@
 import { readFileSync } from 'node:fs';
 import { expect, test } from '@playwright/test';
 import { CORPUS_JSON } from './global-setup.mjs';
+import { sizeToContent } from './settle.mjs';
 
 const corpus = JSON.parse(readFileSync(CORPUS_JSON, 'utf8'));
 
@@ -29,9 +30,6 @@ const PREFS = {
   remoteImages: 'block',
 };
 
-/** Tallest page captured (CSS px): long READMEs are cut there. */
-const MAX_HEIGHT = 4000;
-
 for (const [name, render] of Object.entries(corpus)) {
   const themes = SOLARIZED_DOCS.has(name) ? [...THEMES, ...SOLARIZED] : THEMES;
   for (const theme of themes) {
@@ -55,19 +53,8 @@ for (const [name, render] of Object.entries(corpus)) {
         },
         { render, theme, prefs: PREFS },
       );
-      // Everything "near" the viewport is drawn (highlighting, math,
-      // diagrams are lazy): make the viewport the page, up to the cap.
-      const height = await page.evaluate(() => document.documentElement.scrollHeight);
-      await page.setViewportSize({ width: 900, height: Math.min(height, MAX_HEIGHT) });
-      await page.evaluate(() => document.fonts.ready);
-      await page.waitForFunction(() => {
-        const math = [...document.querySelectorAll('.math[data-math]')];
-        const diagrams = [...document.querySelectorAll('div.mermaid')];
-        return (
-          math.every((m) => m.dataset.drawn !== undefined || m.classList.contains('math-error')) &&
-          diagrams.every((d) => /\b(drawn|failed|error)\b/.test(d.className))
-        );
-      });
+      // Math and diagrams change the height once drawn: size the page after.
+      await sizeToContent(page);
       await expect(page).toHaveScreenshot(`${name}-${theme.name}.png`);
     });
   }
