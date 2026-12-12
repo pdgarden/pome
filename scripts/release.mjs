@@ -5,7 +5,8 @@
 //                                            section from the commits since the last
 //                                            tag (git-cliff), edit it before committing
 //   node scripts/release.mjs notes v1.2.0    prints that version's CHANGELOG.md section
-//                                            (the GitHub Release's notes)
+//                                            (the GitHub Release's notes, relative
+//                                            links made absolute at the tag)
 //   node scripts/release.mjs cask 1.2.0 <sha256>
 //                                            prints the Homebrew cask for that release
 import { execFileSync } from 'node:child_process';
@@ -28,6 +29,19 @@ export function sectionOf(changelog, version) {
   const rest = lines.slice(start + 1);
   const end = rest.findIndex((l) => heading(l) !== undefined);
   return (end < 0 ? rest : rest.slice(0, end)).join('\n').trim();
+}
+
+/**
+ * Release notes for `version`: relative links of a changelog section
+ * (`[x](docs/guide.md#a)`) made absolute at that tag, since the GitHub
+ * Release page resolves them against nothing.
+ */
+export function releaseNotes(section, version) {
+  const tag = `v${version.replace(/^v/, '')}`;
+  return section.replace(
+    /\]\((?!https?:|mailto:|#|\/)([^)\s]+)\)/g,
+    (_, path) => `](https://github.com/${REPO}/blob/${tag}/${path.replace(/^\.\//, '')})`,
+  );
 }
 
 /** Inserts `section` (starting with its `## ` heading) before the first section. */
@@ -91,7 +105,7 @@ function main(args) {
   } else if (cmd === 'notes' && a) {
     const s = sectionOf(readFileSync(changelogPath, 'utf8'), a);
     if (s === null) throw new Error(`no section ${a} in CHANGELOG.md`);
-    console.log(s);
+    console.log(releaseNotes(s, a));
   } else if (cmd === 'cask' && a && b) {
     if (!/^[0-9a-f]{64}$/.test(b)) throw new Error('sha256: 64 hex digits expected');
     process.stdout.write(cask(a.replace(/^v/, ''), b));

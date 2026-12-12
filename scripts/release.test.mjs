@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { cask, prependSection, sectionOf } from './release.mjs';
+import { cask, prependSection, releaseNotes, sectionOf } from './release.mjs';
 import { checkVersions, readVersions } from './version.mjs';
 
 const LOG = `# Changelog
@@ -31,6 +31,15 @@ describe('changelog sections', () => {
     expect(out.indexOf('## 1.2.0')).toBeGreaterThan(out.indexOf('Intro.'));
     expect(out.indexOf('## 1.2.0')).toBeLessThan(out.indexOf('## 1.1.0'));
     expect(sectionOf(out, '1.2.0')).toBe('### Features\n\n- new');
+  });
+
+  it('makes relative links absolute at the tag in release notes', () => {
+    const s =
+      'See [First open](docs/guide.md#first-open), [x](./a.md), [w](https://x.y/z), [h](#top).';
+    expect(releaseNotes(s, '0.3.0')).toBe(
+      'See [First open](https://github.com/pdgarden/pome/blob/v0.3.0/docs/guide.md#first-open), ' +
+        '[x](https://github.com/pdgarden/pome/blob/v0.3.0/a.md), [w](https://x.y/z), [h](#top).',
+    );
   });
 
   it('CHANGELOG.md has a section for the current version', () => {
