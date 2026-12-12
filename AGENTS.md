@@ -24,7 +24,7 @@ Rust needs `~/.cargo/env` in the shell (`source ~/.cargo/env` if `cargo` isn't f
 | Rust tests | `cargo test --workspace` |
 | Lint | `npm run lint` (ESLint + Prettier) · `cargo clippy --workspace --all-targets -- -D warnings` · `cargo fmt --all --check` |
 | Typecheck | `npm run typecheck` |
-| All CI checks locally (Phase 8 branch) | `npm run ci:local` (lint, typecheck, tests, build, release checks, fmt, clippy, cargo test) · `-- --visual` adds the baselines |
+| All CI checks locally (phase branch) | `npm run ci:local` (lint, typecheck, tests, build, release checks, fmt, clippy, cargo test) · `-- --visual` adds the baselines |
 | E2E (macOS, local) | `npm run e2e [-- scenario…]` on the release `.app` (screen unlocked, Accessibility for the terminal; own instance + temp `HOME`) · memory: `npm run e2e:memory` |
 | Visual baselines | `npm run visual` (Playwright WebKit, preview × corpus × themes) · `npm run visual:update`, then review the PNG diff (CI's `visual` job is the reference: `update-visual` dispatch) |
 | Benchmarks | `npm run bench` (criterion, `pome-render`) |
@@ -72,7 +72,7 @@ docs/                   user documentation (from step 31)
 ## Git conventions
 
 - **Trunk-based**: `main` is always green and releasable. Work on short-lived branches `feat/…`, `fix/…`, `docs/…`, `chore/…`, merged by PR (squash) so CI runs before `main`. `main` is protected: every change, even a one-line status fix, goes through a PR (a `docs/…` branch).
-- **Exception, Phase 8 (Rich view)**: the whole phase lives on one local branch `feat/rich-view` (from the briefs to the Rich review gate), one commit per step (fix-ups as extra commits) that includes the `dev/PROGRESS.md` update; no PR per step. Before each commit run `npm run ci:local` (the CI `checks` + `macos` jobs; `-- --visual` adds the baselines). The branch is **not pushed** until the owner says so; it reaches `main` by one PR at the gate, not squashed (rebase or merge, so each step stays a commit).
+- **Exception, Phase 8 (Rich view) and Phase 8.5 (polish → `0.3.0`)**: each phase lives on one local branch (`feat/rich-view`, then `feat/phase-8.5`, from the briefs to the review gate), one commit per step (fix-ups as extra commits) that includes the `dev/PROGRESS.md` update; no PR per step. Before each commit run `npm run ci:local` (the CI `checks` + `macos` jobs; `-- --visual` adds the baselines). The branch is **never pushed**: at the gate the owner recreates its history on a new branch, which alone is pushed and reaches `main` by one PR, not squashed (rebase or merge, so each step stays a commit).
 - **Conventional Commits**: `type(scope): summary` (imperative, lower case, no final period).
   - Types: `feat` `fix` `perf` `refactor` `docs` `test` `build` `ci` `chore`.
   - Scopes (optional): `editor`, `preview`, `render`, `files`, `cli`, `app`, `settings`, `bench`, `dev`.
