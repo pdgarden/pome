@@ -114,7 +114,7 @@ import { ScrollSync } from './scroll-sync';
 import { StatusBar, VIEW_LABELS } from './statusbar';
 import { selectionInfo, selectionText } from './selection-info';
 import { stepWindow, type WindowItem } from './window-bar';
-import { PALETTE_LABEL, PALETTES, Theme, nextMode, type ThemeMode } from './theme';
+import { THEME_COMMAND, THEME_LABEL, THEMES, Theme, nextTheme, type ThemeName } from './theme';
 import { Toasts } from './toast';
 import { ViewSwitcher } from './view-switch';
 import { Views } from './views';
@@ -513,7 +513,7 @@ function refreshStatus(): void {
     encoding: encodingLabel(session.doc),
     eol: session.doc.eol === '\r\n' ? 'CRLF' : 'LF',
     view: views.state.view,
-    theme: theme.mode,
+    theme: theme.name,
     syncScroll: settings?.['sync.scroll'] ?? true,
     indentation: indentationLabel(indentation),
     selection: views.state.view === 'preview' ? null : selectionLabel(view.state),
@@ -664,15 +664,14 @@ function registerCommands(): void {
   r('edit.followLink', 'Follow Link', followLinkAtCursor, editor);
   r('go.back', 'Go Back', () => travel(-1), editor);
   r('go.forward', 'Go Forward', () => travel(1), editor);
-  r('theme.cycle', 'Theme: Cycle Auto / Light / Dark', () => {
-    setTheme(nextMode(theme.mode));
+  r('theme.cycle', 'Theme: Next Color Theme', () => {
+    setTheme(nextTheme(theme.name));
     // From the preview (`d`, toolbar): confirmed there like its other toggles.
-    if (views?.focused === 'preview') curPreview()?.page()?.toast(`Theme: ${theme.mode}`);
+    if (views?.focused === 'preview')
+      curPreview()?.page()?.toast(`Theme: ${THEME_LABEL[theme.name]}`);
   });
-  r('theme.auto', 'Theme: Auto (Follow the OS)', () => setTheme('auto'));
-  r('theme.light', 'Theme: Light', () => setTheme('light'));
-  r('theme.dark', 'Theme: Dark', () => setTheme('dark'));
-  r('theme.choosePalette', 'Theme: Choose Color Palette…', () => void choosePalette());
+  r('theme.choose', 'Theme: Choose Color Theme…', () => void chooseTheme());
+  for (const t of THEMES) r(THEME_COMMAND[t], `Theme: ${THEME_LABEL[t]}`, () => setTheme(t));
   r(
     'file.editAnyway',
     'File: Edit Anyway (Leave Read-Only)',
@@ -838,37 +837,50 @@ function writeSetting<K extends keyof Settings>(key: K, value: Settings[K], what
   );
 }
 
-function setTheme(mode: ThemeMode): void {
-  theme.set(mode);
-  writeSetting('theme', mode, 'theme');
+function setTheme(name: ThemeName): void {
+  if (settings) settings = { ...settings, theme: name };
+  theme.set(name);
+  writeSetting('theme', name, 'theme');
 }
 
-/** "Theme: Choose Color Palette…" (§10): the palette of the current appearance. */
-async function choosePalette(): Promise<void> {
-  if (!settings) return;
-  const appearance = theme.appearance;
-  const key = appearance === 'dark' ? 'theme.dark' : 'theme.light';
-  const current = settings[key];
+/** "Theme: Choose Color Theme…" (§10): a quick pick of the list. */
+async function chooseTheme(): Promise<void> {
   if (overlayFocused()) return;
   const restoreFocus = focusRestorer();
   const { quickPick } = await import('./quick-pick');
+  const current = theme.name;
   const choice = await quickPick(
-    PALETTES.map((p) => ({
-      label: PALETTE_LABEL[p],
-      description: p === current ? 'current' : undefined,
-      value: p,
+    THEMES.map((t) => ({
+      label: THEME_LABEL[t],
+      description: t === 'system' ? 'GitHub, following the OS' : undefined,
+      value: t,
     })),
-    {
-      placeholder: `Color palette for the ${appearance} appearance`,
-      active: current,
-      restoreFocus,
-      mac,
-    },
+    { placeholder: 'Color theme', active: current, restoreFocus, mac },
   );
-  if (!choice || !settings || choice === settings[key]) return;
-  settings = { ...settings, [key]: choice };
-  theme.set(settings.theme, { light: settings['theme.light'], dark: settings['theme.dark'] });
-  writeSetting(key, choice, 'color palette');
+  if (choice && choice !== theme.name) setTheme(choice);
+}
+
+/**
+ * The status bar's theme item (§10): a menu of the list, the current entry
+ * checked (as the view switcher). Items run the registered commands.
+ */
+async function showThemeMenu(): Promise<void> {
+  const { CheckMenuItem, Menu } = await import('@tauri-apps/api/menu');
+  const keys = menuAccelerators(dispatcher.bindings());
+  const items = await Promise.all(
+    THEMES.map((t) =>
+      // Ids without a dot: the app menu handler (lib.rs) runs ids with one as commands.
+      CheckMenuItem.new({
+        id: `theme-menu-${t}`,
+        text: THEME_LABEL[t],
+        checked: t === theme.name,
+        accelerator: keys[THEME_COMMAND[t]],
+        action: () => commands.execute(THEME_COMMAND[t]),
+      }),
+    ),
+  );
+  const menu = await Menu.new({ items });
+  await menu.popup();
 }
 
 /**
@@ -1375,7 +1387,7 @@ const isJson = (path: string | null): boolean => /\.json$/i.test(path ?? '');
 function applySettings(p: SettingsPayload): void {
   const before = settings;
   settings = p.values;
-  theme.set(settings.theme, { light: settings['theme.light'], dark: settings['theme.dark'] });
+  theme.set(settings.theme);
   const tab = cur();
   if (before && before['rich.enabled'] && !settings['rich.enabled']) leaveRich();
   applyDisplay();
@@ -1386,7 +1398,8 @@ function applySettings(p: SettingsPayload): void {
     tab &&
     !tab.json &&
     (before?.['editor.suggest'] !== settings['editor.suggest'] ||
-      before?.['editor.insertTrigger'] !== settings['editor.insertTrigger'])
+      before?.['editor.insertTrigger'] !== settings['editor.insertTrigger'] ||
+      before?.['editor.emojiSuggest'] !== settings['editor.emojiSuggest'])
   )
     setEditorCompletion(view, completionFor(tab.json, settings));
   configChanged();
@@ -2648,6 +2661,7 @@ async function start(): Promise<void> {
       run: (id) => commands.execute(id),
       keyFor: (id) => dispatcher.keyFor(id),
       viewMenu: () => void showViewMenu(),
+      themeMenu: () => void showThemeMenu(),
       focusWindow: (label) => void focusWindow(label),
       moveWindow: (label, to) =>
         void invoke('move_window_in_bar', { label, to }).catch((e: unknown) =>
@@ -2685,6 +2699,7 @@ async function start(): Promise<void> {
       syncOn: () => settings?.['sync.scroll'] ?? true,
     });
     theme.subscribe((mode, appearance, palette) => {
+      perfLog(`theme · ${theme.name} · ${appearance} ${palette}`);
       setEditorDark(editor, appearance === 'dark');
       configChanged();
       for (const p of previews()) p.setTheme(mode, appearance, palette);
@@ -2813,6 +2828,7 @@ function completionFor(json: boolean, s: Settings): Extension {
     : markdownCompletion(completionHost, {
         suggest: s['editor.suggest'],
         insertTrigger: s['editor.insertTrigger'],
+        emoji: s['editor.emojiSuggest'],
       });
 }
 

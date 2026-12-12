@@ -2,7 +2,7 @@
 //! comments and trailing commas, like VS Code. `strip` blanks them out
 //! (same byte offsets, so `serde_json` errors point at the right line);
 //! `set_key` changes one top-level value in place, keeping the user's
-//! comments and layout.
+//! comments and layout; `remove_key` takes one out the same way.
 
 /// `text` with comments replaced by spaces (newlines kept) and trailing
 /// commas before `}` / `]` replaced by a space.
@@ -116,21 +116,25 @@ fn value_end(b: &[u8], i: usize) -> usize {
     }
 }
 
-/// `text` with the top-level `key` set to `value` (JSON text): its value is
-/// replaced where it is, or the member is added at the end of the object.
-/// Fails if `text` isn't a JSON object.
-pub fn set_key(text: &str, key: &str, value: &str) -> Result<String, String> {
-    let stripped = strip_comments(text);
-    let b = stripped.as_bytes();
+/// A top-level member: where its key starts and its value ends.
+struct Member {
+    name: String,
+    key_start: usize,
+    value_end: usize,
+}
+
+/// The top-level members of the object in `b` (`text` with comments blanked)
+/// and the index of its opening `{`.
+fn members(b: &[u8], stripped: &str) -> Result<(usize, Vec<Member>), String> {
     let start = skip_ws(b, 0);
     if b.get(start) != Some(&b'{') {
         return Err("settings.json is not a JSON object".into());
     }
     let mut i = skip_ws(b, start + 1);
-    let mut last_value_end = None;
+    let mut out = Vec::new();
     loop {
         match b.get(i) {
-            Some(b'}') => break,
+            Some(b'}') => return Ok((start, out)),
             Some(b'"') => {
                 let key_end = string_end(b, i);
                 let name: String = serde_json::from_str(&stripped[i..key_end])
@@ -141,10 +145,11 @@ pub fn set_key(text: &str, key: &str, value: &str) -> Result<String, String> {
                 }
                 let v = skip_ws(b, colon + 1);
                 let v_end = value_end(b, v);
-                if name == key {
-                    return Ok(format!("{}{value}{}", &text[..v], &text[v_end..]));
-                }
-                last_value_end = Some(v_end);
+                out.push(Member {
+                    name,
+                    key_start: i,
+                    value_end: v_end,
+                });
                 i = skip_ws(b, v_end);
                 if b.get(i) == Some(&b',') {
                     i = skip_ws(b, i + 1);
@@ -153,8 +158,22 @@ pub fn set_key(text: &str, key: &str, value: &str) -> Result<String, String> {
             _ => return Err("settings.json has a syntax error".into()),
         }
     }
+}
+
+/// `text` with the top-level `key` set to `value` (JSON text): its value is
+/// replaced where it is, or the member is added at the end of the object.
+/// Fails if `text` isn't a JSON object.
+pub fn set_key(text: &str, key: &str, value: &str) -> Result<String, String> {
+    let stripped = strip_comments(text);
+    let b = stripped.as_bytes();
+    let (start, list) = members(b, &stripped)?;
+    if let Some(m) = list.iter().find(|m| m.name == key) {
+        let colon = skip_ws(b, string_end(b, m.key_start));
+        let v = skip_ws(b, colon + 1);
+        return Ok(format!("{}{value}{}", &text[..v], &text[m.value_end..]));
+    }
     let member = format!("\"{}\": {value}", key.replace('"', "\\\""));
-    Ok(match last_value_end {
+    Ok(match list.last().map(|m| m.value_end) {
         None => format!(
             "{}\n  {member}\n{}",
             &text[..=start],
@@ -170,6 +189,59 @@ pub fn set_key(text: &str, key: &str, value: &str) -> Result<String, String> {
             }
         }
     })
+}
+
+/// `text` without the top-level `key` (unchanged if absent), keeping the
+/// other members' comments: a member alone on its line takes the line with
+/// it (its trailing `//` comment included); the last member takes the comma
+/// before it, so none dangles. Fails if `text` isn't a JSON object.
+pub fn remove_key(text: &str, key: &str) -> Result<String, String> {
+    let stripped = strip_comments(text);
+    let b = stripped.as_bytes();
+    let (_, list) = members(b, &stripped)?;
+    let Some(k) = list.iter().position(|m| m.name == key) else {
+        return Ok(text.to_string());
+    };
+    let m = &list[k];
+    let (mut from, mut to) = (m.key_start, m.value_end);
+    let after = skip_ws(b, to);
+    let last = b.get(after) != Some(&b',');
+    if !last {
+        to = after + 1;
+        // With its following blanks on the line (`, "b": 2, "c"` → `, "c"`).
+        let tb = text.as_bytes();
+        while matches!(tb.get(to), Some(b' ' | b'\t')) {
+            to += 1;
+        }
+    }
+    // Alone on its line: only blanks before it, only blanks or a line
+    // comment after it (not the start of a block comment).
+    let line_start = text[..from].rfind('\n').map_or(0, |i| i + 1);
+    let line_end = text[to..].find('\n').map_or(text.len(), |i| to + i);
+    let alone = b[line_start..from].iter().all(u8::is_ascii_whitespace)
+        && b[to..line_end].iter().all(u8::is_ascii_whitespace)
+        && !text[to..line_end].contains("/*");
+    if alone && line_start > 0 {
+        from = line_start;
+        to = (line_end + 1).min(text.len());
+    }
+    // The last member: drop the comma after the one before it.
+    let comma = if last && k > 0 {
+        let c = skip_ws(b, list[k - 1].value_end);
+        (b.get(c) == Some(&b',')).then_some(c)
+    } else {
+        None
+    };
+    let mut out = String::with_capacity(text.len());
+    match comma {
+        Some(c) => {
+            out.push_str(&text[..c]);
+            out.push_str(&text[c + 1..from]);
+        }
+        None => out.push_str(&text[..from]),
+    }
+    out.push_str(&text[to..]);
+    Ok(out)
 }
 
 #[cfg(test)]
@@ -235,6 +307,42 @@ mod tests {
         assert_eq!(parse(&out), serde_json::json!({"theme": "dark"}));
         let out = set_key("// c\n{\n}\n", "theme", "1").unwrap();
         assert_eq!(parse(&out), serde_json::json!({"theme": 1}));
+    }
+
+    #[test]
+    fn remove_keeps_comments_and_commas() {
+        let text = "{\n  // mine\n  \"a\": 1, // one\n  \"b\": 2,\n  \"c\": 3 // last\n}\n";
+        assert_eq!(
+            remove_key(text, "a").unwrap(),
+            "{\n  // mine\n  \"b\": 2,\n  \"c\": 3 // last\n}\n"
+        );
+        assert_eq!(
+            remove_key(text, "b").unwrap(),
+            "{\n  // mine\n  \"a\": 1, // one\n  \"c\": 3 // last\n}\n"
+        );
+        // The last member: the comma before it goes too.
+        assert_eq!(
+            remove_key(text, "c").unwrap(),
+            "{\n  // mine\n  \"a\": 1, // one\n  \"b\": 2\n}\n"
+        );
+        assert_eq!(remove_key(text, "x").unwrap(), text);
+        // Several on one line.
+        assert_eq!(
+            remove_key(r#"{"a": 1, "b": 2, "c": 3}"#, "b").unwrap(),
+            r#"{"a": 1, "c": 3}"#
+        );
+        assert_eq!(
+            remove_key(r#"{"a": 1, "b": 2}"#, "b").unwrap(),
+            r#"{"a": 1 }"#
+        );
+        assert_eq!(remove_key(r#"{"a": [1, {"b": 2}]}"#, "a").unwrap(), "{}");
+        // A block comment starting after it stays whole.
+        let t = "{\n  \"a\": 1, /* x\n */ \"b\": 2\n}";
+        assert_eq!(
+            parse(&remove_key(t, "a").unwrap()),
+            serde_json::json!({"b": 2})
+        );
+        assert!(remove_key("[1]", "a").is_err());
     }
 
     #[test]

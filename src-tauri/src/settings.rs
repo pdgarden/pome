@@ -32,6 +32,15 @@ pub enum Kind {
     Views(&'static [&'static str]),
 }
 
+/// The color themes (EDITOR_SPEC §10), in the order `theme.cycle` steps through.
+pub const THEMES: &[&str] = &[
+    "system",
+    "github-light",
+    "github-dark",
+    "solarized-light",
+    "solarized-dark",
+];
+
 /// The four views (EDITOR_SPEC §6).
 const VIEWS: &[&str] = &["editor", "rich", "split", "preview"];
 
@@ -49,18 +58,9 @@ const MONOSPACE: &str =
 pub const DEFS: &[Def] = &[
     Def {
         key: "theme",
-        kind: Kind::Enum(&["auto", "light", "dark"], "auto"),
-        description: "App-wide theme (window, editor, preview). `auto` follows the OS.",
-    },
-    Def {
-        key: "theme.light",
-        kind: Kind::Enum(&["github", "solarized"], "github"),
-        description: "Color palette of the light appearance (window, editor, preview).",
-    },
-    Def {
-        key: "theme.dark",
-        kind: Kind::Enum(&["github", "solarized"], "github"),
-        description: "Color palette of the dark appearance (window, editor, preview).",
+        kind: Kind::Enum(THEMES, "system"),
+        description: "Color theme of the window, the editor and the preview. `system`: GitHub \
+                      light or dark, following the OS appearance.",
     },
     Def {
         key: "defaultView",
@@ -212,6 +212,13 @@ pub const DEFS: &[Def] = &[
         description: "Characters that open the insert picker (link, table, code block, \
                       alert, footnote…) when typed outside code, math and front matter: 2 or 3 \
                       characters, `\"\"` turns it off. The palette's \"Insert…\" works either way.",
+    },
+    Def {
+        key: "editor.emojiSuggest",
+        kind: Kind::Bool(true),
+        description: "Typing `:` and two letters of an emoji's name (`:tad`) lists the matching \
+                      emoji; the chosen one is written as its shortcode (`:tada:`). Off with \
+                      `editor.suggest` too.",
     },
     Def {
         key: "files.ensureFinalNewline",
@@ -503,6 +510,15 @@ pub fn parse(text: &str) -> Parsed {
     parsed
 }
 
+/// `parse`, with the pre-0.3 theme settings translated first (in memory:
+/// the file itself is rewritten once at startup, `SettingsService::load`).
+pub fn parse_current(text: &str) -> Parsed {
+    match crate::theme_migration::migrate(text, &crate::theme_migration::os_dark) {
+        Some(m) => parse(&m.text),
+        None => parse(text),
+    }
+}
+
 /// `serde_json`'s message without its own " at line X column Y".
 fn strip_position(msg: &str) -> &str {
     msg.find(" at line ").map_or(msg, |i| &msg[..i])
@@ -612,7 +628,7 @@ pub fn load(path: &Path) -> (Parsed, Option<u64>) {
         Ok(bytes) => {
             let hash = crate::files::content_hash(&bytes);
             let mut parsed = match String::from_utf8(bytes) {
-                Ok(text) => parse(&text),
+                Ok(text) => parse_current(&text),
                 Err(_) => Parsed {
                     error: Some("the file isn't valid UTF-8".into()),
                     ..Parsed::defaults()
@@ -642,7 +658,7 @@ mod tests {
     fn no_file_or_empty_is_defaults() {
         assert_eq!(parse(""), Parsed::defaults());
         assert_eq!(parse("{}"), Parsed::defaults());
-        assert_eq!(parse("{}")["theme"], "auto");
+        assert_eq!(parse("{}")["theme"], "system");
         assert_eq!(parse("{}")["editor.fontSize"], 14.0);
     }
 
@@ -656,10 +672,10 @@ mod tests {
     #[test]
     fn comments_and_trailing_commas() {
         let p = parse(
-            "// mine\n{\n  \"theme\": \"dark\", // forced\n  /* big */ \"editor.fontSize\": 16,\n}\n",
+            "// mine\n{\n  \"theme\": \"github-dark\", // forced\n  /* big */ \"editor.fontSize\": 16,\n}\n",
         );
         assert_eq!(p.warnings, Vec::<String>::new());
-        assert_eq!(p["theme"], "dark");
+        assert_eq!(p["theme"], "github-dark");
         assert_eq!(p["editor.fontSize"], 16);
     }
 
@@ -685,9 +701,9 @@ mod tests {
                 "editor.lineHeight": 9, "editor.fontFamily": " "}"#,
         );
         assert_eq!(p.warnings.len(), 5, "{:?}", p.warnings);
-        assert!(p.warnings[0].starts_with("\"theme\": expected one of \"auto\""));
+        assert!(p.warnings[0].starts_with("\"theme\": expected one of \"system\""));
         assert!(p.warnings[1].contains("a number from 6 to 72"));
-        assert_eq!(p["theme"], "auto");
+        assert_eq!(p["theme"], "system");
         assert_eq!(p["editor.fontSize"], 14.0);
         assert_eq!(p["editor.softWrap"], true);
         assert_eq!(p["editor.lineHeight"], 1.6);
@@ -704,25 +720,24 @@ mod tests {
     }
 
     #[test]
-    fn palettes_and_zen_hint() {
+    fn theme_list_and_zen_hint() {
         let p = parse("{}");
-        assert_eq!(p["theme.light"], "github");
-        assert_eq!(p["theme.dark"], "github");
+        assert_eq!(p["theme"], "system");
+        assert!(!p.values.contains_key("theme.light"));
         assert_eq!(p["zen.columnHint"], true);
-        let p = parse(
-            r#"{"theme": "dark", "theme.dark": "solarized", "theme.light": "pink", "zen": {"columnHint": false}}"#,
-        );
-        assert_eq!(p["theme"], "dark");
-        assert_eq!(p["theme.dark"], "solarized");
-        assert_eq!(p["theme.light"], "github");
+        let p = parse(r#"{"theme": "solarized-dark", "zen": {"columnHint": false}}"#);
+        assert_eq!(p["theme"], "solarized-dark");
         assert_eq!(p["zen.columnHint"], false);
-        assert_eq!(p.warnings.len(), 1, "{:?}", p.warnings);
+        assert!(p.warnings.is_empty());
+        // The old keys warn in `parse`; `parse_current` translates them first.
+        let old = r#"{"theme": "dark", "theme.dark": "solarized"}"#;
+        assert_eq!(parse(old).warnings.len(), 2);
+        let p = parse_current(old);
+        assert!(p.warnings.is_empty(), "{:?}", p.warnings);
+        assert_eq!(p["theme"], "solarized-dark");
         let s = schema();
-        assert_eq!(
-            s["properties"]["theme.light"]["enum"],
-            json!(["github", "solarized"])
-        );
-        assert_eq!(s["properties"]["theme.dark"]["default"], "github");
+        assert_eq!(s["properties"]["theme"]["default"], "system");
+        assert!(s["properties"]["theme.dark"].is_null());
         assert_eq!(s["properties"]["zen.columnHint"]["type"], "boolean");
     }
 
@@ -862,10 +877,7 @@ mod tests {
         for d in DEFS {
             assert_eq!(s["properties"][d.key]["default"], d.kind.default_value());
         }
-        assert_eq!(
-            s["properties"]["theme"]["enum"],
-            json!(["auto", "light", "dark"])
-        );
+        assert_eq!(s["properties"]["theme"]["enum"], json!(THEMES));
     }
 
     #[test]

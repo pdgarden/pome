@@ -27,6 +27,7 @@ mod requests;
 mod resources;
 mod settings;
 mod state;
+mod theme_migration;
 mod window;
 #[cfg(target_os = "macos")]
 mod window_cycle;
@@ -311,6 +312,12 @@ fn run_app(request: Option<Request>, listener: Option<instance::Listener>) {
             if let Some(e) = &service.current().error {
                 app_commands::report(app.handle(), e.clone());
             }
+            if let Some((n, show)) = service.take_migration_notice() {
+                logs::info(&n.message);
+                if show {
+                    app.state::<Notices>().notify(app.handle(), n);
+                }
+            }
             service.watch(app.handle());
             let keys = keybindings::KeybindingsService::load(&service.dir);
             keys.watch(app.handle());
@@ -400,6 +407,7 @@ fn run_app(request: Option<Request>, listener: Option<instance::Listener>) {
             app_commands::add_find_query,
             preview::document_headings,
             preview::emoji_shortcodes,
+            preview::emoji_list,
             app_commands::log_message,
             app_commands::open_log_folder,
             app_commands::help_document,

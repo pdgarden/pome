@@ -62,7 +62,9 @@ The status bar shows the tab's view: click it for the list of views. Every view 
 
 **Zen** (`⌥⌘K` then `Z`, again to leave) hides everything but the text, over the Editor or Rich: switching between those two keeps it, Split or Preview leaves it, and `Esc` twice exits.
 
-`F6` moves the focus between panes. In the preview, single keys work: `T` contents, `J` / `K` headings, `/` find, `?` all of them. `⌘`-click in the preview jumps to the source line. Type `;;` in the editor to insert a table, a link, a code block…
+`F6` moves the focus between panes. In the preview, single keys work: `T` contents, `J` / `K` headings, `/` find, `?` all of them. `⌘`-click in the preview jumps to the source line. Type `;;` in the editor to insert a table, a link, a code block…; type `:` and two letters of an emoji's name (`:tad`) to pick an emoji, written as its shortcode (`:tada:`, drawn by the preview and Rich).
+
+**Themes**: System (GitHub, light or dark as macOS is), GitHub Light, GitHub Dark, Solarized Light, Solarized Dark. Click **Theme** in the status bar for the list; `⌥⌘K` then `T` (or `D` in the preview) goes to the next one.
 
 `⌘P` opens any markdown file under the window's folder, `⌘R` a recent one.
 
@@ -90,8 +92,7 @@ Rich settings: `rich.enabled` (on), `rich.slashMenu` (the `/` menu, on), `rich.r
 ```jsonc
 {
   "editor.fontSize": 15,
-  "theme": "auto", // auto, light, dark
-  "theme.dark": "solarized", // the palette for dark mode: github or solarized
+  "theme": "solarized-dark", // system, github-light, github-dark, solarized-light, solarized-dark
   "files.autoSave": "afterDelay", // off, onFocusChange, afterDelay
   "files.autoSaveDelay": 3000, // milliseconds after the last change
 }
