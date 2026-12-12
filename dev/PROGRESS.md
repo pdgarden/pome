@@ -70,7 +70,7 @@ Status: `todo` · `in progress` · `done` · `blocked` · `skipped`. Rows of fin
 | 32–36 | **Phase 8**: Rich view (spike go, inline, complex blocks, grid, slash menu), owner checks passed | `dev/plan/32`–`36` | done | 2026-12-09 | `feat(editor): slash menu, rich finish (step 36)` |
 | — | **Review gate Rich**: `rich.enabled` default on, `v0.2.0` | | done | 2026-12-11 | `chore(release): v0.2.0` (#13) |
 | — | *Write Phase 8.5 briefs* (P1–P3) | `dev/plan/P1`–`P3` | done | 2026-12-11 | `docs(dev): phase 8.5 briefs` |
-| P1 | Tab / window keys, window bar, selection info, auto save delay | `dev/plan/P1-navigation-status-bar.md` | done | 2026-12-11 | `feat(app): tab and window keys, window bar, selection info, auto save delay (step P1)` |
+| P1 | Tab / window keys, window bar, selection info, auto save delay, owner check passed | `dev/plan/P1-navigation-status-bar.md` | done | 2026-12-12 | `feat(app): tab and window keys, window bar, selection info, auto save delay (step P1)` |
 | P2 | One color theme list (breaking), emoji popup | `dev/plan/P2-theme-list-emoji.md` | todo | | |
 | P3 | Visual test flake (size pages after drawing) | `dev/plan/P3-visual-flake.md` | todo | | |
 | — | **Review gate Phase 8.5**: owner use, gate PR with CI baselines, `v0.3.0` | | todo | | |
@@ -108,6 +108,7 @@ One line each, with the step that should handle it (or `?`). Removed when done.
 
 Newest first. Full logs (with each step's manual checks and numbers): `dev/archive/progress-phases-0-2.md`, `dev/archive/progress-phase-3.md`, `dev/archive/progress-phase-4.md`, `dev/archive/progress-phase-5.md`, `dev/archive/progress-phase-6.md`, `dev/archive/progress-phase-7.md`, `dev/archive/progress-phase-8.md`.
 
+- 2026-12-12 — **P1 owner check passed** after 4 notes: window bar as a segmented control (proposal D), drag to reorder it, up to 45% of the status bar, `n chars, m lines` before `Ln, Col`; click acting on release (the drop's redraw ate it).
 - 2026-12-11 — **P1**: `Mod+1`/`Mod+2` previous / next tab, `Mod+3`/`Mod+4` previous / next window (views lose their digits), window bar bottom left (opening order, root names, overflow counts), `n chars, m lines`, `files.autoSaveDelay`; E2E view scenarios use bound keys, tabs scenario walks tabs. Window keys across real windows → owner check.
 - 2026-12-11 — **Phase 8.5 briefs** P1–P3 written (owner: theme list = 4 entries + `system` following the OS with GitHub, toggles = status bar menu + cycle; window bar named by root folder); Phase 8 compacted.
 - **Phase 8 — Rich view (steps 32–36 + gate G1–G4, 2026-12-07 → 11), owner checks passed.** Spike go (32); Rich = CodeMirror decorations / widgets over the source (inline reveal, line prefixes), complex blocks from the render (math, Mermaid, HTML, front matter, images), tables edited as a grid through the main caret, slash menu, fold chevrons, `rich.revealAll`, Rich visual harness; gate: views Editor | Rich | Split | Preview with Zen a toggle, compact switcher, `cycleViews`, `rich.enabled` on by default → **`v0.2.0`**. Deviations: main bundle +7 KB over the phase (vs ≤ 5), G3 selection clamp reverted. Details: `dev/archive/progress-phase-8.md`.
