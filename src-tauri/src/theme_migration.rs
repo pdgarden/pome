@@ -111,7 +111,7 @@ pub fn os_dark() -> bool {
     }
     #[cfg(not(target_os = "macos"))]
     {
-        // Phase 9: the desktop's setting; light until then.
+        // Phase 10: the desktop's setting; light until then.
         false
     }
 }
