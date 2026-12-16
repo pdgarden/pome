@@ -6,7 +6,7 @@ Living state of the implementation. Start every session with:
 
 ## Next step
 
-**Step F1**, finder backend (`dev/plan/F1-finder-backend.md`), once the owner has read the Phase 9 briefs.
+**Step F1**, finder backend (`dev/plan/F1-finder-backend.md`), on the owner's Phase 9 feature branch (`AGENTS.md` → Git conventions).
 
 ## Sources of truth
 

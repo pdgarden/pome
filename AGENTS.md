@@ -74,6 +74,7 @@ docs/                   user documentation (from step 31)
 
 - **Trunk-based**: `main` is always green and releasable. Work on short-lived branches `feat/…`, `fix/…`, `docs/…`, `chore/…`, merged by PR (squash) so CI runs before `main`. `main` is protected: every change, even a one-line status fix, goes through a PR (a `docs/…` branch).
 - **Exception, Phase 8 (Rich view) and Phase 8.5 (polish → `0.3.0`)**: each phase lives on one local branch (`feat/rich-view`, then `feat/phase-8.5`, from the briefs to the review gate), one commit per step (fix-ups as extra commits) that includes the `dev/PROGRESS.md` update; no PR per step. Before each commit run `npm run ci:local` (the CI `checks` + `macos` jobs; `-- --visual` adds the baselines). The branch is **never pushed**: at the gate the owner recreates its history on a new branch, which alone is pushed and reaches `main` by one PR, not squashed (rebase or merge, so each step stays a commit).
+- **Phase 9 (finder → `0.4.0`)**: all its steps go on one feature branch, created by the owner: one commit per step, including the `dev/PROGRESS.md` update, no PR per step, `npm run ci:local` before each commit. It reaches `main` by one PR once the owner is happy with the phase (review gate).
 - **Conventional Commits**: `type(scope): summary` (imperative, lower case, no final period).
   - Types: `feat` `fix` `perf` `refactor` `docs` `test` `build` `ci` `chore`.
   - Scopes (optional): `editor`, `preview`, `render`, `files`, `cli`, `app`, `settings`, `bench`, `dev`.
