@@ -1,0 +1,292 @@
+/* The finder popup (spec §4, §12). Colors come from the page's theme variables. */
+
+.finder-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--backdrop);
+}
+.finder-backdrop[hidden] {
+  display: none;
+}
+
+.finder {
+  width: 80vw;
+  height: 60vh;
+  min-width: 640px;
+  min-height: 360px;
+  max-width: calc(100vw - 24px);
+  max-height: calc(100vh - 24px);
+  display: flex;
+  flex-direction: column;
+  background: var(--bg);
+  color: var(--fg);
+  border: 1px solid var(--divider);
+  border-radius: 10px;
+  box-shadow: 0 18px 50px rgba(0, 0, 0, 0.3);
+  overflow: hidden;
+  font: 13px/1.4 var(--ui-font);
+}
+
+.finder-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--divider);
+}
+.finder-mode {
+  flex: none;
+  min-width: 44px;
+  padding: 2px 6px;
+  border-radius: 4px;
+  background: var(--ui-bg);
+  color: var(--muted-fg);
+  font: 11px var(--mono-font);
+  text-align: center;
+}
+.finder-input-wrap {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  display: flex;
+}
+/* Same box and font as the input, so the grey rest starts right after the caret. */
+.finder-ghost {
+  position: absolute;
+  inset: 0;
+  padding: 0;
+  overflow: hidden;
+  white-space: pre;
+  pointer-events: none;
+  font: 16px var(--mono-font);
+  line-height: normal;
+  display: flex;
+  align-items: center;
+}
+.finder-ghost-typed {
+  visibility: hidden;
+}
+.finder-ghost-rest {
+  color: var(--muted);
+}
+.finder-input {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  padding: 0;
+  margin: 0;
+  border: none;
+  outline: none;
+  background: transparent;
+  color: var(--fg);
+  font: 16px var(--mono-font);
+}
+.finder-input::placeholder {
+  color: var(--muted);
+}
+.finder-root {
+  flex: none;
+  max-width: 30%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.finder-error {
+  padding: 4px 14px;
+  color: var(--error);
+  border-bottom: 1px solid var(--divider);
+}
+.finder-error[hidden] {
+  display: none;
+}
+
+.finder-body {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 55fr) minmax(0, 45fr);
+}
+.finder-body[data-mode='path'] {
+  grid-template-columns: minmax(0, 20fr) minmax(0, 35fr) minmax(0, 45fr);
+}
+.finder-col {
+  min-height: 0;
+  overflow: auto;
+}
+.finder-body:not([data-mode='path']) .finder-parent {
+  display: none;
+}
+.finder-parent,
+.finder-list {
+  border-right: 1px solid var(--divider);
+  padding: 4px 0;
+}
+.finder-parent {
+  background: var(--ui-bg);
+}
+
+.finder-row {
+  height: 28px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 12px;
+  white-space: nowrap;
+  cursor: default;
+  user-select: none;
+}
+.finder-row:hover {
+  background: var(--ui-hover);
+}
+.finder-row.selected {
+  background: var(--selection-bg);
+  color: var(--selection-fg);
+}
+.finder-row.selected .finder-dim {
+  color: inherit;
+  opacity: 0.75;
+}
+.finder-parent .finder-row.current {
+  background: var(--ui-active);
+  font-weight: 600;
+}
+.finder-name {
+  flex: none;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.finder-name.strong {
+  font-weight: 600;
+}
+.finder-dir {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+}
+.finder-dim {
+  color: var(--muted-fg);
+}
+.finder-row mark {
+  background: none;
+  color: var(--accent);
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.finder-row.selected mark {
+  color: inherit;
+}
+.finder-count {
+  margin-left: auto;
+  padding-left: 8px;
+  font-size: 0.85em;
+  font-variant-numeric: tabular-nums;
+}
+.finder-ext {
+  margin-left: auto;
+  color: var(--muted-fg);
+}
+.finder-row.selected .finder-ext {
+  color: inherit;
+}
+.finder-row.create {
+  color: var(--accent);
+}
+.finder-row.selected.create {
+  color: var(--selection-fg);
+}
+.finder-row-error {
+  margin-left: auto;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.finder-icon {
+  flex: none;
+  width: 16px;
+  text-align: center;
+  color: var(--muted-fg);
+}
+.finder-icon svg {
+  display: block;
+}
+.finder-icon.dir {
+  color: var(--folder);
+}
+.finder-row.selected .finder-icon {
+  color: inherit;
+}
+
+.finder-message {
+  padding: 6px 14px;
+  color: var(--muted-fg);
+  font-style: italic;
+}
+
+.finder-preview {
+  padding: 10px 14px;
+}
+.finder-preview-head {
+  margin-bottom: 8px;
+  padding-bottom: 6px;
+  border-bottom: 1px solid var(--divider);
+}
+.finder-preview-title {
+  font-weight: 600;
+}
+.finder-text {
+  margin: 0;
+  white-space: pre-wrap;
+  word-break: break-word;
+  font: 12px/1.5 var(--mono-font);
+}
+.finder-more {
+  font: 12px var(--mono-font);
+}
+.finder-meta {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 4px 12px;
+  margin: 0 0 10px;
+}
+.finder-meta dt {
+  color: var(--muted-fg);
+}
+.finder-meta dd {
+  margin: 0;
+}
+.finder-preview-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 24px;
+  white-space: nowrap;
+}
+.finder-error-text {
+  color: var(--error);
+  margin-top: 6px;
+}
+
+.finder-footer {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 6px 14px;
+  border-top: 1px solid var(--divider);
+  color: var(--muted-fg);
+  font-size: 11.5px;
+  white-space: nowrap;
+}
+.finder-hints {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: pre;
+}

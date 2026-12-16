@@ -53,6 +53,7 @@ dev/                    agent workflow: PROGRESS.md, PLAN.md
   plan/                 step briefs (frozen once done; briefs 01–28 use pre-28 paths)
   notes/                DECISIONS (current phase) + decisions/ (by phase), MEASUREMENTS, FEEDBACK, LINUX_VM
   reference/mdv/        mdv, the viewer the preview is ported from (behavior reference, never edit)
+  reference/finder/     the finder prototype (Phase 9 ports from it, never edit)
   archive/              old logs, step tables, measurement history (not read)
 docs/                   user documentation (from step 31)
 ```
