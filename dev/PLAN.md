@@ -1,13 +1,13 @@
 # pome — implementation plan
 
-Planning document for `dev/spec/EDITOR_SPEC.md` (§16 "Planning"), `dev/spec/RENDERING_SPEC.md` and, from Phase 8, `dev/spec/RICH_SPEC.md`.
+Planning document for `dev/spec/EDITOR_SPEC.md` (§16 "Planning"), `dev/spec/RENDERING_SPEC.md` and, from Phase 8, `dev/spec/RICH_SPEC.md`; from Phase 9, `dev/spec/FINDER_SPEC.md`.
 The specs describe the target behavior; this file decides **the order** in which it gets built.
 
 ## Principles
 
 - **Progress is tracked in `dev/PROGRESS.md`** (next step, status of every step, log). A session starts with *"Read `dev/PROGRESS.md` and do the next step"*.
 - **Implemented mostly by Claude Code**, one step = one session. Each step has a brief in `dev/plan/NN-*.md`: goal, spec sections, scope in / out, acceptance criteria, tests. Run it with: *"Implement `dev/plan/NN-….md`"*, review the diff, commit.
-- **macOS first.** A short spike measures the risks (§16) on macOS and, functionally, in a Linux ARM VM (UTM). The first release (`0.1.0`, Phase 7) is macOS only; the Rich view comes next (Phase 8, owner), Windows / Linux after it (Phase 9). VM timings are not trusted: §13 targets are confirmed on real hardware there.
+- **macOS first.** A short spike measures the risks (§16) on macOS and, functionally, in a Linux ARM VM (UTM). The first release (`0.1.0`, Phase 7) is macOS only; the Rich view comes next (Phase 8, owner), then the finder (Phase 9, owner), Windows / Linux after it (Phase 10). VM timings are not trusted: §13 targets are confirmed on real hardware there.
 - **Usable early**: Milestone M1 (end of Phase 1) = `pome file.md` opens an editor + live split preview, saves safely. Used daily from then on, polished afterwards.
 - **Priority after M1** (owner's choice): 1. preview parity with `dev/spec/RENDERING_SPEC.md` → 2. editor ↔ preview sync → 3. editor power features → 4. tabs / windows / CLI polish.
 - **First release scope = required features** (MUST and unqualified ones). SHOULD / MAY items go to the [Backlog](#backlog) and can be pulled in at any time.
@@ -48,9 +48,19 @@ Full step tables: `dev/archive/plan-phases-0-2.md`, `dev/archive/plan-phase-3.md
 | 8 — Rich view (`RICH_SPEC.md`) | 32–36 | spike (go), inline rendering, complex blocks from the render, table grid, slash menu; gate: views Editor \| Rich \| Split \| Preview, Zen a toggle, Rich on by default → **✅ `v0.2.0`** |
 | 8.5 — Polish (owner's notes) | P1–P3 | tab / window keys `Mod+1`–`4`, window bar, selection info, auto save delay; one color theme list (breaking, migrated), emoji popup; visual flake fixed → **✅ `v0.3.0`** |
 
-### Phase 9 — Windows & Linux
+### Phase 9 — Finder (`FINDER_SPEC.md`) → `0.4.0`
 
-Briefs written after the Rich gate; scope may change with what 0.1 / 0.2 teach. Covers the Rich view on WebView2 / WebKitGTK too.
+One popup to find, browse, preview, open and create files; replaces Quick Open. The app works after each step. Spec sections below are `FINDER_SPEC.md`'s.
+
+| # | Step | Spec | Size |
+|---|---|---|---|
+| F1 | **Backend**: listing rules, index, watcher, per-root registry, search, recent, preview; the three `finder.*` settings. No UI, Quick Open untouched | §4–5, §8, §10, §12 | L |
+| F2 | → F1 **Popup**: four modes, columns, preview, keys before the dispatcher, opening, root change, All files. Takes over `file.quickOpen`; Quick Open removed | §3–4, §7–9, §11 | L |
+| F3 | → F2 **Create and finish**: creation, `file.newInFolder`, past-query suggestions, E2E, measurements, docs | §6, §9.2, §12–13 | M |
+
+### Phase 10 — Windows & Linux
+
+Was Phase 9 until 2026-12-16 (step numbers unchanged; older briefs and decisions still say Phase 9). Briefs written after the finder gate. Covers the Rich view and the finder on WebView2 / WebKitGTK too.
 
 | # | Step | Spec | Size |
 |---|---|---|---|
@@ -74,7 +84,6 @@ SHOULD / MAY items, deferred from the first release. Pull any of them into a pha
 - Smart HTML → markdown paste (E §5.3, MAY)
 - Pre-warmed hidden window (E §13.1, MAY)
 - Editor minimap, user theme files / custom tokens, portable mode (MAY)
-- File browser in the spirit of yazi (side panel, keyboard-driven) + a command to move the Quick Open root (owner, gate 5)
 - User-defined snippets for the insert picker (27)
 - Memory trims (§13, measured in step 16): release the preview after a while in Editor view (≈ 46 MiB); draw Mermaid / Temml in a throwaway iframe so the engines are freed; color code with the Custom Highlight API instead of hljs `<span>`s (≈ 33 MiB on `mixed-2000`)
 - Homebrew tap `pdgarden/homebrew-tap` (`brew install pdgarden/tap/pome`): cask generator ready (`scripts/release.mjs cask`), dropped from 0.1 (owner, 31)
@@ -84,8 +93,9 @@ SHOULD / MAY items, deferred from the first release. Pull any of them into a pha
 
 | When | Check | If it fails |
 |---|---|---|
-| ~~Step 05~~ Step 37 (VM check skipped at gate 0; functional look in 32) | WebKitGTK typing / IME / scroll acceptable | Note in `dev/notes/DECISIONS.md`; plan the Chromium-runtime escape hatch (§2) for Phase 9 |
+| ~~Step 05~~ Step 37 (VM check skipped at gate 0; functional look in 32) | WebKitGTK typing / IME / scroll acceptable | Note in `dev/notes/DECISIONS.md`; plan the Chromium-runtime escape hatch (§2) for Phase 10 |
 | Step 05 | macOS key-to-screen < 16 ms, render < 50 ms on 2 000 lines | Profile before going further; nothing else is built on a slow base |
 | Step 06 | Key forwarding iframe → app and focus handling feel right (§16 risk 3) | Revisit before Phase 2, which relies on it heavily |
 | ~~Step 32~~ done: go (`DECISIONS.md`) | Rich spike risks (Rich §14) | Fallbacks of Rich §14; Rich scope reduced (grid → later) or phase stopped |
+| Steps F1–F2 | Finder risks (Finder §17): indexing a home folder, watcher on a busy root, keys vs the dispatcher / menus | Fallbacks of Finder §17 |
 | Step 37 | §13 targets on real Windows / Linux hardware | Platform-specific fixes; WebKitGTK escape hatch |

@@ -1,6 +1,6 @@
 # Rich view specification
 
-Status: **adopted** (2026-12-07) as Phase 8 (steps 32–36, `dev/PLAN.md`), before Windows / Linux (Phase 9). From the owner's backlog item "Rendered (WYSIWYG, Notion-like) editing mode" (gate 5). This file is the reference for the Rich view; the edits listed in §12 go into `EDITOR_SPEC.md` with the step that builds each behavior. Built on the local branch `feat/rich-view`, behind `rich.enabled`, until the Rich review gate (§3 "Rollout"), which turned it on by default.
+Status: **adopted** (2026-12-07) as Phase 8 (steps 32–36, `dev/PLAN.md`), before Windows / Linux (Phase 10). From the owner's backlog item "Rendered (WYSIWYG, Notion-like) editing mode" (gate 5). This file is the reference for the Rich view; the edits listed in §12 go into `EDITOR_SPEC.md` with the step that builds each behavior. Built on the local branch `feat/rich-view`, behind `rich.enabled`, until the Rich review gate (§3 "Rollout"), which turned it on by default.
 
 Conventions: as `EDITOR_SPEC.md` (**MUST** / **SHOULD** / **MAY**, `Mod`, "Preview"). "E §n" = `EDITOR_SPEC.md`, "R §n" = `RENDERING_SPEC.md`.
 
@@ -180,7 +180,7 @@ Delivered in two stages: first a table is a replaced block like display math (re
 4. Click on an image / diagram edits (cursor to its source), double-click zooms (§5).
 5. `defaultView: auto` picks Rich instead of Editor below `1100px` (§3), from the release after Rich is on by default.
 6. A heading's revealed `##` goes in the left margin, the text doesn't move (§5).
-7. Rich is Phase 8, before Windows / Linux (Phase 9): the owner uses macOS daily, and Phase 9's per-engine CI / visual baselines then cover Rich in one pass.
+7. Rich is Phase 8, before Windows / Linux (Phase 10): the owner uses macOS daily, and Phase 10's per-engine CI / visual baselines then cover Rich in one pass.
 8. ~~Trunk-based with `rich.enabled` rather than a long-lived feature branch.~~ Changed 2026-12-08: one local branch `feat/rich-view` for the phase, still behind `rich.enabled` (§3 "Rollout"), to skip the PR / CI round trip per step.
 9. Tables ship as a source-revealing block first; the grid is a separate step (§6).
 
@@ -195,9 +195,9 @@ The first step of the phase SHOULD be a spike (one session; prototype code on a 
 | Grid cell editing inside a CodeMirror widget (focus, IME, undo grouping) | a cell editor prototype: typing, IME, undo, `Tab` | cells edit through the main editor selection (cursor placed in the hidden source, grid redrawn), no nested field |
 | Key-to-screen with decorations on a 2 000-line rich document | `bench/` keystroke script in Rich | coarser decoration updates (per changed block) |
 | Main-window memory with Temml / Mermaid / hljs loaded | `e2e:memory` with Rich on `mixed-2000` | draw complex widgets in the preview iframe and reuse its DOM / SVG |
-| WebKitGTK (Phase 9 engine, never checked: step 05 VM skipped) can't handle hidden markers / IME | the inline-reveal prototype in the UTM Linux VM, functional only (VM timings not trusted) | note for Phase 9; same fallback as the WKWebView row |
+| WebKitGTK (Phase 10 engine, never checked: step 05 VM skipped) can't handle hidden markers / IME | the inline-reveal prototype in the UTM Linux VM, functional only (VM timings not trusted) | note for Phase 10; same fallback as the WKWebView row |
 | 0.1 breaks on a `rich` view in state / settings | a 0.1.0 build reading them (§3 "Older versions") | 0.1.x fix before Rich ships |
 
 The spike ends with a go / no-go and the fallbacks chosen, written in `DECISIONS.md`; the later briefs are adjusted to it.
 
-**Spike result (step 32, 2026-12-08): go.** Block ranges agree except by construct (HTML block groups, `$$`, footnotes: handled in 34); span reveal and dead keys work in WKWebView (Japanese and press-and-hold left to the owner); the grid uses the fallback approach (cells edited through the main selection, §6); typing p95 unchanged by the decorations; memory with the engines below Split; WebKitGTK left to the owner's VM check and Phase 9; 0.1.x reading `rich` accepted as is (§3). Details: `DECISIONS.md` (32).
+**Spike result (step 32, 2026-12-08): go.** Block ranges agree except by construct (HTML block groups, `$$`, footnotes: handled in 34); span reveal and dead keys work in WKWebView (Japanese and press-and-hold left to the owner); the grid uses the fallback approach (cells edited through the main selection, §6); typing p95 unchanged by the decorations; memory with the engines below Split; WebKitGTK left to the owner's VM check and Phase 10; 0.1.x reading `rich` accepted as is (§3). Details: `DECISIONS.md` (32).
