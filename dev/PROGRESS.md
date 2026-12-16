@@ -6,7 +6,7 @@ Living state of the implementation. Start every session with:
 
 ## Next step
 
-**Write the Phase 9 briefs** (F1–F3, finder, `dev/spec/FINDER_SPEC.md`), per the procedure below. First get the owner's answers under **Blocked / waiting**.
+**Write the Phase 9 briefs** (F1–F3, finder, `dev/spec/FINDER_SPEC.md`), per the procedure below.
 
 ## Sources of truth
 
@@ -79,7 +79,7 @@ Backlog items pulled into a release get a row here (e.g. `B1`) placed where they
 
 ## Blocked / waiting on the owner
 
-- Finder, before the briefs: what does typing a name right after `Mod+P` search (Finder §16, question 11); confirm proposals 6–10 of §16; where the prototype is (§15, commit `cd0978d`), to copy into `dev/reference/finder/`.
+- None.
 
 ## Open follow-ups
 

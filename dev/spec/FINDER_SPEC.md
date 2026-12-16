@@ -341,24 +341,18 @@ A standalone Tauri app (commit `cd0978d`, 2026-12-16), used by the owner, who is
 3. `Mod+Enter` creates, as in the prototype; a new window moves to `Mod+Shift+Enter`.
 4. pome's current rules for what is listed stay the default, with settings to widen them.
 5. The finder is Phase 9, before Windows / Linux (now Phase 10), so that the per-platform pass covers it once.
-
-**Proposed here, to confirm before the briefs**
-
 6. `Mod+Alt+K N` for a new file in the current folder.
 7. Executables are revealed, not opened (§7).
 8. Symlinks are followed, as Quick Open does (§5).
 9. A path hidden by the rules still opens when typed in full (§4.1): without it, typing the name of a gitignored file would offer neither the file nor its creation.
 10. The preview shows the source. A rendered preview (through `pome-render`) is left for later.
-
-**Open question**
-
-11. Since the finder opens on `/`, **typing a name right after `Mod+P` filters the root folder only**; a search through all folders needs `Ctrl+U` first. Today `Mod+P` + a name searches everywhere. Alternative: open on `/` with that `/` *selected*, so that typing a name replaces it and searches everywhere, while arrows and `Ctrl+L` still browse at once (filtering the root folder then takes typing `/` first). Criteria 1, 2 and 4 would change. To decide before F2.
+11. Typing a name right after `Mod+P` filters the root folder only; a search through all folders takes `Ctrl+U` first. Alternative not taken: opening with the `/` selected, so that typing a name replaces it and searches everywhere.
 
 ## 17. Risks
 
 | Risk | Check | If it fails |
 |---|---|---|
-| Muscle memory from Quick Open (question 11, `Mod+Enter`) | the owner's daily use after F2 | the alternative of question 11 |
+| Muscle memory from Quick Open (decision 11, `Mod+Enter`) | the owner's daily use after F2 | the alternative of decision 11 |
 | The finder's keys and the dispatcher / native menus (§9) | first thing in F2, on macOS with a real `keybindings.json` | a `finderFocus` context excluding those bindings |
 | Indexing every file, not only markdown, on a home folder | F1: time and memory on the home folder and on `bench/tree.noindex` | index other files only once All files is turned on |
 | The watcher on a busy root (builds, checkouts) | F1: CPU during a `cargo build` in the root | longer debounce, rebuild at the next opening (today's behavior) |

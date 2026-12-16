@@ -24,3 +24,4 @@
 
 - 2026-12-12 · gate 8.5 · Release notes: `scripts/release.mjs notes` makes a section's relative links absolute at the tag (`…/blob/vX.Y.Z/docs/…`) · they broke on the Release page (fixed by hand for 0.1.0, 0.2.0)
 - 2026-12-16 · plan · Finder (backlog, gate 5) becomes Phase 9 (F1–F3), Windows / Linux Phase 10 (37–39 kept, so references hold) · owner wants it first; the per-platform pass then covers it once · `FINDER_SPEC.md` §16
+- 2026-12-16 · plan · Finder: typing after `Mod+P` filters the root folder (everywhere = `Ctrl+U` first), proposals 6–10 accepted · owner · `FINDER_SPEC.md` §16
