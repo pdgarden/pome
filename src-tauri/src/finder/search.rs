@@ -7,10 +7,13 @@ use nucleo_matcher::pattern::{Atom, AtomKind, CaseMatching, Normalization};
 use nucleo_matcher::{Config, Matcher, Utf32Str};
 use std::cmp::Ordering;
 use std::collections::HashMap;
+use std::sync::atomic::{AtomicUsize, Ordering::Relaxed};
 
 /// Files one thread scans before another one helps.
 const PER_THREAD: usize = 8_000;
 const MAX_THREADS: usize = 6;
+/// Files a thread takes at a time.
+const BLOCK: usize = 1_000;
 
 /// A matched stretch of a text, `[start, end)` in **UTF-16 units**: what the
 /// frontend slices strings with.
@@ -134,33 +137,33 @@ pub fn search(
             hits.truncate(limit);
         }
     };
-    let scan = |part: &'_ [IndexedFile], m: &mut Scratch| {
-        // Same lifetime as `files`: `part` is a slice of it.
+    // Threads take the next block until none is left: the walk leaves long
+    // runs of listed files, which fixed shares would give to one thread.
+    let next = AtomicUsize::new(0);
+    let scan = |m: &mut Scratch| {
         let mut hits = Vec::new();
-        for (i, f) in part.iter().enumerate() {
-            if (all || f.listed)
-                && let Some(s) = query.score(&f.path, Some(name_of(&f.path)), m)
-            {
-                hits.push((s, i));
+        while let Some(block) = files.chunks(BLOCK).nth(next.fetch_add(1, Relaxed)) {
+            for f in block {
+                if (all || f.listed)
+                    && let Some(s) = query.score(&f.path, Some(name_of(&f.path)), m)
+                {
+                    hits.push((s, f));
+                }
             }
         }
         hits
     };
-    let size = files.len().div_ceil(threads).max(1);
     let mut hits: Vec<(u32, &IndexedFile)> = Vec::new();
     std::thread::scope(|s| {
-        let mut parts = files.chunks(size).zip(pool.iter_mut());
-        let first = parts.next();
         let scan = &scan;
-        let others: Vec<_> = parts
-            .map(|(part, m)| (part, s.spawn(move || scan(part, m))))
-            .collect();
-        if let Some((part, m)) = first {
-            hits.extend(scan(part, m).into_iter().map(|(s, i)| (s, &part[i])));
+        let mut scratches = pool.iter_mut().take(threads);
+        let first = scratches.next();
+        let others: Vec<_> = scratches.map(|m| s.spawn(move || scan(m))).collect();
+        if let Some(m) = first {
+            hits.extend(scan(m));
         }
-        for (part, job) in others {
-            let found = job.join().unwrap_or_default();
-            hits.extend(found.into_iter().map(|(s, i)| (s, &part[i])));
+        for job in others {
+            hits.extend(job.join().unwrap_or_default());
         }
     });
     keep(&mut hits);

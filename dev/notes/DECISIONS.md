@@ -33,3 +33,4 @@
 - 2026-12-16 · F1 · `git ls-files` cached per root, not per process: each root has to see the change; a repository around the root is checked by its index time at each query
 - 2026-12-16 · F1 · Once the walk stopped at 50 000, a folder with nothing found is shown without a count · it may hold files never reached · Finder §4.1
 - 2026-12-16 · F1 · `finder-changed` is also sent when a listed file is only written · the popup's previews would be stale · F2 listens on its own window (a global listener hears every window's)
+- 2026-12-16 · F1 · Search threads take blocks of 1 000 files instead of one equal share each · the walk leaves long runs of listed files (home folder: half of them in the last share), one thread did most of the work
