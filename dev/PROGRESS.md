@@ -6,7 +6,7 @@ Living state of the implementation. Start every session with:
 
 ## Next step
 
-**Review gate Phase 9**: the owner uses the finder daily (checks in `dev/plan/F3-finder-create.md` → Owner check), notes in `dev/notes/FEEDBACK.md`; then the phase is compacted, one PR from `feat/finder`, `v0.4.0`.
+**Review gate Phase 9**: F3 owner check done (2026-12-19); the owner uses the finder daily, notes in `dev/notes/FEEDBACK.md`, and says when the gate is passed; then the phase is compacted, one PR from `feat/finder`, `v0.4.0`.
 
 ## Sources of truth
 
@@ -73,7 +73,7 @@ Status: `todo` · `in progress` · `done` · `blocked` · `skipped`. Rows of fin
 | — | **Review gate Phase 8.5**: owner use, gate PR with CI baselines, `v0.3.0` | | done | 2026-12-12 | `chore(release): v0.3.0` (#16) |
 | F1 | **Phase 9**: finder backend (no UI); owner checks done | `dev/plan/F1` | done | 2026-12-16 | `feat(files): finder backend (step F1)` |
 | F2 | **Phase 9**: finder popup, replaces Quick Open | `dev/plan/F2` | done | 2026-12-16 | `feat(app): finder popup replaces quick open (step F2)` |
-| F3 | **Phase 9**: create files from the finder, finish | `dev/plan/F3` | done | 2026-12-16 | `feat(app): create files from the finder (step F3)` |
+| F3 | **Phase 9**: create files from the finder, finish; owner checks done | `dev/plan/F3` | done | 2026-12-16 | `feat(app): create files from the finder (step F3)` |
 | — | **Review gate Phase 9**: daily use by the owner, `v0.4.0` | | todo | | |
 | 37–39 | **Phase 10**: Windows & Linux hardening, CI / E2E, packaging | — | todo | | |
 
@@ -113,6 +113,7 @@ One line each, with the step that should handle it (or `?`). Removed when done.
 
 Newest first. Full logs (with each step's manual checks and numbers): `dev/archive/progress-phases-0-2.md`, `dev/archive/progress-phase-3.md`, `dev/archive/progress-phase-4.md`, `dev/archive/progress-phase-5.md`, `dev/archive/progress-phase-6.md`, `dev/archive/progress-phase-7.md`, `dev/archive/progress-phase-8.md`, `dev/archive/progress-phase-8.5.md`.
 
+- 2026-12-19 — **F3 owner check done** (some items trusted, untested); owner request: `Cmd+P` in the finder goes to the current file's folder, as `Ctrl+G` (`Cmd+P` twice to create beside the current file).
 - 2026-12-17 — **Phase 9 gate, owner request**: finder modes Browse / Search switched by `Mod+U`, never by typing a `/`; setting `finder.defaultMode`.
 - 2026-12-16 — **F3**: creation (`Mod+Enter`, create row, `Mod+Alt+K N`), `Ctrl+G`, past-query suggestions, guide; E2E `finder-create`, `finder-current`. Fixed an F2 freeze (three keys queued before an answer). Deviation: main bundle +1.1 KB over the phase (vs ≤ 1); E2E `layout-keys` skipped (needs the French layout).
 - 2026-12-16 — **F3, part 1** (owner's F2 notes): Dock launch / click opens the last folder used, home root indexed only on a search everywhere; E2E `dock-launch`. Remains: the rest of the brief.
