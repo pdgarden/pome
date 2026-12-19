@@ -9,6 +9,7 @@ mod diagnostics;
 mod document;
 mod file_commands;
 mod files;
+mod finder;
 #[cfg(target_os = "macos")]
 mod install;
 mod instance;
@@ -270,6 +271,7 @@ fn run_app(request: Option<Request>, listener: Option<instance::Listener>) {
         .manage(quit::DirtyDocs::default())
         .manage(menu::MenuKeys::default())
         .manage(quick_open::FileIndex::default())
+        .manage(finder::registry::Registry::default())
         .register_asynchronous_uri_scheme_protocol(resources::SCHEME, |ctx, request, responder| {
             let app = ctx.app_handle().clone();
             let label = ctx.webview_label().to_owned();
@@ -379,6 +381,9 @@ fn run_app(request: Option<Request>, listener: Option<instance::Listener>) {
             quick_open::quick_open_files,
             quick_open::quick_open_stop,
             quick_open::set_window_root,
+            finder::commands::finder_query,
+            finder::commands::finder_preview,
+            finder::commands::finder_status,
             requests::open_in_new_window,
             keybindings::open_keybindings,
             diagnostics::copy_diagnostics,
@@ -487,6 +492,8 @@ fn window_destroyed(window: &tauri::Window) {
     window.state::<quick_open::FileIndex>().release(label);
     window.state::<quit::DirtyDocs>().remove(label);
     let ids = window.state::<Windows>().remove(label);
+    // After the window is forgotten: a query still running can't bring its root back.
+    window.state::<finder::registry::Registry>().release(label);
     window::emit_windows(window.app_handle());
     let code = if requests::QUITTING.load(Ordering::Acquire) {
         2

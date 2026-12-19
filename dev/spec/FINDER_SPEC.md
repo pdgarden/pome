@@ -72,7 +72,7 @@ The query is split at its **last `/`**: the left part is the **folder**, the rig
 - Entries are read from the disk, not from the index, so they are always current.
 - No filter: folders first, then files, each in case-insensitive alphabetical order. With a filter: fuzzy on the entry's name, best score first, then that same order.
 - A folder shows a trailing `/` and, right-aligned, the number of listed files below it.
-- A folder is shown only if it has a listed file somewhere below it, unless All files is on. While the index is being built every folder is shown, without a count.
+- A folder is shown only if it has a listed file somewhere below it, unless All files is on. While the index is being built every folder is shown, without a count; so is, once the walk stopped at its cap (§5.1), a folder where nothing was found.
 - **Not-listed paths stay reachable when typed in full.** A folder the rules of §5 hide (`tmp/`, `.github/`) opens when its whole path is typed: inside it the hiding rules no longer apply, every subfolder is shown, and there are no counts. A query naming exactly an existing hidden file shows that file, tagged `hidden`.
 - A folder that doesn't exist: "No folder x/" and the create row. A folder that can't be read: "Permission denied: x/".
 

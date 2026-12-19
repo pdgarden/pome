@@ -1,0 +1,630 @@
+//! The finder's backend (FINDER_SPEC): for each root, an index kept current
+//! by a watcher, and the queries the popup runs. `registry` shares them
+//! between windows, `commands` is what the frontend calls.
+
+pub mod commands;
+pub mod filter;
+mod index;
+mod list;
+mod paths;
+mod preview;
+pub mod registry;
+mod search;
+mod tracked;
+mod watch;
+
+#[cfg(test)]
+mod bench;
+
+use crate::logs;
+use filter::{Filter, Rules};
+use index::Index;
+use list::{Folder, sort_and_filter};
+use paths::{name_of, normalize, parent_of, split_query, to_abs, to_rel};
+use preview::Preview;
+use search::{Query, Scratch, Span};
+use serde::Serialize;
+use std::collections::HashMap;
+use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicBool, AtomicU64, AtomicUsize, Ordering};
+use std::sync::mpsc::{self, Sender};
+use std::sync::{Arc, Mutex, MutexGuard, PoisonError, RwLock, RwLockReadGuard, RwLockWriteGuard};
+use watch::Msg;
+
+/// Fuzzy results at most (§4.2).
+const SEARCH_LIMIT: usize = 50;
+/// Recent files at most (§4.3).
+const RECENT_LIMIT: usize = 20;
+
+fn lock<T>(m: &Mutex<T>) -> MutexGuard<'_, T> {
+    m.lock().unwrap_or_else(PoisonError::into_inner)
+}
+
+fn read<T>(l: &RwLock<T>) -> RwLockReadGuard<'_, T> {
+    l.read().unwrap_or_else(PoisonError::into_inner)
+}
+
+fn write<T>(l: &RwLock<T>) -> RwLockWriteGuard<'_, T> {
+    l.write().unwrap_or_else(PoisonError::into_inner)
+}
+
+/// A row of a list.
+#[derive(Debug, Clone, Serialize, PartialEq, Eq)]
+#[serde(rename_all = "camelCase")]
+pub struct Entry {
+    /// Relative to the root, `/`-separated.
+    pub path: String,
+    pub name: String,
+    pub is_dir: bool,
+    /// Opens in pome (§2); other files go to the default app.
+    pub text: bool,
+    /// Folders: listed files below; `None` when not known.
+    pub count: Option<u32>,
+    /// Reached only because its path was typed (§4.1).
+    pub hidden: bool,
+    /// What the query matched: in `path` (Fuzzy) or in `name` (Path).
+    pub spans: Vec<Span>,
+}
+
+impl Entry {
+    fn file(path: String, rules: &Rules) -> Self {
+        let name = name_of(&path).to_owned();
+        Entry {
+            text: rules.is_text(&name),
+            name,
+            path,
+            is_dir: false,
+            count: None,
+            hidden: false,
+            spans: Vec::new(),
+        }
+    }
+}
+
+/// Everything the popup shows for one query.
+#[derive(Debug, Serialize)]
+#[serde(
+    tag = "mode",
+    rename_all = "camelCase",
+    rename_all_fields = "camelCase"
+)]
+pub enum Rows {
+    Recent {
+        entries: Vec<Entry>,
+    },
+    Fuzzy {
+        entries: Vec<Entry>,
+    },
+    Path {
+        /// The folder, normalized; `None` when the query leaves the root.
+        dir: Option<String>,
+        filter: String,
+        /// The folder above; `None` at the root.
+        parent: Option<String>,
+        parent_entries: Vec<Entry>,
+        entries: Vec<Entry>,
+        /// Why there is nothing to show: no such folder, permission denied…
+        message: Option<String>,
+    },
+}
+
+#[derive(Debug, Serialize)]
+pub struct Reply {
+    #[serde(flatten)]
+    pub rows: Rows,
+    pub status: Status,
+}
+
+/// The footer's numbers (§11).
+#[derive(Debug, Clone, Default, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Status {
+    pub indexing: bool,
+    /// Files of listed types.
+    pub listed: usize,
+    pub files: usize,
+    pub truncated: bool,
+}
+
+/// What the queries and the index thread of a root share.
+pub struct Shared {
+    /// Canonical, as the watcher's paths are.
+    root: PathBuf,
+    index: RwLock<Index>,
+    filter: RwLock<Arc<Filter>>,
+    /// Bumped with the rules: a build under the old ones gives up.
+    generation: AtomicU64,
+    stop: AtomicBool,
+    /// Changed paths sent to the thread and not read yet; too many were.
+    queued: AtomicUsize,
+    overflow: AtomicBool,
+}
+
+impl Shared {
+    fn new(root: PathBuf, rules: Rules) -> Self {
+        Shared {
+            root,
+            index: RwLock::new(Index::started()),
+            filter: RwLock::new(Arc::new(Filter::new(rules))),
+            generation: AtomicU64::new(0),
+            stop: AtomicBool::new(false),
+            queued: AtomicUsize::new(0),
+            overflow: AtomicBool::new(false),
+        }
+    }
+
+    fn filter(&self) -> Arc<Filter> {
+        read(&self.filter).clone()
+    }
+
+    fn stopped(&self) -> bool {
+        self.stop.load(Ordering::Relaxed)
+    }
+
+    fn status(&self) -> Status {
+        let i = read(&self.index);
+        Status {
+            indexing: i.indexing,
+            listed: i.listed(),
+            files: i.len(),
+            truncated: i.truncated(),
+        }
+    }
+}
+
+/// The finder of one root.
+pub struct Finder {
+    shared: Arc<Shared>,
+    tx: Sender<Msg>,
+    /// Matchers are large: kept between queries.
+    pool: Mutex<Vec<Scratch>>,
+}
+
+impl Finder {
+    /// Starts the index and the watcher of `root` (canonical) on a thread;
+    /// `notify` runs there after each change.
+    pub fn start(root: PathBuf, rules: Rules, notify: impl Fn() + Send + 'static) -> Self {
+        let shared = Arc::new(Shared::new(root, rules));
+        let (tx, rx) = mpsc::channel();
+        let (s, t) = (shared.clone(), tx.clone());
+        let spawned = std::thread::Builder::new()
+            .name("pome-finder".into())
+            .spawn(move || watch::run(&s, t, &rx, &notify));
+        if let Err(e) = spawned {
+            logs::warn(&format!("finder: can't start the index: {e}"));
+        }
+        Finder {
+            shared,
+            tx,
+            pool: Mutex::default(),
+        }
+    }
+
+    /// New settings: the index starts over. Lists follow them at once.
+    pub fn set_rules(&self, rules: &Rules) {
+        {
+            let mut filter = write(&self.shared.filter);
+            if filter.rules == *rules {
+                return;
+            }
+            let mut index = write(&self.shared.index);
+            *filter = Arc::new(Filter::new(rules.clone()));
+            *index = Index::started();
+            self.shared.generation.fetch_add(1, Ordering::AcqRel);
+        }
+        let _ = self.tx.send(Msg::Rules);
+    }
+
+    pub fn status(&self) -> Status {
+        self.shared.status()
+    }
+
+    /// The rows for `query` (without its line suffix), `all`: every type of
+    /// file. `recent`: the app's recent files, absolute, the last one first;
+    /// `current`: the window's active file, absolute.
+    pub fn query(&self, query: &str, all: bool, recent: &[String], current: Option<&str>) -> Reply {
+        let filter = self.shared.filter();
+        if filter.rules.tracked_dot_folders {
+            let repos = filter.tracked.changed_unwatched(&self.shared.root);
+            if !repos.is_empty() {
+                let _ = self.tx.send(Msg::Repos(repos));
+            }
+        }
+        let rows = if query.is_empty() {
+            self.recent(&filter.rules, recent, current)
+        } else if query.contains('/') || query == "." || query == ".." {
+            self.path(&filter, query, all)
+        } else {
+            self.fuzzy(&filter.rules, query, all, recent)
+        };
+        Reply {
+            rows,
+            status: self.status(),
+        }
+    }
+
+    /// `path` relative to the root, if it is below it.
+    fn rel(&self, path: &str) -> Option<String> {
+        let root = &self.shared.root;
+        let path = Path::new(path);
+        to_rel(root, path)
+            // Opened through a link above the root.
+            .or_else(|| to_rel(root, &path.canonicalize().ok()?))
+            .filter(|r| !r.is_empty())
+    }
+
+    fn recent(&self, rules: &Rules, recent: &[String], current: Option<&str>) -> Rows {
+        let current = current.and_then(|c| self.rel(c));
+        let entries = recent
+            .iter()
+            .filter_map(|p| self.rel(p))
+            .filter(|rel| Some(rel) != current.as_ref())
+            .filter(|rel| to_abs(&self.shared.root, rel).is_file())
+            .take(RECENT_LIMIT)
+            .map(|rel| Entry::file(rel, rules))
+            .collect();
+        Rows::Recent { entries }
+    }
+
+    fn fuzzy(&self, rules: &Rules, query: &str, all: bool, recent: &[String]) -> Rows {
+        let ranks: HashMap<String, usize> = recent
+            .iter()
+            .enumerate()
+            .filter_map(|(n, p)| Some((self.rel(p)?, n)))
+            .collect();
+        let query = Query::new(query);
+        let mut pool = lock(&self.pool);
+        let index = read(&self.shared.index);
+        let found = search::search(&index, &mut pool, &query, all, SEARCH_LIMIT, &ranks);
+        let entries = found
+            .into_iter()
+            .map(|(f, spans)| Entry {
+                spans,
+                ..Entry::file(f.path.to_string(), rules)
+            })
+            .collect();
+        Rows::Fuzzy { entries }
+    }
+
+    /// Sorted rows of a folder already read. Not under the index lock.
+    fn rows(&self, rules: &Rules, folder: &Folder, dir: &str, name: &str, all: bool) -> Vec<Entry> {
+        let rows = folder.rows(rules, &read(&self.shared.index), dir, all);
+        let mut pool = lock(&self.pool);
+        if pool.is_empty() {
+            pool.push(Scratch::default());
+        }
+        sort_and_filter(rows, name, &mut pool[0])
+    }
+
+    fn path(&self, filter: &Filter, query: &str, all: bool) -> Rows {
+        let (root, rules) = (&self.shared.root, &filter.rules);
+        let (dir, name) = split_query(query);
+        let dir = match normalize(dir) {
+            Ok(d) => d,
+            Err(e) => {
+                return Rows::Path {
+                    dir: None,
+                    filter: name.to_owned(),
+                    parent: None,
+                    parent_entries: Vec::new(),
+                    entries: Vec::new(),
+                    message: Some(e),
+                };
+            }
+        };
+        let folder = Folder::read(filter, root, &dir);
+        let (entries, message) = match &folder {
+            Ok(f) => {
+                let mut rows = self.rows(rules, f, &dir, name, all);
+                if !rows.iter().any(|e| e.name == name)
+                    && let Some(e) = f.exact(rules, root, &dir, name)
+                    && !rows.iter().any(|r| r.path == e.path)
+                {
+                    rows.insert(0, e);
+                }
+                (rows, None)
+            }
+            Err(e) => (Vec::new(), Some(e.clone())),
+        };
+        let parent = (!dir.is_empty()).then(|| parent_of(&dir).to_owned());
+        let parent_entries = parent.as_deref().map_or_else(Vec::new, |p| {
+            let Ok(above) = Folder::read(filter, root, p) else {
+                return Vec::new();
+            };
+            let mut rows = self.rows(rules, &above, p, "", all);
+            // The folder browsed is always there to be highlighted.
+            if let Ok(f) = &folder
+                && !rows.iter().any(|e| e.path == dir)
+            {
+                let at = rows.partition_point(|e| {
+                    e.is_dir && e.name.to_lowercase() < name_of(&dir).to_lowercase()
+                });
+                let entry = Entry {
+                    is_dir: true,
+                    text: false,
+                    hidden: f.hidden,
+                    ..Entry::file(dir.clone(), rules)
+                };
+                rows.insert(at, entry);
+            }
+            rows
+        });
+        Rows::Path {
+            dir: Some(dir),
+            filter: name.to_owned(),
+            parent,
+            parent_entries,
+            entries,
+            message,
+        }
+    }
+
+    /// The preview column for `path` (relative).
+    pub fn preview(&self, path: &str) -> Result<Preview, String> {
+        let filter = self.shared.filter();
+        let rel = normalize(path)?;
+        let abs = to_abs(&self.shared.root, &rel);
+        if !abs.is_dir() {
+            return preview::file(&abs, filter.rules.is_text(name_of(&rel)));
+        }
+        let folder = Folder::read(&filter, &self.shared.root, &rel)?;
+        let mut entries = self.rows(&filter.rules, &folder, &rel, "", true);
+        let total = entries.len();
+        entries.truncate(preview::MAX_ENTRIES);
+        let count = if folder.hidden {
+            None
+        } else {
+            read(&self.shared.index).listed_below(&rel)
+        };
+        Ok(Preview::Folder {
+            entries,
+            total,
+            count,
+        })
+    }
+}
+
+impl Drop for Finder {
+    fn drop(&mut self) {
+        self.shared.stop.store(true, Ordering::Relaxed);
+        let _ = self.tx.send(Msg::Stop);
+    }
+}
+
+#[cfg(test)]
+mod testutil {
+    use std::path::{Path, PathBuf};
+
+    pub fn touch(root: &Path, rel: &str) {
+        let p = root.join(rel);
+        std::fs::create_dir_all(p.parent().unwrap()).unwrap();
+        std::fs::write(p, "# x\n").unwrap();
+    }
+
+    /// A temporary folder (removed when dropped), and its canonical path.
+    pub fn root(files: &[&str]) -> (tempfile::TempDir, PathBuf) {
+        let d = tempfile::tempdir().unwrap();
+        let r = d.path().canonicalize().unwrap();
+        for f in files {
+            touch(&r, f);
+        }
+        (d, r)
+    }
+
+    /// Waits for `ok`, a few seconds at most.
+    pub fn wait(what: &str, ok: impl Fn() -> bool) {
+        let t0 = std::time::Instant::now();
+        while !ok() {
+            assert!(t0.elapsed().as_secs() < 10, "{what}: timed out");
+            std::thread::sleep(std::time::Duration::from_millis(10));
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::testutil::{root, touch, wait};
+    use super::*;
+    use std::time::{Duration, Instant};
+
+    fn ready(r: &Path, rules: Rules) -> Finder {
+        let f = Finder::start(r.to_path_buf(), rules, || {});
+        wait("index", || !f.status().indexing);
+        f
+    }
+
+    fn paths(entries: &[Entry]) -> Vec<&str> {
+        entries.iter().map(|e| e.path.as_str()).collect()
+    }
+
+    /// The entries of a Fuzzy, Recent or Path query.
+    fn entries(f: &Finder, q: &str) -> Vec<Entry> {
+        match f.query(q, false, &[], None).rows {
+            Rows::Recent { entries } | Rows::Fuzzy { entries } | Rows::Path { entries, .. } => {
+                entries
+            }
+        }
+    }
+
+    #[test]
+    fn modes() {
+        let (_d, r) = root(&["a.md"]);
+        let f = ready(&r, Rules::default());
+        let mode = |q: &str| {
+            let v = serde_json::to_value(f.query(q, false, &[], None)).unwrap();
+            assert_eq!(v["status"]["listed"], 1);
+            v["mode"].as_str().unwrap().to_owned()
+        };
+        assert_eq!(mode(""), "recent");
+        for q in ["/", "notes/", ".", "..", "./x"] {
+            assert_eq!(mode(q), "path", "{q}");
+        }
+        for q in ["tau ed", ".md", "a"] {
+            assert_eq!(mode(q), "fuzzy", "{q}");
+        }
+    }
+
+    #[test]
+    fn path_mode() {
+        let (_d, r) = root(&[
+            "notes/projects/tauri-editor.md",
+            "notes/b.md",
+            "notes/ideas.txt",
+            "tmp/plan.md",
+            "images/logo.png",
+            "top.md",
+        ]);
+        std::fs::write(r.join(".gitignore"), "tmp/\n").unwrap();
+        let f = ready(&r, Rules::default());
+        let go = |q: &str| match f.query(q, false, &[], None).rows {
+            Rows::Path {
+                dir,
+                parent,
+                parent_entries,
+                entries,
+                message,
+                ..
+            } => (dir, parent, parent_entries, entries, message),
+            _ => panic!("{q}"),
+        };
+        let (dir, parent, above, rows, _) = go("/");
+        assert_eq!((dir.as_deref(), parent), (Some(""), None));
+        assert!(above.is_empty());
+        assert_eq!(paths(&rows), ["notes", "top.md"]);
+        assert_eq!(rows[0].count, Some(2));
+        let (dir, parent, above, rows, _) = go("notes/proj");
+        assert_eq!(
+            (dir.as_deref(), parent.as_deref()),
+            (Some("notes"), Some(""))
+        );
+        assert_eq!(paths(&above), ["notes", "top.md"]);
+        assert_eq!(paths(&rows), ["notes/projects"]);
+        assert_eq!(rows[0].spans, [[0, 4]]);
+        // Hidden, typed in full: browsed, highlighted above, marked.
+        let (_, _, above, rows, message) = go("tmp/");
+        assert_eq!(paths(&above), ["notes", "tmp", "top.md"]);
+        assert!(above[1].hidden && above[1].is_dir);
+        assert_eq!((paths(&rows), message), (vec!["tmp/plan.md"], None));
+        let (.., rows, _) = go("tmp/plan.md");
+        assert_eq!((paths(&rows), rows[0].hidden), (vec!["tmp/plan.md"], true));
+        let (.., rows, _) = go("notes/ideas.txt");
+        assert_eq!(paths(&rows), ["notes/ideas.txt"]);
+        assert!(rows[0].hidden && rows[0].text);
+        assert!(go("notes/ideas.tx").3.is_empty());
+        let (.., rows, message) = go("nope/x");
+        assert_eq!(
+            (rows.len(), message.as_deref()),
+            (0, Some("No folder nope/"))
+        );
+        let (dir, .., message) = go("../x");
+        assert_eq!((dir, message.as_deref()), (None, Some(paths::OUTSIDE)));
+    }
+
+    #[test]
+    fn recent_files() {
+        let (_d, r) = root(&["a.md", "b.md", "sub/c.md"]);
+        let (_o, other) = root(&["x.md"]);
+        let f = ready(&r, Rules::default());
+        let abs = |p: &Path| p.to_string_lossy().into_owned();
+        let recent = [
+            abs(&r.join("b.md")),
+            abs(&other.join("x.md")),
+            abs(&r.join("gone.md")),
+            abs(&r.join("sub/c.md")),
+            abs(&r.join("a.md")),
+        ];
+        let reply = f.query("", false, &recent, Some(&recent[0]));
+        let Rows::Recent { entries } = reply.rows else {
+            panic!()
+        };
+        assert_eq!(paths(&entries), ["sub/c.md", "a.md"]);
+        // They win ties in Fuzzy.
+        let reply = f.query("md", false, &recent[4..], None);
+        let Rows::Fuzzy { entries } = reply.rows else {
+            panic!()
+        };
+        assert_eq!(entries[0].path, "a.md");
+    }
+
+    #[test]
+    fn previews() {
+        let (_d, r) = root(&["notes/a.md", "notes/pic.png", "tmp/x.md"]);
+        std::fs::write(r.join(".gitignore"), "tmp/\n").unwrap();
+        let f = ready(&r, Rules::default());
+        assert!(matches!(f.preview("notes/a.md"), Ok(Preview::Text { .. })));
+        assert!(matches!(
+            f.preview("notes/pic.png"),
+            Ok(Preview::File { size: 4, .. })
+        ));
+        match f.preview("notes") {
+            Ok(Preview::Folder {
+                entries,
+                total,
+                count,
+            }) => {
+                assert_eq!(paths(&entries), ["notes/a.md", "notes/pic.png"]);
+                assert_eq!((total, count), (2, Some(1)));
+            }
+            other => panic!("{other:?}"),
+        }
+        assert!(matches!(
+            f.preview("tmp"),
+            Ok(Preview::Folder { count: None, .. })
+        ));
+        assert_eq!(f.preview("../x").unwrap_err(), paths::OUTSIDE);
+    }
+
+    #[test]
+    fn new_rules_are_seen_by_the_next_query() {
+        let (_d, r) = root(&["a.md", "ideas.txt", "tmp/plan.md"]);
+        std::fs::write(r.join(".gitignore"), "tmp/\n").unwrap();
+        let f = ready(&r, Rules::default());
+        assert_eq!(paths(&entries(&f, "/")), ["a.md"]);
+        assert!(entries(&f, "plan").is_empty());
+        f.set_rules(&Rules::new(true, false, &["txt".into()]));
+        assert_eq!(paths(&entries(&f, "/")), ["tmp", "a.md", "ideas.txt"]);
+        wait("index", || !f.status().indexing);
+        assert_eq!(paths(&entries(&f, "plan")), ["tmp/plan.md"]);
+        assert_eq!(paths(&entries(&f, "ideas")), ["ideas.txt"]);
+        f.set_rules(&Rules::default());
+        assert_eq!(paths(&entries(&f, "/")), ["a.md"]);
+        assert!(entries(&f, "plan").is_empty());
+    }
+
+    #[test]
+    fn the_watcher_keeps_up() {
+        let (_d, r) = root(&["a.md"]);
+        let f = ready(&r, Rules::default());
+        // FSEvents may deliver the files' creation late: settle first.
+        std::thread::sleep(Duration::from_millis(400));
+        let count = || f.status().listed;
+        let timed = |what: &str, ok: &dyn Fn() -> bool| {
+            let t0 = Instant::now();
+            wait(what, ok);
+            println!("{what}: {:?}", t0.elapsed());
+        };
+        touch(&r, "later/new.md");
+        timed("created", &|| count() == 2);
+        assert_eq!(entries(&f, "/")[0].count, Some(1));
+        std::fs::rename(r.join("later"), r.join("sooner")).unwrap();
+        timed("renamed", &|| {
+            paths(&entries(&f, "new")) == ["sooner/new.md"]
+        });
+        std::fs::remove_dir_all(r.join("sooner")).unwrap();
+        timed("deleted", &|| count() == 1);
+        std::fs::write(r.join(".gitignore"), "a.md\n").unwrap();
+        timed("ignored", &|| count() == 0);
+    }
+
+    #[test]
+    fn a_root_that_goes_away() {
+        let (d, r) = root(&["a.md"]);
+        let f = ready(&r, Rules::default());
+        drop(d);
+        let Rows::Path { message, .. } = f.query("/", false, &[], None).rows else {
+            panic!()
+        };
+        assert_eq!(message.as_deref(), Some("The root folder no longer exists"));
+        wait("emptied", || f.status().files == 0);
+    }
+}
