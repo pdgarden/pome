@@ -3,6 +3,7 @@
 //! between windows, `commands` is what the frontend calls.
 
 pub mod commands;
+mod create;
 mod external;
 pub mod filter;
 mod index;
@@ -17,7 +18,8 @@ mod watch;
 #[cfg(test)]
 mod bench;
 
-use crate::logs;
+use crate::{logs, windows};
+use create::Plan;
 use filter::{Filter, Rules};
 use index::Index;
 use list::{Folder, sort_and_filter};
@@ -116,6 +118,8 @@ pub enum Rows {
 pub struct Reply {
     #[serde(flatten)]
     pub rows: Rows,
+    /// What the query would create (§6), when it names nothing that exists.
+    pub create: Option<Plan>,
     pub status: Status,
 }
 
@@ -130,6 +134,36 @@ pub struct Status {
     pub listed: usize,
     pub files: usize,
     pub truncated: bool,
+}
+
+/// A file or folder of the root, for the popup to go to (§4.4).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Place {
+    /// Relative to the root.
+    pub dir: String,
+    /// The file to select in it, relative too; `None`: none, or it is gone.
+    pub file: Option<String>,
+    /// The folder's list shows the file; else its whole path has to be typed.
+    pub listed: bool,
+}
+
+/// `path` with the links above it resolved, its own name kept.
+fn real_folder(path: &Path) -> Option<PathBuf> {
+    Some(path.parent()?.canonicalize().ok()?.join(path.file_name()?))
+}
+
+/// The root for a file, or a folder, outside the window's (§4.4): its git
+/// repository, unless that is the home folder or above it; else its folder.
+pub fn root_around(file: Option<&Path>, dir: &Path) -> Result<PathBuf, String> {
+    let folder = file.and_then(Path::parent).unwrap_or(dir);
+    let folder = folder
+        .canonicalize()
+        .map_err(|_| format!("No folder {}", folder.display()))?;
+    let repo = windows::root_for(&folder.join("file"), |d| {
+        windows::git_marker(d) && !windows::holds_home(d)
+    });
+    Ok(repo)
 }
 
 /// What the queries and the index thread of a root share.
@@ -263,6 +297,7 @@ impl Finder {
                 let _ = self.tx.send(Msg::Repos(repos));
             }
         }
+        let create = create::offer(&self.shared.root, &filter.rules, query);
         let rows = if query.is_empty() {
             self.recent(&filter.rules, recent, current)
         } else if query.contains('/') || query == "." || query == ".." {
@@ -273,6 +308,7 @@ impl Finder {
         };
         Reply {
             rows,
+            create,
             status: self.status(),
         }
     }
@@ -305,12 +341,61 @@ impl Finder {
         }
     }
 
+    /// Canonical: windows reaching the same folder through links share it.
+    pub fn root(&self) -> &Path {
+        &self.shared.root
+    }
+
+    /// Creates what `query` (without its line suffix) names (§6). The index
+    /// has the file at once, the watcher's thread hears of it later.
+    pub fn create(&self, query: &str) -> Result<Plan, String> {
+        let generation = self.shared.generation.load(Ordering::Acquire);
+        let filter = self.shared.filter();
+        let plan = create::create(&self.shared.root, &filter.rules, query)?;
+        if !plan.is_dir && watch::visible(&filter, &self.shared.root, &plan.path) {
+            let mut index = write(&self.shared.index);
+            // Other rules since, or nothing indexed: not ours to add.
+            if !index.waiting && self.shared.generation.load(Ordering::Acquire) == generation {
+                index.add(&plan.path, filter.rules.is_listed(name_of(&plan.path)));
+            }
+        }
+        Ok(plan)
+    }
+
+    /// Where the finder shows `file`, or the folder `dir` (absolute), §4.4;
+    /// `None` outside the root. `all`: every type of file is listed.
+    pub fn place(&self, file: Option<&str>, dir: &str, all: bool) -> Option<Place> {
+        let root = &self.shared.root;
+        let Some(file) = file else {
+            let dir = Path::new(dir);
+            let rel = to_rel(root, dir).or_else(|| to_rel(root, &dir.canonicalize().ok()?))?;
+            return Some(Place {
+                dir: as_on_disk(root, &rel),
+                file: None,
+                listed: false,
+            });
+        };
+        let path = as_on_disk(root, &self.rel(file)?);
+        let dir = parent_of(&path).to_owned();
+        let filter = self.shared.filter();
+        let listed = Folder::read(&filter, root, &dir).is_ok_and(|f| {
+            let rows = f.rows(&filter.rules, &read(&self.shared.index), &dir, all);
+            rows.iter().any(|e| e.path == path)
+        });
+        Some(Place {
+            dir,
+            file: to_abs(root, &path).is_file().then_some(path),
+            listed,
+        })
+    }
+
     /// `path` relative to the root, if it is below it.
     fn rel(&self, path: &str) -> Option<String> {
         let root = &self.shared.root;
         let path = Path::new(path);
         to_rel(root, path)
-            // Opened through a link above the root.
+            // Opened through a link above the root; the file may be one itself.
+            .or_else(|| to_rel(root, &real_folder(path)?))
             .or_else(|| to_rel(root, &path.canonicalize().ok()?))
             .filter(|r| !r.is_empty())
     }
@@ -766,6 +851,107 @@ mod tests {
         timed("deleted", &|| count() == 1);
         std::fs::write(r.join(".gitignore"), "a.md\n").unwrap();
         timed("ignored", &|| count() == 0);
+    }
+
+    #[test]
+    fn a_created_file_is_found_at_once() {
+        let (_d, r) = root(&["notes/a.md", "tmp/x.md"]);
+        std::fs::write(r.join(".gitignore"), "tmp/\n").unwrap();
+        let f = ready(&r, Rules::default());
+        let offered = |q: &str| f.query(q, false, &[], None).create.map(|p| p.path);
+        assert_eq!(offered("notes/idea").as_deref(), Some("notes/idea.md"));
+        assert_eq!(offered("idea").as_deref(), Some("idea.md"));
+        assert_eq!(
+            (offered(""), offered("notes/a"), offered("../x")),
+            (None, None, None)
+        );
+        assert_eq!(f.create("notes/idea").unwrap().path, "notes/idea.md");
+        assert_eq!(paths(&entries(&f, "idea")), ["notes/idea.md"]);
+        assert_eq!(offered("notes/idea"), None);
+        // One the rules hide stays out.
+        f.create("tmp/idea").unwrap();
+        assert_eq!(paths(&entries(&f, "idea")), ["notes/idea.md"]);
+        assert_eq!(f.create("deep/er/").unwrap().path, "deep/er");
+        // Later news of them change nothing.
+        std::thread::sleep(Duration::from_millis(700));
+        assert_eq!(f.status().listed, 2);
+    }
+
+    #[test]
+    fn places() {
+        let (_d, r) = root(&[
+            "top.md",
+            "notes/a.md",
+            "notes/b.txt",
+            "tmp/x.md",
+            "tmp/y.txt",
+        ]);
+        std::fs::write(r.join(".gitignore"), "tmp/\n").unwrap();
+        let f = ready(&r, Rules::default());
+        let at = |p: PathBuf| f.place(Some(p.to_str().unwrap()), "", false);
+        let place = |dir: &str, file: Option<&str>, listed| {
+            Some(Place {
+                dir: dir.into(),
+                file: file.map(str::to_owned),
+                listed,
+            })
+        };
+        assert_eq!(at(r.join("top.md")), place("", Some("top.md"), true));
+        assert_eq!(
+            at(r.join("notes/a.md")),
+            place("notes", Some("notes/a.md"), true)
+        );
+        assert_eq!(
+            at(r.join("notes/b.txt")),
+            place("notes", Some("notes/b.txt"), false)
+        );
+        assert_eq!(at(r.join("tmp/x.md")), place("tmp", Some("tmp/x.md"), true));
+        assert_eq!(
+            at(r.join("tmp/y.txt")),
+            place("tmp", Some("tmp/y.txt"), false)
+        );
+        assert_eq!(at(r.join("notes/gone.md")), place("notes", None, false));
+        assert_eq!(at(r.parent().unwrap().join("x.md")), None);
+        let dir = |p: &Path| f.place(None, p.to_str().unwrap(), false);
+        assert_eq!(dir(&r), place("", None, false));
+        assert_eq!(dir(&r.join("notes")), place("notes", None, false));
+        assert_eq!(dir(r.parent().unwrap()), None);
+        let all = f.place(r.join("notes/b.txt").to_str(), "", true);
+        assert_eq!(all, place("notes", Some("notes/b.txt"), true));
+        if r.join("NOTES").exists() {
+            assert_eq!(
+                at(r.join("Notes/A.md")),
+                place("notes", Some("notes/a.md"), true)
+            );
+        }
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::symlink;
+            let (_o, other) = root(&["ext.md"]);
+            symlink(&r, other.join("root")).unwrap();
+            symlink(other.join("ext.md"), r.join("notes/link.md")).unwrap();
+            // Through a link above the root, and a file that is a link itself.
+            assert_eq!(
+                at(other.join("root/top.md")),
+                place("", Some("top.md"), true)
+            );
+            let link = at(other.join("root/notes/link.md"));
+            assert_eq!(link, place("notes", Some("notes/link.md"), true));
+        }
+    }
+
+    #[test]
+    fn the_root_around_a_file() {
+        let (_d, r) = root(&["repo/docs/a.md", "plain/b.md"]);
+        std::fs::create_dir(r.join("repo/.git")).unwrap();
+        let of = |p: &str| root_around(Some(&r.join(p)), Path::new("")).unwrap();
+        assert_eq!(of("repo/docs/a.md"), r.join("repo"));
+        assert_eq!(of("plain/b.md"), r.join("plain"));
+        assert_eq!(
+            root_around(None, &r.join("repo/docs")).unwrap(),
+            r.join("repo")
+        );
+        assert!(root_around(Some(&r.join("gone/x.md")), Path::new("")).is_err());
     }
 
     #[test]

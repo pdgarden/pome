@@ -21,6 +21,7 @@ export const defaultKeymap: Keybinding[] = [
   { key: 'Mod+Shift+N', command: 'window.new' },
   { key: 'Mod+O', command: 'file.open' },
   { key: 'Mod+P', command: 'file.quickOpen' },
+  { key: 'Mod+Alt+K N', command: 'file.newInFolder' },
   { key: 'Mod+R', command: 'file.openRecent' },
   { key: 'Mod+W', command: 'file.close' },
   { key: 'Mod+Shift+W', command: 'window.close' },

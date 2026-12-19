@@ -132,7 +132,7 @@ The query is split at its **last `/`**: the left part is the **folder**, the rig
 
 ## 6. Creating files and folders
 
-In Fuzzy and Path modes, when the query names nothing that exists, the last row is `+ Create notes/idea.md` with the exact path that will be created. It is selected when nothing else matches.
+In Fuzzy and Path modes, when the query names nothing that exists, the last row is `+ Create notes/idea.md` with the exact path that will be created. It is selected when nothing else matches; in Fuzzy mode, not before the index is complete, so that `Enter` can't create a file about to be found. A name that exists without `.md` (`notes` beside `notes/`, `logo.png`) gets no row, but `Mod+Enter` still creates `notes.md`.
 
 - `Mod+Enter` creates the path typed, **whatever row is selected**; `Enter` creates when the create row is selected.
 
@@ -143,7 +143,7 @@ In Fuzzy and Path modes, when the query names nothing that exists, the last row 
 3. Otherwise `.md` is added unless the name ends with a text type: `todo` → `todo.md`, `todo.txt` unchanged, `img.png` → `img.png.md`.
 4. Missing parent folders are created.
 
-**Refused**, with the reason under the field and the finder still open: a path outside the root (`..`, or a folder that is a symlink leading outside), an empty segment, a character the OS rejects, an existing target, a failed disk operation. Checked in Rust, and the file is created with "create new" semantics: **an existing file is never overwritten**.
+**Refused**, with the reason under the field and the finder still open: a path outside the root (`..`, or a folder that is a symlink leading outside), an empty segment or query, a character the OS rejects, an existing target, a failed disk operation. Checked in Rust, and the file is created with "create new" semantics: **an existing file is never overwritten**. Folders made for a creation that then fails are removed.
 
 **After**: the file exists on disk, empty, and opens as in §7. It is in the index at once. (This differs from `pome new.md`, which creates the file at its first save.)
 
@@ -213,7 +213,7 @@ The field **always keeps the focus**; nothing needs the mouse.
 As in zsh-autosuggestions: the most recent past query starting with what is typed is shown in grey after the caret.
 
 - `→`, `End` or `Ctrl+E` at the end of the field accepts it; `Alt+→` accepts up to the next `/`. While a suggestion is shown, `→` accepts it rather than browsing.
-- Recorded when a file is opened or created: its full path (`/notes/a.md`) from Path mode, the query itself from Fuzzy mode.
+- Recorded when a file is opened or created: its full path (`/notes/a.md`) from Path mode, the query itself, without its line suffix, from Fuzzy mode; nothing from the other modes.
 - Nothing is suggested for an empty query or `/`, or when the caret isn't at the end.
 - Stored per root in the app state (E §11): 200 queries, for the 50 roots used last. "Clear Recently Opened" clears them too. Never logged.
 
@@ -269,13 +269,13 @@ Shape (a guide, not a contract):
 | Where | What |
 |---|---|
 | `src-tauri/src/finder/` | `filter` (rules of §5), `index`, `watch`, `tracked`, `list`, `search`, `create`, `preview`, `paths`; per-root registry from `quick_open.rs` |
-| commands | `finder_query(query, showAll, current, open)` → the mode's rows (`open` tags included), parent column, create plan · `finder_preview(path)` · `finder_create(query)` · `finder_status()` · `finder_path(path, open)` → the absolute path to open, the open tab's own spelling if there is one · `finder_open_external(path)` |
+| commands | `finder_query(query, showAll, current, open)` → the mode's rows (`open` tags included), parent column, create plan · `finder_preview(path)` · `finder_create(query)` · `finder_place(file, dir, showAll, changeRoot)` → where a file is (`Ctrl+G`, `file.newInFolder`) · `finder_history()`, `finder_record(query)` · `finder_status()` · `finder_path(path, open)` → the absolute path to open, the open tab's own spelling if there is one · `finder_open_external(path)` |
 | `app/src/finder/` | `popup.ts` (DOM, keys), `logic.ts` (pure, tested), `icons.ts`, `finder.css` |
 | removed | `quick-open.ts`, `path-fuzzy.ts`, `quick_open.rs`. Open Recent (`Mod+R`) keeps the quick pick: `recentPick` moves out first |
 
 ## 13. Spec and doc edits when adopted
 
-Done with F2, except `Mod+Alt+K N`, the current file's folder, the past queries and the guide (F3).
+Done (F2, F3).
 
 | File | Edit |
 |---|---|

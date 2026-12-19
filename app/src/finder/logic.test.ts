@@ -10,9 +10,13 @@ import {
   keyAction,
   middleCut,
   modeOf,
+  nextSegment,
   parentOf,
   parseQuery,
+  pastQuery,
   pieces,
+  placeQuery,
+  suggest,
   type Action,
   type Piece,
 } from './logic';
@@ -160,6 +164,8 @@ describe('keys', () => {
     h: 'up',
     w: 'deleteSegment',
     u: 'clear',
+    g: 'currentFolder',
+    e: 'lineEnd',
   };
 
   it.each([true, false])('the same on both platforms (macOS: %s)', (mac) => {
@@ -167,6 +173,9 @@ describe('keys', () => {
       expect(keyAction(ev(k, 'c'), mac), k).toBe(action);
     expect(keyAction(ev('ArrowDown'), mac)).toBe('next');
     expect(keyAction(ev('Escape'), mac)).toBe('close');
+    expect(keyAction(ev('End'), mac)).toBe('lineEnd');
+    expect(keyAction(ev('ArrowRight', 'a'), mac)).toBe('acceptSegment');
+    expect(keyAction(ev('ArrowLeft', 'a'), mac)).toBeNull();
     expect(keyAction(ev('Tab', 's'), mac)).toBe('nothing');
     for (const e of [ev('a'), ev('Tab', 'c'), ev('n', 'cs'), ev('Shift', 's'), ev('j', 'ca')])
       expect(keyAction(e, mac)).toBeNull();
@@ -203,4 +212,37 @@ describe('keys', () => {
     // AltGr types text.
     expect(keyAction(ev('@', 'ca', 'KeyQ'), false)).toBeNull();
   });
+});
+
+describe('past queries', () => {
+  it('suggests the rest of the most recent one', () => {
+    const past = ['/docs/new.md', '/Docs/old.md', 'readme'];
+    expect(suggest(past, '/d')).toBe('ocs/new.md');
+    expect(suggest(past, '/docs/O')).toBe('ld.md');
+    expect(suggest(past, 're')).toBe('adme');
+    for (const q of ['', '/', 'readme', 'zzz']) expect(suggest(past, q), q).toBe('');
+  });
+
+  it('a part ends after the next /', () => {
+    expect(nextSegment('tes/deep/x.md')).toBe('tes/');
+    expect(nextSegment('/deep/x.md')).toBe('/deep/');
+    expect(nextSegment('my file.md')).toBe('my file.md');
+    expect(nextSegment('')).toBe('');
+  });
+
+  it('what is kept of a query', () => {
+    expect(pastQuery(parseQuery('no'), 'notes/a.md')).toBe('no');
+    expect(pastQuery(parseQuery(' no a:12'), 'notes/a.md')).toBe('no a');
+    expect(pastQuery(parseQuery('notes/'), 'notes/a.md')).toBe('/notes/a.md');
+    expect(pastQuery(parseQuery(''), 'a.md')).toBe('');
+  });
+});
+
+it('the query showing a file', () => {
+  const at = (dir: string, file: string | null, listed: boolean): string =>
+    placeQuery({ dir, file, listed });
+  expect(at('notes', 'notes/a.md', true)).toBe('notes/');
+  expect(at('notes', 'notes/a.txt', false)).toBe('notes/a.txt');
+  expect(at('', 'a.txt', false)).toBe('/a.txt');
+  expect(at('', null, false)).toBe('/');
 });

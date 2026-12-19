@@ -1,15 +1,16 @@
 //! The finder's commands (FINDER_SPEC §12), off the main thread. The root is
 //! always the calling window's, never an argument.
 
+use super::create::Plan;
 use super::filter::Rules;
 use super::preview::Preview;
 use super::registry::Registry;
-use super::{Finder, Reply, Status, external, paths};
+use super::{Finder, Place, Reply, Status, external, paths, root_around};
 use crate::app_commands::SettingsService;
 use crate::logs;
 use crate::state::StateStore;
 use crate::windows::Windows;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use tauri::{Emitter, Manager, State, WebviewWindow};
 
@@ -108,22 +109,87 @@ pub fn finder_open_external(window: WebviewWindow, path: String) -> Result<bool,
     external::open(&row_path(&window, &path)?)
 }
 
+/// Creates what `query` (without its `:line` suffix) names (§6); an error is
+/// the reason to show. The query is never logged.
+#[tauri::command(async)]
+pub fn finder_create(window: WebviewWindow, query: String) -> Result<Plan, String> {
+    finder(&window)?.create(&query)
+}
+
+/// A [`Place`], and the window's root when it had to change.
+#[derive(serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Moved {
+    #[serde(flatten)]
+    place: Place,
+    root: Option<String>,
+}
+
+/// Where the finder shows the active tab's `file`, or the folder `dir` of an
+/// untitled one (§4.4). Outside the root: the root changes with `change_root`,
+/// else `None`.
+#[tauri::command(async)]
+pub fn finder_place(
+    window: WebviewWindow,
+    file: Option<String>,
+    dir: String,
+    show_all: bool,
+    change_root: bool,
+) -> Result<Option<Moved>, String> {
+    let place = |f: &Finder| f.place(file.as_deref(), &dir, show_all);
+    if let Some(place) = place(&*finder(&window)?) {
+        return Ok(Some(Moved { place, root: None }));
+    }
+    if !change_root {
+        return Ok(None);
+    }
+    let root = root_around(file.as_deref().map(Path::new), Path::new(&dir))?;
+    let root = change_window_root(&window, root);
+    let place = place(&*finder(&window)?).ok_or("Couldn’t find the current file’s folder")?;
+    Ok(Some(Moved {
+        place,
+        root: Some(root),
+    }))
+}
+
+/// The past queries on this root, the last one first (§9.2).
+#[tauri::command(async)]
+pub fn finder_history(
+    window: WebviewWindow,
+    store: State<'_, StateStore>,
+) -> Result<Vec<String>, String> {
+    Ok(store.finder_queries(&finder(&window)?.root().to_string_lossy()))
+}
+
+/// A file was opened or created with `query`.
+#[tauri::command(async)]
+pub fn finder_record(
+    window: WebviewWindow,
+    store: State<'_, StateStore>,
+    query: String,
+) -> Result<(), String> {
+    store.add_finder_query(&finder(&window)?.root().to_string_lossy(), &query);
+    Ok(())
+}
+
+/// The window's root becomes `root` (canonical): its finder, every window's
+/// bar.
+fn change_window_root(window: &WebviewWindow, root: PathBuf) -> String {
+    let shown = root.to_string_lossy().into_owned();
+    window.state::<Windows>().set_root(window.label(), root);
+    window.state::<Registry>().release(window.label());
+    crate::window::emit_windows(window.app_handle());
+    logs::info(&format!("window root changed ({})", window.label()));
+    shown
+}
+
 /// "Open Other Folder…" (§4.4): the window's root becomes `root`.
 #[tauri::command]
-pub fn set_window_root(
-    window: WebviewWindow,
-    registry: State<'_, Registry>,
-    windows: State<'_, Windows>,
-    root: String,
-) -> Result<String, String> {
+pub fn set_window_root(window: WebviewWindow, root: String) -> Result<String, String> {
     let path = PathBuf::from(&root);
     if !path.is_dir() {
         return Err(format!("{root} isn't a folder"));
     }
     let path = path.canonicalize().unwrap_or(path);
-    windows.set_root(window.label(), path.clone());
-    registry.release(window.label());
-    crate::window::emit_windows(window.app_handle());
-    logs::info(&format!("window root changed ({})", window.label()));
-    Ok(path.to_string_lossy().into_owned())
+    Ok(change_window_root(&window, path))
 }

@@ -13,7 +13,7 @@ import { rank } from '../fuzzy';
 import { headingItems } from '../goto';
 import type { SourceHeading } from '../headings';
 import { tilde } from '../recent-pick';
-import type { Entry, FinderApi, Preview, Reply, Status } from './api';
+import type { Entry, FinderApi, Place, Plan, Preview, Reply, Status } from './api';
 import { fileIcon } from './icons';
 import {
   complete,
@@ -22,9 +22,13 @@ import {
   formatSize,
   keyAction,
   middleCut,
+  nextSegment,
   parentOf,
   parseQuery,
+  pastQuery,
   pieces,
+  placeQuery,
+  suggest,
   type Action,
   type Mode,
   type ParsedQuery,
@@ -40,6 +44,10 @@ export interface FinderHost {
   home: string;
   /** The active tab: its file (`null`: untitled) and its name. */
   current: () => { path: string | null; name: string } | null;
+  /** The active tab's file, or the folder an untitled one inherited. */
+  currentPlace: () => { file: string | null; dir: string } | null;
+  /** The window has another root. */
+  rootChanged: (root: string) => void;
   /** The files of the window's tabs. */
   openPaths: () => string[];
   /** The active document's headings; `null` where they can't be jumped to. */
@@ -64,6 +72,8 @@ export interface Position {
 type Row =
   | { kind: 'entry'; entry: Entry }
   | { kind: 'heading'; heading: SourceHeading; indent: number; hits: readonly number[] }
+  /** The last row: what the query would create (§6). */
+  | { kind: 'create'; plan: Plan }
   /** `:42` alone: the current file. */
   | { kind: 'line'; name: string; path: string | null };
 
@@ -113,6 +123,9 @@ function folderPath(path: string, spans: readonly Span[]): HTMLElement[] {
 export class Finder {
   private readonly backdrop = el('div', 'finder-backdrop');
   private readonly input = el('input', 'finder-input');
+  /** The suggestion, in grey behind the field: the text typed, unseen, before it. */
+  private readonly ghostTyped = el('span', 'finder-ghost-typed');
+  private readonly ghostRest = el('span', 'finder-ghost-rest');
   private readonly modeLabel = el('span', 'finder-mode');
   private readonly rootButton = el('button', 'finder-root');
   private readonly error = el('div', 'finder-error');
@@ -143,6 +156,14 @@ export class Finder {
   private rows: Row[] = [];
   private selected = -1;
   private opening = false;
+  /** Something is running that the next keys have to wait for. */
+  private busy = false;
+  /** Changes at each opening: what an older one started is dropped. */
+  private session = 0;
+  /** The past queries on this root (§9.2). */
+  private history: string[] = [];
+  private suggestion = '';
+  private composing = false;
   private indexingTimer: ReturnType<typeof setTimeout> | undefined;
 
   private previews = new Map<string, Preview>();
@@ -181,10 +202,13 @@ export class Finder {
       column.setAttribute('aria-label', label);
     }
     this.body.append(this.parentColumn, this.list, this.preview);
+    const ghost = el('div', 'finder-ghost', this.ghostTyped, this.ghostRest);
+    ghost.setAttribute('aria-hidden', 'true');
+    const field = el('div', 'finder-field', ghost, input);
     const popup = el(
       'div',
       'finder',
-      el('div', 'finder-head', this.modeLabel, input, this.rootButton),
+      el('div', 'finder-head', this.modeLabel, field, this.rootButton),
       this.error,
       this.body,
       el('div', 'finder-footer', this.hints, this.statusLine),
@@ -200,6 +224,17 @@ export class Finder {
   private listen(): void {
     const { input } = this;
     input.addEventListener('input', () => this.changed());
+    // Suggested only with the caret at the end.
+    document.addEventListener('selectionchange', () => {
+      if (this.shown) this.drawSuggestion();
+    });
+    for (const type of ['keyup', 'mouseup'])
+      input.addEventListener(type, () => this.drawSuggestion());
+    for (const type of ['compositionstart', 'compositionend'])
+      input.addEventListener(type, () => {
+        this.composing = type === 'compositionstart';
+        this.drawSuggestion();
+      });
     // App shortcuts already ran (capture phase): the rest stays in the field.
     input.addEventListener('keydown', (e) => e.stopPropagation());
     input.addEventListener('blur', () => {
@@ -240,8 +275,17 @@ export class Finder {
     return this.shown;
   }
 
-  /** Shows the finder on `query`; already open (another root): starts over. */
-  open(query: string, o?: OpenOptions): void {
+  /** "All files" is on (§7). */
+  get allFiles(): boolean {
+    return this.showAll;
+  }
+
+  /** Shows the finder on a query or a file; already open (another root): starts over. */
+  open(at: string | Place, o?: OpenOptions): void {
+    const query = typeof at === 'string' ? at : placeQuery(at);
+    this.session++;
+    this.busy = false;
+    this.composing = false;
     if (o) this.restoreFocus = o.restoreFocus;
     this.since = o?.since ?? null;
     this.indexLogged = false;
@@ -257,16 +301,31 @@ export class Finder {
     this.statusLine.textContent = '';
     this.previewing++;
     this.body.dataset.mode = parseQuery(query).mode;
-    const root = tilde(this.host.root(), this.host.home);
-    this.rootButton.title = `${this.host.root()}\nOpen Other Folder…`;
-    this.rootButton.replaceChildren(...folderPath(root, []));
     this.shown = true;
+    this.useRoot();
     if (!this.backdrop.isConnected) document.body.append(this.backdrop);
     this.input.focus();
-    this.go(query);
+    this.go(query, typeof at === 'string' ? null : at.file);
     if (this.since !== null)
       this.host.perfLog(`finder · field ${(performance.now() - this.since).toFixed(0)} ms`);
     for (const e of o?.early ?? []) if (this.shown) this.replay(e);
+  }
+
+  /** The window's root, shown, and its past queries. */
+  private useRoot(): void {
+    const root = this.host.root();
+    this.rootButton.title = `${root}\nOpen Other Folder…`;
+    this.rootButton.replaceChildren(...folderPath(tilde(root, this.host.home), []));
+    this.history = [];
+    const { session } = this;
+    this.api.history().then(
+      (list) => {
+        if (!this.shown || session !== this.session || root !== this.host.root()) return;
+        this.history = list;
+        this.drawSuggestion();
+      },
+      () => undefined, // no suggestions
+    );
   }
 
   close(restore = true): void {
@@ -286,7 +345,7 @@ export class Finder {
   // ── Keys (§9) ───────────────────────────────────────────────────────────
 
   /** A key of the window, before anyone else; `true` = taken. */
-  key(e: KeyboardEvent): boolean {
+  key(e: KeyboardEvent, waited = false): boolean {
     // 229: the key that ends a composition (WebKit).
     if (!this.shown || e.isComposing || e.keyCode === 229) return false;
     const action = keyAction(e, this.host.mac);
@@ -294,27 +353,39 @@ export class Finder {
       this.close();
       return true;
     }
-    if (this.later.length && (action || typed(e))) {
-      this.later.push(() => this.replay(e));
+    if (!waited && (this.later.length || this.busy) && (action || typed(e))) {
+      this.later.push(() => this.replay(e, true));
       return true;
     }
     if (!action) return false;
+    if (action === 'lineEnd') {
+      if (this.accept(this.suggestion)) return true;
+      if (!e.ctrlKey) return false;
+      this.input.setSelectionRange(this.input.value.length, this.input.value.length);
+      this.drawSuggestion();
+      return true;
+    }
+    // Without one: a word on macOS; elsewhere "Go Forward", not for now.
+    if (action === 'acceptSegment')
+      return this.accept(nextSegment(this.suggestion)) || !this.host.mac;
+    if (action === 'right' && this.accept(this.suggestion)) return true;
     if ((action === 'right' || action === 'left') && !this.caretAtEnd()) return false;
     if (action === 'left' && this.query.mode !== 'path') return false;
-    this.act(action);
+    this.act(action, waited);
     return true;
   }
 
-  /** A key that had to wait. */
-  private replay(e: KeyboardEvent): void {
+  /** A key that came too early; `waited`: its turn has come, others may follow. */
+  private replay(e: KeyboardEvent, waited = false): void {
     const text = typed(e);
-    if (this.key(e) || !text) return;
+    if (this.key(e, waited) || !text) return;
     const { input } = this;
     input.setRangeText(text, input.selectionStart ?? 0, input.selectionEnd ?? 0, 'end');
     this.changed();
   }
 
-  private act(action: Action): void {
+  /** `first`: before the keys still waiting, which were typed after it. */
+  private act(action: Action, first = false): void {
     switch (action) {
       case 'close':
         return this.close();
@@ -330,10 +401,13 @@ export class Finder {
         this.showAll = !this.showAll;
         return this.ask(this.selectedPath());
       case 'create':
+        return this.create();
       case 'nothing':
         return;
     }
-    this.later.push(() => this.actOnRows(action));
+    const run = (): void => this.actOnRows(action);
+    if (first) this.later.unshift(run);
+    else this.later.push(run);
     this.settle();
   }
 
@@ -358,6 +432,8 @@ export class Finder {
         return void this.activate(true);
       case 'complete':
         return this.complete();
+      case 'currentFolder':
+        return this.goToCurrent();
       case 'into':
       case 'right': {
         const entry = this.selectedEntry();
@@ -374,6 +450,35 @@ export class Finder {
   private caretAtEnd(): boolean {
     const { selectionStart, selectionEnd, value } = this.input;
     return selectionStart === value.length && selectionEnd === value.length;
+  }
+
+  // ── Suggestion (§9.2) ───────────────────────────────────────────────────
+
+  private drawSuggestion(): void {
+    const { input } = this;
+    const had = this.suggestion !== '';
+    const show = !this.composing && this.caretAtEnd();
+    this.suggestion = show ? suggest(this.history, input.value) : '';
+    this.ghostTyped.textContent = this.suggestion && input.value;
+    this.ghostRest.textContent = this.suggestion;
+    // The field has scrolled: nowhere to put it.
+    if (this.suggestion && this.ghostTyped.offsetWidth > input.clientWidth) {
+      this.suggestion = '';
+      this.ghostTyped.textContent = this.ghostRest.textContent = '';
+    }
+    if (had !== (this.suggestion !== '')) this.drawHints();
+  }
+
+  /** Adds `text`, of the suggestion shown, to the query; `false`: none. */
+  private accept(text: string): boolean {
+    if (!text || !this.caretAtEnd()) return false;
+    this.go(this.input.value + text);
+    return true;
+  }
+
+  private record(query: ParsedQuery, path: string): void {
+    const past = pastQuery(query, path);
+    if (past) this.api.record(past).catch(() => undefined);
   }
 
   private deleteSegment(): void {
@@ -422,6 +527,7 @@ export class Finder {
     this.query = parseQuery(this.input.value);
     this.showError(null);
     this.modeLabel.textContent = this.query.mode;
+    this.drawSuggestion();
     this.ask(want);
   }
 
@@ -455,6 +561,7 @@ export class Finder {
           this.reply = reply;
           this.drawn = drawn;
           this.rows = reply.entries.slice(0, MAX_ROWS).map((entry) => ({ kind: 'entry', entry }));
+          if (reply.create) this.rows.push({ kind: 'create', plan: reply.create });
           this.answer(seq, quiet, same);
           this.logAnswer(reply, quiet, t0);
           clearTimeout(this.indexingTimer);
@@ -475,13 +582,18 @@ export class Finder {
   /** The rows are those of the current query. */
   private answer(seq: number, quiet: boolean, same = false): void {
     this.answered = seq;
-    const at = this.rows.findIndex(
-      (r) => this.wanted !== null && r.kind === 'entry' && r.entry.path === this.wanted,
-    );
-    // The selected file is gone: its neighbor.
-    const fallback = quiet ? Math.max(this.selected, 0) : 0;
-    this.selected = Math.min(at < 0 ? fallback : at, this.rows.length - 1);
+    const { wanted, reply } = this;
+    const at = wanted === null ? -1 : this.rows.findIndex((r) => pathOf(r) === wanted);
     this.wanted = null;
+    if (at >= 0) this.selected = at;
+    else {
+      // The selected file is gone: its neighbor. The create row only when it
+      // is alone, and not while a search may still find files.
+      const others = this.rows.filter((r) => r.kind !== 'create').length;
+      const searching = reply?.mode === 'fuzzy' && reply.status.indexing;
+      const last = others || searching ? others - 1 : this.rows.length - 1;
+      this.selected = Math.min(quiet ? Math.max(this.selected, 0) : 0, last);
+    }
     if (same) this.drawSelection();
     else this.draw(quiet);
     this.settle();
@@ -490,7 +602,7 @@ export class Finder {
 
   /** Runs what waited for the answer; it may ask something else. */
   private settle(): void {
-    while (this.shown && this.answered === this.asked) {
+    while (this.shown && !this.busy && this.answered === this.asked) {
       const act = this.later.shift();
       if (!act) return;
       act();
@@ -527,8 +639,11 @@ export class Finder {
     return row?.kind === 'entry' ? row.entry : null;
   }
 
+  /** What to keep selected: the create row only when it was chosen among others. */
   private selectedPath(): string | null {
-    return this.selectedEntry()?.path ?? null;
+    const row = this.rows[this.selected];
+    if (!row || (row.kind === 'create' && this.rows.length === 1)) return null;
+    return pathOf(row);
   }
 
   private select(i: number): void {
@@ -543,10 +658,64 @@ export class Finder {
     this.select(wrap ? (to + n) % n : Math.min(Math.max(to, 0), n - 1));
   }
 
+  /** Runs `f`, the keys typed meanwhile kept for after it; shows its error. */
+  private hold(f: (current: () => boolean) => Promise<void>): void {
+    const { session } = this;
+    const current = (): boolean => this.shown && session === this.session;
+    this.busy = true;
+    f(current)
+      .catch((e: unknown) => {
+        if (current()) this.showError(message(e));
+      })
+      .finally(() => {
+        if (session !== this.session) return;
+        this.busy = false;
+        this.settle();
+      });
+  }
+
+  /** The path typed, whatever row is selected (§6). */
+  private create(): void {
+    const { query } = this;
+    if (query.mode === 'headings' || this.opening) return;
+    this.hold(async (current) => {
+      const { path, isDir } = await this.api.create(query.text);
+      if (!isDir) this.record(query, path);
+      if (!current()) return;
+      this.previews.clear();
+      if (isDir) return this.go(folderQuery(path));
+      const file = await this.api.path(path, this.host.openPaths());
+      if (!current()) return;
+      this.close();
+      this.host.openFile(file, { line: query.line, col: query.col }, false);
+    });
+  }
+
+  /** The current file in its folder, the root changed if it is outside (§4.4). */
+  goToCurrent(): void {
+    const tab = this.host.currentPlace();
+    if (!tab) return;
+    this.hold(async (current) => {
+      const place = await this.api.place(tab.file, tab.dir, this.showAll);
+      if (!place) return;
+      if (place.root !== null) this.host.rootChanged(place.root);
+      if (!current()) return;
+      if (place.root !== null) {
+        this.previews.clear();
+        this.useRoot();
+      }
+      this.go(placeQuery(place), place.file);
+    });
+  }
+
   private async activate(newWindow: boolean): Promise<void> {
     const row = this.rows[this.selected];
     if (!row) return;
     const at: Position = { line: this.query.line, col: this.query.col };
+    if (row.kind === 'create') {
+      if (!newWindow) this.create();
+      return;
+    }
     if (row.kind === 'heading') {
       if (newWindow) return;
       this.close();
@@ -568,9 +737,11 @@ export class Finder {
     if (this.opening) return;
     this.opening = true;
     const query = this.input.value;
+    const parsed = this.query;
     try {
       const path = entry.text ? await this.api.path(entry.path, this.host.openPaths()) : null;
       const opened = path !== null || (await this.api.openExternal(entry.path));
+      if (opened) this.record(parsed, entry.path);
       if (!this.shown) return;
       this.close();
       if (path !== null) this.host.openFile(path, at, newWindow);
@@ -594,7 +765,9 @@ export class Finder {
     const top = this.list.scrollTop;
     const items = this.rows.map((row, i) => this.drawRow(row, i));
     const note = this.note();
-    if (note) items.push(el('div', 'finder-message', note));
+    // The create row stays last.
+    if (note)
+      items.splice(this.reply?.create ? -1 : items.length, 0, el('div', 'finder-message', note));
     this.list.replaceChildren(...items);
     this.list.scrollTop = keepScroll ? top : 0;
     this.drawParent();
@@ -604,10 +777,8 @@ export class Finder {
   /** Why the list is empty, or cut. */
   private note(): string | null {
     const r = this.reply;
-    if (this.rows.length) {
-      const all = r?.entries.length ?? 0;
-      return all > MAX_ROWS ? `First ${count(MAX_ROWS)} of ${count(all)}` : null;
-    }
+    const all = r?.entries.length ?? this.rows.length;
+    if (all) return all > MAX_ROWS ? `First ${count(MAX_ROWS)} of ${count(all)}` : null;
     if (this.query.mode === 'headings') return 'No headings in the current file';
     if (!r) return null;
     if (r.mode === 'recent') return 'No recent files';
@@ -620,7 +791,13 @@ export class Finder {
   private drawRow(row: Row, i: number): HTMLElement {
     const out = el('div', 'finder-row');
     if (row.kind === 'entry') this.drawEntry(out, row.entry);
-    else if (row.kind === 'heading') {
+    else if (row.kind === 'create') {
+      const plus = el('span', 'finder-plus', '+');
+      plus.setAttribute('aria-hidden', 'true');
+      const path = created(row.plan);
+      out.title = path;
+      out.append(plus, el('span', 'finder-name', 'Create ', el('span', 'finder-strong', path)));
+    } else if (row.kind === 'heading') {
       const { heading, hits } = row;
       const text = heading.text || '(empty heading)';
       out.style.paddingLeft = `${12 + row.indent * 16}px`;
@@ -695,7 +872,7 @@ export class Finder {
 
   private drawSelection(): void {
     this.list.querySelector('[aria-selected="true"]')?.setAttribute('aria-selected', 'false');
-    const row = this.rows[this.selected] && this.list.children[this.selected];
+    const row = this.list.querySelector(`#finder-row-${this.selected}`);
     if (row) {
       row.setAttribute('aria-selected', 'true');
       row.scrollIntoView({ block: 'nearest' });
@@ -708,12 +885,14 @@ export class Finder {
     const { mac } = this.host;
     const ctrl = mac ? '⌃' : 'Ctrl+';
     const open = `${mac ? '↩' : 'Enter'} open`;
+    const create = `${mac ? '⌘↩' : 'Ctrl+Enter'} create`;
     const win = `${mac ? '⇧⌘↩' : 'Ctrl+Shift+Enter'} new window`;
     const tab = mac ? '⇥' : 'Tab';
     const all = `${ctrl}. ${this.showAll ? 'markdown only' : 'all files'}`;
     const keys: Record<Mode, string[]> = {
       path: [
         open,
+        create,
         `${tab} complete`,
         `${ctrl}L into`,
         `${ctrl}H up`,
@@ -721,11 +900,12 @@ export class Finder {
         win,
         all,
       ],
-      fuzzy: [open, `${tab} show in folder`, win, all],
+      fuzzy: [open, create, `${tab} show in folder`, win, all],
       recent: [open, `${tab} show in folder`, win],
       headings: [`${mac ? '↩' : 'Enter'} go to heading`],
     };
-    this.hints.textContent = [...keys[this.query.mode], 'Esc close'].join('   ');
+    const accept = this.suggestion ? ['→ accept', `${mac ? '⌥→' : 'Alt+→'} up to /`] : [];
+    this.hints.textContent = [...accept, ...keys[this.query.mode], 'Esc close'].join('   ');
   }
 
   private drawStatus(s: Status): void {
@@ -766,6 +946,11 @@ export class Finder {
   private showPreview(): void {
     clearTimeout(this.previewTimer);
     const seq = ++this.previewing;
+    const row = this.rows[this.selected];
+    if (row?.kind === 'create') {
+      this.drawPlan(row.plan);
+      return;
+    }
     const entry = this.selectedEntry();
     if (!entry) {
       this.preview.replaceChildren();
@@ -791,6 +976,21 @@ export class Finder {
         },
       );
     }, PREVIEW_DELAY);
+  }
+
+  private drawPlan(plan: Plan): void {
+    const head = el(
+      'div',
+      'finder-preview-head',
+      el('div', 'finder-strong', plan.isDir ? 'New folder' : 'New file'),
+      el('div', 'finder-muted', created(plan)),
+    );
+    const what = plan.isDir
+      ? 'Creates the folder, then shows it here.'
+      : 'Creates an empty file and opens it.';
+    const folders = plan.path.includes('/') ? ' Missing folders above it are created too.' : '';
+    this.preview.replaceChildren(head, el('div', 'finder-message', what + folders));
+    this.preview.scrollTop = 0;
   }
 
   private previewOf(entry: Entry, ...content: HTMLElement[]): void {
@@ -835,6 +1035,14 @@ export class Finder {
       this.previewOf(entry, ...rows);
     }
   }
+}
+
+/** A plan's path as shown. */
+const created = (p: Plan): string => (p.isDir ? `${p.path}/` : p.path);
+
+function pathOf(row: Row): string | null {
+  if (row.kind === 'entry') return row.entry.path;
+  return row.kind === 'create' ? row.plan.path : null;
 }
 
 /** The character a key types in a field, if any. */

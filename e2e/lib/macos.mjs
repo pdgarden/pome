@@ -103,6 +103,7 @@ export const KEY = {
   end: 119,
   up: 126,
   down: 125,
+  right: 124,
   digit: [29, 18, 19, 20, 21, 23, 22, 26, 28, 25],
 };
 

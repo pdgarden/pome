@@ -30,15 +30,15 @@ The finder creates files and folders from a typed path and suggests past queries
 
 ## Acceptance criteria
 
-- [ ] All the criteria of spec §14, 4, 5, 13 and 14 being new here.
-- [ ] An existing file is never changed or emptied by a creation, including when it appears between the plan and the creation, and when only the case differs on macOS.
-- [ ] A path through a symlink leading outside the root is refused **before** any folder is created.
-- [ ] `todo` → `todo.md`, `todo.txt` unchanged, `img.png` → `img.png.md`, `a/b/` → two folders and nothing opened, `notes/new:12` → `notes/new.md`.
-- [ ] `Mod+Alt+K N` starts in the current file's folder; on `/` when the file is untitled or outside the root.
-- [ ] `Ctrl+G`: file inside the root, outside it (with and without a repository, and in a repository that is the home folder), hidden by the rules, untitled with and without an inherited folder. Pressed while rows are pending, it is queued like the other keys.
-- [ ] A suggestion shows only with the caret at the end; `→` accepts it, `Alt+→` one segment; with none shown, `→` browses.
-- [ ] Two windows on one root don't lose each other's past queries; nothing typed in the finder is in the logs.
-- [ ] `npm run ci:local -- --visual` and `npm run e2e` green.
+- [x] All the criteria of spec §14, 4, 5, 13 and 14 being new here.
+- [x] An existing file is never changed or emptied by a creation, including when it appears between the plan and the creation, and when only the case differs on macOS.
+- [x] A path through a symlink leading outside the root is refused **before** any folder is created.
+- [x] `todo` → `todo.md`, `todo.txt` unchanged, `img.png` → `img.png.md`, `a/b/` → two folders and nothing opened, `notes/new:12` → `notes/new.md`.
+- [x] `Mod+Alt+K N` starts in the current file's folder; on `/` when the file is untitled or outside the root.
+- [x] `Ctrl+G`: file inside the root, outside it (with and without a repository, and in a repository that is the home folder), hidden by the rules, untitled with and without an inherited folder. Pressed while rows are pending, it is queued like the other keys.
+- [x] A suggestion shows only with the caret at the end; `→` accepts it, `Alt+→` one segment; with none shown, `→` browses.
+- [x] Two windows on one root don't lose each other's past queries; nothing typed in the finder is in the logs.
+- [x] `npm run ci:local -- --visual` and `npm run e2e` green.
 
 ## Tests
 
@@ -47,6 +47,8 @@ The finder creates files and folders from a typed path and suggests past queries
 - E2E: as in the scope.
 
 ## Owner check
+
+The release `.app` is rebuilt with this step. Claude checked the rest (E2E, light theme screenshots); left for you:
 
 - Create notes as you would in real use: a name alone, a path with new folders, a folder, a name that exists already.
 - `Mod+Alt+K N` from a file deep in a folder.

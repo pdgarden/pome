@@ -47,6 +47,36 @@ export function folderQuery(rel: string): string {
   return rel === '' || rel.startsWith('@') ? `/${rel}${rel && '/'}` : `${rel}/`;
 }
 
+/** The query showing a file in its folder, or the folder alone. */
+export function placeQuery(p: { dir: string; file: string | null; listed: boolean }): string {
+  const folder = folderQuery(p.dir);
+  // Hidden by the rules: only its whole path shows it (§4.1).
+  return p.file === null || p.listed ? folder : folder + p.file.slice(p.file.lastIndexOf('/') + 1);
+}
+
+/**
+ * What the most recent past query starting with `typed` adds to it (§9.2);
+ * `''`: nothing to suggest.
+ */
+export function suggest(history: readonly string[], typed: string): string {
+  if (typed === '' || typed === '/') return '';
+  const n = typed.length;
+  const start = typed.toLowerCase();
+  const found = history.find((h) => h.length > n && h.slice(0, n).toLowerCase() === start);
+  return found?.slice(n) ?? '';
+}
+
+/** `Alt+→`: the part of a suggestion up to its next `/`, included. */
+export function nextSegment(suggestion: string): string {
+  return /^\/*[^/]*\/?/.exec(suggestion)?.[0] ?? '';
+}
+
+/** What a file opened or created leaves in the past queries; `''`: nothing. */
+export function pastQuery(q: ParsedQuery, path: string): string {
+  if (q.mode === 'path') return `/${path}`;
+  return q.mode === 'fuzzy' ? q.text.trim() : '';
+}
+
 /** `Ctrl+W`: without the last path segment or word, as in a shell. */
 export function deleteSegment(text: string): string {
   return text.replace(/[^/ ]*[/ ]*$/, '');
@@ -187,6 +217,10 @@ export type Action =
   | 'clear'
   | 'toggleAll'
   | 'openFolder'
+  | 'currentFolder'
+  /** The suggestion (§9.2), whole or up to its next `/`. */
+  | 'lineEnd'
+  | 'acceptSegment'
   | 'selectAll'
   | 'close'
   /** Taken from everyone else, does nothing. */
@@ -201,6 +235,8 @@ const CTRL: Partial<Record<string, Action>> = {
   h: 'up',
   w: 'deleteSegment',
   u: 'clear',
+  g: 'currentFolder',
+  e: 'lineEnd',
 };
 
 const PLAIN: Partial<Record<string, Action>> = {
@@ -212,13 +248,16 @@ const PLAIN: Partial<Record<string, Action>> = {
   Tab: 'complete',
   ArrowRight: 'right',
   ArrowLeft: 'left',
+  End: 'lineEnd',
   Escape: 'close',
 };
 
 /** The finder's key (§9) an event stands for; `null`: not one of them. */
 export function keyAction(e: KeyEventLike, mac: boolean): Action | null {
   const s = eventStroke(e, mac);
-  if (!s || isAltGrText(e, mac) || s.alt) return null;
+  if (!s || isAltGrText(e, mac)) return null;
+  if (s.alt)
+    return s.key === 'ArrowRight' && !s.ctrl && !s.meta && !s.shift ? 'acceptSegment' : null;
   if (s.ctrl && !s.meta) {
     // The character, whatever `Shift` it takes (AZERTY).
     if (s.char === '.') return 'toggleAll';

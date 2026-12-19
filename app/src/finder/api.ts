@@ -44,7 +44,23 @@ export type Rows =
       message: string | null;
     };
 
-export type Reply = Rows & { status: Status };
+/** What a query would create. */
+export interface Plan {
+  path: string;
+  isDir: boolean;
+}
+
+/** `create`: when the query names nothing that exists. */
+export type Reply = Rows & { create: Plan | null; status: Status };
+
+/** Where a file is in the finder. */
+export interface Place {
+  dir: string;
+  /** The file to select; `null`: only its folder. */
+  file: string | null;
+  /** The folder's list shows the file. */
+  listed: boolean;
+}
 
 export type Preview =
   | { kind: 'text'; text: string; truncated: boolean }
@@ -63,6 +79,20 @@ export interface FinderApi {
   path: (path: string, open: string[]) => Promise<string>;
   /** `false`: the OS would run it, so it was shown in the file manager. */
   openExternal: (path: string) => Promise<boolean>;
+  /** Creates what the query names; rejects with the reason. */
+  create: (query: string) => Promise<Plan>;
+  /**
+   * The folder of `file`, or `dir` without one (absolute); outside the root,
+   * the window's root changes first (`root`).
+   */
+  place: (
+    file: string | null,
+    dir: string,
+    showAll: boolean,
+  ) => Promise<(Place & { root: string | null }) | null>;
+  /** The past queries on this root, the last one first. */
+  history: () => Promise<string[]>;
+  record: (query: string) => Promise<void>;
   /** The root's files or the index changed. */
   onChange: (f: () => void) => void;
 }
@@ -73,6 +103,10 @@ export const api: FinderApi = {
   preview: (path) => invoke('finder_preview', { path }),
   path: (path, open) => invoke('finder_path', { path, open }),
   openExternal: (path) => invoke('finder_open_external', { path }),
+  create: (query) => invoke('finder_create', { query }),
+  place: (file, dir, showAll) => invoke('finder_place', { file, dir, showAll, changeRoot: true }),
+  history: () => invoke('finder_history'),
+  record: (query) => invoke('finder_record', { query }),
   // On the window: a global listener hears the events of every window.
   onChange: (f) => void getCurrentWebviewWindow().listen('finder-changed', f),
 };

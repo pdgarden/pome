@@ -123,6 +123,8 @@ pome [options] [path[:line[:col]]]...
 | New window | `Mod+Shift+N` |
 | Open (native dialog, filters `.md .markdown .mdown .mkd .txt`, all files allowed) | `Mod+O` |
 | Go to File… (the finder, §4.3) | `Mod+P` |
+| New file in the current file's folder (the finder, `FINDER_SPEC.md` §6) | `Mod+Alt+K N` / File menu |
+| Go to the current file's folder (the finder, `FINDER_SPEC.md` §4.4) | palette (`file.goToCurrentFolder`); `Ctrl+G` in the finder |
 | Open recent (list in palette and menu, last 30) | `Mod+R` / menu |
 | Save | `Mod+S` |
 | Save as | `Mod+Shift+S` |
@@ -152,6 +154,8 @@ pome [options] [path[:line[:col]]]...
   - it opens on the root's folders and files, in columns with a preview; typing filters them, a path browses, a name without `/` (after `Ctrl+U`) searches every folder, an empty query lists the recent files;
   - it lists markdown files (`.md .markdown .mdown .mkd`), without those git ignores, hidden files and `node_modules`; the `finder.*` settings (§11) widen that, `Ctrl+.` shows every type;
   - `Enter` opens in a tab (rules of §4.2), `Mod+Shift+Enter` in a new window; `:42` (or `:42:7`) after a name opens at that line (and column); `@` lists the current file's headings (§5.6);
+  - `Mod+Enter` creates the path typed, a file (`.md` added) or a folder (ending with `/`), with its missing folders, never over an existing file;
+  - `Ctrl+G` goes to the current file's folder; when that is outside the root, the root becomes the file's repository or folder;
   - `Mod+O` in it, or a click on the root it shows, is "Open Other Folder…": the window's root changes (native folder dialog).
 - **Find in files** (`Mod+Shift+F`, SHOULD): search text / regex across the root's markdown files, results grouped by file with line previews; `Enter` opens at the match. Done with the ripgrep library (`grep` / `ignore` crates).
 
@@ -402,7 +406,7 @@ Tested with HTML snapshot tests on a corpus of documents (GFM spec examples, rea
 - `finder.showGitignored` (default `false`), `finder.showTrackedDotFolders` (default `false`), `finder.extraExtensions` (default `[]`: extensions without the dot, e.g. `["txt", "mdx"]`): what the finder lists besides markdown files (`FINDER_SPEC.md` §5, §10); live, the indexes in use are rebuilt.
 - **Defaults** MUST make the app good with no settings file.
 - **Session** (SHOULD, setting `restoreSession`, default on when launched without a file): windows, their tabs, order and active tab are restored on the next launch (with hot-exit buffers, §4.2). `pome file.md` with no running instance opens just that file (plus restored windows only if the setting is `always`).
-- **State** (not user-edited, app data folder): recent files, recently closed tabs, window geometry, split ratio, **per root folder** (LRU of 50) the file tabs of the last window closed with that root (§3; untitled buffers excluded), and **per file** (keyed by absolute path, LRU of 500 files): view and Zen (§6, §4.1; a `zen` stored before gate G1 as the view Zen was entered from reads as on), cursor / selections, scroll, folds, preview scroll. Reopening a file restores them (`:line` in the CLI wins for the cursor).
+- **State** (not user-edited, app data folder): recent files, recently closed tabs, window geometry, split ratio, **per root folder** (LRU of 50) the file tabs of the last window closed with that root (§3; untitled buffers excluded), per root folder (50) the finder's past queries (200, `FINDER_SPEC.md` §9.2; cleared with the recent files by "Clear Recently Opened"), and **per file** (keyed by absolute path, LRU of 500 files): view and Zen (§6, §4.1; a `zen` stored before gate G1 as the view Zen was entered from reads as on), cursor / selections, scroll, folds, preview scroll. Reopening a file restores them (`:line` in the CLI wins for the cursor).
 - **Portable mode** (MAY): if a `data/` folder exists next to the executable, settings and state are stored there (USB-stick use, like VS Code portable).
 - Read / write failures of settings or state are reported once (toast) and never block the app.
 

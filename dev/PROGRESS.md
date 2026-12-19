@@ -6,7 +6,7 @@ Living state of the implementation. Start every session with:
 
 ## Next step
 
-**Step F3**, create and finish (`dev/plan/F3-finder-create.md`); the owner's notes on F2 are done, the create row is next; `Ctrl+G` (current file's folder) was added to the brief. On `feat/finder`, the owner's Phase 9 feature branch (`AGENTS.md` → Git conventions).
+**Review gate Phase 9**: the owner uses the finder daily (checks in `dev/plan/F3-finder-create.md` → Owner check), notes in `dev/notes/FEEDBACK.md`; then the phase is compacted, one PR from `feat/finder`, `v0.4.0`.
 
 ## Sources of truth
 
@@ -73,7 +73,7 @@ Status: `todo` · `in progress` · `done` · `blocked` · `skipped`. Rows of fin
 | — | **Review gate Phase 8.5**: owner use, gate PR with CI baselines, `v0.3.0` | | done | 2026-12-12 | `chore(release): v0.3.0` (#16) |
 | F1 | **Phase 9**: finder backend (no UI); owner checks done | `dev/plan/F1` | done | 2026-12-16 | `feat(files): finder backend (step F1)` |
 | F2 | **Phase 9**: finder popup, replaces Quick Open | `dev/plan/F2` | done | 2026-12-16 | `feat(app): finder popup replaces quick open (step F2)` |
-| F3 | **Phase 9**: create files from the finder, finish | `dev/plan/F3` | in progress | | |
+| F3 | **Phase 9**: create files from the finder, finish | `dev/plan/F3` | done | 2026-12-16 | `feat(app): create files from the finder (step F3)` |
 | — | **Review gate Phase 9**: daily use by the owner, `v0.4.0` | | todo | | |
 | 37–39 | **Phase 10**: Windows & Linux hardening, CI / E2E, packaging | — | todo | | |
 
@@ -88,7 +88,7 @@ Nothing.
 One line each, with the step that should handle it (or `?`). Removed when done.
 
 - Finder opened on the home folder: `~/Library` fills the index (`~/work` not found by Fuzzy) and keeps the watcher busy (3–69 % CPU) → accepted by the owner, don't fix unless asked.
-- Finder: a hidden file named in full in Fuzzy mode (`ideas.txt`, no `/`) shows nothing; only Path mode finds it (§4.1). With the create row, F3 must not offer to create it → F3.
+- Finder: a hidden file named in full in Fuzzy mode (`ideas.txt`, no `/`) shows nothing, and no create row either; only Path mode finds it (§4.1) → `?`.
 - Finder: changes inside a linked folder that leads outside the root aren't watched (as Quick Open) → `?`.
 - Possible focus bug: `F6`, `Cmd+P`, `a`, `Esc` right after launch, then `d` did nothing in the preview in 4 of 13 runs, with the Mac in use during some; 0 of 72 with the Mac left alone (F2 screen checks), cause unknown → watch.
 - `measure-macos.mjs startup` times out when the user's `defaultView` is `rich` or `editor` (no preview paint) and leaves its app running: use a temp `HOME` with `"defaultView": "split"`, as `typing` does → `?`.
@@ -113,6 +113,7 @@ One line each, with the step that should handle it (or `?`). Removed when done.
 
 Newest first. Full logs (with each step's manual checks and numbers): `dev/archive/progress-phases-0-2.md`, `dev/archive/progress-phase-3.md`, `dev/archive/progress-phase-4.md`, `dev/archive/progress-phase-5.md`, `dev/archive/progress-phase-6.md`, `dev/archive/progress-phase-7.md`, `dev/archive/progress-phase-8.md`, `dev/archive/progress-phase-8.5.md`.
 
+- 2026-12-16 — **F3**: creation (`Mod+Enter`, create row, `Mod+Alt+K N`), `Ctrl+G`, past-query suggestions, guide; E2E `finder-create`, `finder-current`. Fixed an F2 freeze (three keys queued before an answer). Deviation: main bundle +1.1 KB over the phase (vs ≤ 1); E2E `layout-keys` skipped (needs the French layout).
 - 2026-12-16 — **F3, part 1** (owner's F2 notes): Dock launch / click opens the last folder used, home root indexed only on a search everywhere; E2E `dock-launch`. Remains: the rest of the brief.
 - 2026-12-16 — **F2**: finder popup in `app/src/finder/` takes over `Mod+P`, Quick Open removed; E2E `finder` + `finder-keys`. Screen checks pass, startup unchanged, the possible focus bug not reproduced (→ watch).
 - 2026-12-16 — **F1 owner check**: Quick Open E2E and the `finder.extraExtensions` checks pass; home folder measured: search balanced between threads (27 → ~9 ms), `~/Library` limits accepted by the owner.

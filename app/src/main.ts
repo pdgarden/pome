@@ -63,6 +63,7 @@ import { defaultKeymapFor } from './keymap';
 import { EDIT_COMMANDS } from './edit-commands';
 import { editInField } from './field-edit';
 import { jumpTo, sourceHeadings } from './headings';
+import type { Place } from './finder/api';
 import type { Finder } from './finder/popup';
 import { pushQuery, type FindHistoryStore } from './find-history';
 import type { FindHost } from './find-panel';
@@ -724,7 +725,9 @@ function registerCommands(): void {
     await openTargets([{ dir: activeDir() }]);
   });
   r('file.open', 'File: Open…', openFiles);
-  r('file.quickOpen', 'Go to File…', openFinder);
+  r('file.quickOpen', 'Go to File…', () => openFinder());
+  r('file.newInFolder', 'File: New File in Folder…', newInFolder);
+  r('file.goToCurrentFolder', 'Go to Current File’s Folder', goToCurrentFolder);
   r('file.openRecent', 'File: Open Recent…', openRecent);
   r('file.clearRecent', 'File: Clear Recently Opened', clearRecent);
   r('window.openFolder', 'File: Open Other Folder… (Window Root)', openOtherFolder);
@@ -2060,10 +2063,10 @@ async function copyDiagnostics(): Promise<void> {
   }
 }
 
-/** The finder (`Mod+P`, FINDER_SPEC), on the root folder. */
-async function openFinder(): Promise<void> {
+/** The finder (`Mod+P`, FINDER_SPEC), on the root folder or on `at()`. */
+async function openFinder(at?: () => Promise<Place | null>): Promise<void> {
   if (finder?.isOpen) {
-    finder.open('/'); // another root, or the menu
+    finder.open((await at?.()) ?? '/'); // another root, or the menu
     return;
   }
   if (finderKeys || overlayFocused()) return;
@@ -2073,8 +2076,9 @@ async function openFinder(): Promise<void> {
   // Keys typed before the field is there are for it, not the document.
   const early: KeyboardEvent[] = [];
   finderKeys = (e) => early.push(e) > 0;
+  let place: Place | null;
   try {
-    finder ??= await loadFinder();
+    [finder, place] = await Promise.all([finder ?? loadFinder(), at?.() ?? null]);
   } catch (e) {
     finderKeys = null;
     toasts.show(`Couldn’t open the finder: ${String(e)}`, { kind: 'error' });
@@ -2082,7 +2086,47 @@ async function openFinder(): Promise<void> {
   }
   const f = finder;
   finderKeys = (e) => f.key(e);
-  f.open('/', { restoreFocus, early, since });
+  f.open(place ?? '/', { restoreFocus, early, since });
+}
+
+/** The active tab's file, or the folder an untitled one inherited. */
+function currentPlace(): { file: string | null; dir: string } | null {
+  const t = cur();
+  const file = t?.session.doc.path ?? t?.diskOf ?? null;
+  const dir = file === null ? activeDir() : '';
+  return dir === null ? null : { file, dir };
+}
+
+const rootChanged = (root: string): void => {
+  windowRoot = root;
+  refreshStatus();
+};
+
+/** `Mod+Alt+K N`: the finder on the current file's folder, `/` outside the root. */
+async function newInFolder(): Promise<void> {
+  const file = currentPlace()?.file;
+  await openFinder(async () => {
+    if (!file) return null;
+    const args = { file, dir: '', showAll: false, changeRoot: false };
+    const place = await invoke<Place | null>('finder_place', args);
+    return place && { ...place, file: null };
+  });
+}
+
+/** The current file in the finder; the root follows when it is outside (Finder §4.4). */
+async function goToCurrentFolder(): Promise<void> {
+  if (finder?.isOpen) {
+    finder.goToCurrent();
+    return;
+  }
+  const at = currentPlace();
+  if (!at) return;
+  await openFinder(async () => {
+    const args = { ...at, showAll: finder?.allFiles ?? false, changeRoot: true };
+    const place = await invoke<(Place & { root: string | null }) | null>('finder_place', args);
+    if (place?.root) rootChanged(place.root);
+    return place;
+  });
 }
 
 async function loadFinder(): Promise<Finder> {
@@ -2106,6 +2150,8 @@ async function loadFinder(): Promise<Finder> {
           ? { path: tab.session.doc.path, name: labels().get(tab.id) ?? 'Untitled' }
           : null;
       },
+      currentPlace,
+      rootChanged,
       openPaths,
       headings: () => (view && views?.state.view !== 'preview' ? sourceHeadings(view.state) : null),
       openFile: (path, pos, newWindow) =>
@@ -2162,12 +2208,11 @@ async function openOtherFolder(): Promise<void> {
   });
   if (typeof picked !== 'string') return;
   try {
-    windowRoot = await invoke<string>('set_window_root', { root: picked });
+    rootChanged(await invoke<string>('set_window_root', { root: picked }));
   } catch (e) {
     toasts.show(`Couldn’t use that folder: ${String(e)}`, { kind: 'error' });
     return;
   }
-  refreshStatus();
   await openFinder();
 }
 
