@@ -50,7 +50,10 @@ Rust, on temp folders: the backend list of spec §14 → Tests, minus creation. 
 
 ## Owner check
 
-Nothing to try in the app. Read the numbers in `dev/notes/MEASUREMENTS.md` if you like, the home folder ones above all.
+Nothing to try in the app. Read the numbers in `dev/notes/MEASUREMENTS.md` if you like. Two checks Claude couldn't do (both need you at the screen):
+
+- [ ] Quick Open unchanged, screen unlocked: `npm run e2e -- quick-open` (the release `.app` is built).
+- [ ] The whole home folder: `FINDER_BENCH_ROOT=$HOME FINDER_BENCH_WATCH=30 cargo test --release -p pome finder::bench::a_real -- --ignored --nocapture`. macOS asks the terminal for access to protected folders; the walk waits for each answer (allow or refuse), so run it twice and keep the second run. Worry if indexing takes minutes or the watched CPU is above a few %: the fallbacks are in `FINDER_SPEC.md` §17.
 
 ## Notes and pitfalls
 

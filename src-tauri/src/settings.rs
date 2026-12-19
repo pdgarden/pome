@@ -30,6 +30,9 @@ pub enum Kind {
     Trigger(&'static str),
     /// A non-empty list of distinct views (`cycleViews`), this default.
     Views(&'static [&'static str]),
+    /// A list of file extensions without the dot (`finder.extraExtensions`);
+    /// default `[]`.
+    Extensions,
 }
 
 /// The color themes (EDITOR_SPEC §10), in the order `theme.cycle` steps through.
@@ -342,6 +345,25 @@ pub const DEFS: &[Def] = &[
                       only where the cursor is. Images, math, diagrams and tables stay drawn.",
     },
     Def {
+        key: "finder.showGitignored",
+        kind: Kind::Bool(false),
+        description: "The finder also lists files ignored by git. Files matched by a `.ignore` \
+                      file stay hidden, and so do `node_modules`, `target`, `dist`, `build`, \
+                      `venv`, `site-packages` and `__pycache__`.",
+    },
+    Def {
+        key: "finder.showTrackedDotFolders",
+        kind: Kind::Bool(false),
+        description: "The finder also lists dot folders holding a file tracked by git \
+                      (`.github`, `.claude`…). Needs `git`.",
+    },
+    Def {
+        key: "finder.extraExtensions",
+        kind: Kind::Extensions,
+        description: "More file extensions the finder lists besides markdown, without the dot, \
+                      e.g. `[\"txt\", \"mdx\"]`.",
+    },
+    Def {
         key: "app.restoreFolderTabs",
         kind: Kind::Bool(true),
         description: "`pome folder` (and `pome` alone, for the current folder) reopens the \
@@ -371,7 +393,7 @@ impl Kind {
             Kind::Bool(b) => json!(b),
             Kind::Enum(_, d) | Kind::Text(d) | Kind::Trigger(d) => json!(d),
             Kind::Number { default, .. } => json!(default),
-            Kind::Columns => json!([]),
+            Kind::Columns | Kind::Extensions => json!([]),
             Kind::Views(d) => json!(d),
         }
     }
@@ -392,6 +414,9 @@ impl Kind {
                         .is_some_and(|n| n.fract() == 0.0 && (1.0..=1000.0).contains(&n))
                 })
             }),
+            Kind::Extensions => v
+                .as_array()
+                .is_some_and(|a| a.iter().all(|x| x.as_str().is_some_and(is_extension))),
             Kind::Views(_) => v.as_array().is_some_and(|a| {
                 !a.is_empty()
                     && a.iter().enumerate().all(|(i, x)| {
@@ -409,12 +434,23 @@ impl Kind {
             Kind::Text(_) => "a non-empty string".into(),
             Kind::Trigger(_) => "2 or 3 characters without spaces, or \"\" (off)".into(),
             Kind::Columns => "a list of columns from 1 to 1000, e.g. [80, 100]".into(),
+            Kind::Extensions => {
+                "a list of file extensions without the dot, e.g. [\"txt\", \"mdx\"]".into()
+            }
             Kind::Views(_) => format!(
                 "a non-empty list of distinct views among {}",
                 quoted_list(VIEWS)
             ),
         }
     }
+}
+
+/// A file extension as written in the settings: no dot, no separator.
+fn is_extension(s: &str) -> bool {
+    !s.is_empty()
+        && !s
+            .chars()
+            .any(|c| matches!(c, '.' | '/' | '\\') || c.is_whitespace())
 }
 
 fn quoted_list(values: &[&str]) -> String {
@@ -459,6 +495,15 @@ impl Parsed {
             .and_then(Value::as_str)
             .unwrap_or_default()
             .to_string()
+    }
+
+    /// The strings of a list setting.
+    pub fn texts(&self, key: &str) -> Vec<String> {
+        let list = self.values.get(key).and_then(Value::as_array);
+        list.into_iter()
+            .flatten()
+            .filter_map(|v| v.as_str().map(str::to_owned))
+            .collect()
     }
 
     pub fn bool(&self, key: &str) -> bool {
@@ -578,6 +623,13 @@ pub fn schema() -> Value {
                 p.insert(
                     "items".into(),
                     json!({ "type": "integer", "minimum": 1, "maximum": 1000 }),
+                );
+            }
+            Kind::Extensions => {
+                p.insert("type".into(), json!("array"));
+                p.insert(
+                    "items".into(),
+                    json!({ "type": "string", "pattern": r"^[^./\\\s]+$" }),
                 );
             }
             Kind::Views(_) => {
@@ -864,6 +916,36 @@ mod tests {
         }
         let s = schema();
         assert_eq!(s["properties"]["cycleViews"]["items"]["enum"], json!(VIEWS));
+    }
+
+    #[test]
+    fn finder_settings() {
+        let p = parse("{}");
+        assert_eq!(p["finder.showGitignored"], false);
+        assert_eq!(p["finder.showTrackedDotFolders"], false);
+        assert_eq!(p["finder.extraExtensions"], json!([]));
+        let p = parse(r#"{"finder": {"showGitignored": true, "extraExtensions": ["txt", "MDX"]}}"#);
+        assert!(p.warnings.is_empty(), "{:?}", p.warnings);
+        assert!(p.bool("finder.showGitignored"));
+        assert_eq!(p.texts("finder.extraExtensions"), ["txt", "MDX"]);
+        for bad in [
+            r#"[".txt"]"#,
+            r#"["a/b"]"#,
+            r#"[""]"#,
+            r#"["a b"]"#,
+            "[1]",
+            r#""txt""#,
+        ] {
+            let p = parse(&format!(r#"{{"finder.extraExtensions": {bad}}}"#));
+            assert_eq!(p.warnings.len(), 1, "{bad}: {:?}", p.warnings);
+            assert!(p.warnings[0].contains("without the dot"));
+            assert_eq!(p["finder.extraExtensions"], json!([]));
+        }
+        let s = schema();
+        assert_eq!(
+            s["properties"]["finder.extraExtensions"]["items"]["type"],
+            "string"
+        );
     }
 
     #[test]

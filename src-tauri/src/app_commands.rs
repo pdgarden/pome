@@ -136,6 +136,8 @@ impl SettingsService {
             let service = app2.state::<SettingsService>();
             let (parsed, _) = settings::load(&service.path);
             apply_perf(&parsed);
+            app2.state::<crate::finder::registry::Registry>()
+                .set_rules(&crate::finder::filter::Rules::from_settings(&parsed));
             logs::info("settings changed");
             *service
                 .current

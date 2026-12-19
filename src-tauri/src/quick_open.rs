@@ -430,6 +430,7 @@ pub fn quick_open_stop(window: tauri::WebviewWindow, index: tauri::State<'_, Fil
 pub fn set_window_root(
     window: tauri::WebviewWindow,
     index: tauri::State<'_, FileIndex>,
+    finder: tauri::State<'_, crate::finder::registry::Registry>,
     windows: tauri::State<'_, crate::windows::Windows>,
     root: String,
 ) -> Result<String, String> {
@@ -440,6 +441,7 @@ pub fn set_window_root(
     let path = path.canonicalize().unwrap_or(path);
     index.release(window.label());
     windows.set_root(window.label(), path.clone());
+    finder.release(window.label());
     crate::window::emit_windows(tauri::Manager::app_handle(&window));
     logs::info(&format!("window root changed ({})", window.label()));
     Ok(path.to_string_lossy().into_owned())

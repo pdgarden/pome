@@ -6,7 +6,7 @@ Living state of the implementation. Start every session with:
 
 ## Next step
 
-**Step F1**, finder backend (`dev/plan/F1-finder-backend.md`), on the owner's Phase 9 feature branch (`AGENTS.md` → Git conventions).
+**Step F2**, finder popup (`dev/plan/F2-finder-popup.md`), on `feat/finder`, the owner's Phase 9 feature branch (`AGENTS.md` → Git conventions).
 
 ## Sources of truth
 
@@ -71,7 +71,8 @@ Status: `todo` · `in progress` · `done` · `blocked` · `skipped`. Rows of fin
 | — | **Review gate Rich**: `rich.enabled` default on, `v0.2.0` | | done | 2026-12-11 | `chore(release): v0.2.0` (#13) |
 | P1–P3 | **Phase 8.5**: tab / window keys, window bar, one theme list, emoji popup, visual flake, owner checks passed | `dev/plan/P1`–`P3` | done | 2026-12-12 | `fix(editor): keep an emoji ending a rich grid cell inside its box` |
 | — | **Review gate Phase 8.5**: owner use, gate PR with CI baselines, `v0.3.0` | | done | 2026-12-12 | `chore(release): v0.3.0` (#16) |
-| F1–F3 | **Phase 9**: finder (backend, popup, create + finish), replaces Quick Open | `dev/plan/F1`–`F3` | todo | | |
+| F1 | **Phase 9**: finder backend (no UI); two owner checks open | `dev/plan/F1` | done | 2026-12-16 | `feat(files): finder backend (step F1)` |
+| F2–F3 | **Phase 9**: finder popup, create + finish; replaces Quick Open | `dev/plan/F2`–`F3` | todo | | |
 | — | **Review gate Phase 9**: daily use by the owner, `v0.4.0` | | todo | | |
 | 37–39 | **Phase 10**: Windows & Linux hardening, CI / E2E, packaging | — | todo | | |
 
@@ -79,12 +80,14 @@ Backlog items pulled into a release get a row here (e.g. `B1`) placed where they
 
 ## Blocked / waiting on the owner
 
-- None.
+- F1 owner check (brief): `npm run e2e -- quick-open` (the screen was locked) and the finder's index on the whole home folder (macOS permission prompts). Doesn't block F2.
 
 ## Open follow-ups
 
 One line each, with the step that should handle it (or `?`). Removed when done.
 
+- Finder: a hidden file named in full in Fuzzy mode (`ideas.txt`, no `/`) shows nothing; only Path mode finds it (§4.1). With the create row, F3 must not offer to create it → F3.
+- Finder: changes inside a linked folder that leads outside the root aren't watched (as Quick Open) → `?`.
 - `Ctrl+PageDown` from a focused preview scrolled it by a page (seen in part 1); not reproduced in 22 with real key events → watch.
 - Print (WebKit limits): no code block backgrounds, a heading can end a page → accept or revisit after 0.1.
 - Raw HTML can forge `class="code"` / `data-*` (treated as hints only); single-line `$$x$$` renders inline → `?`.
@@ -104,6 +107,7 @@ One line each, with the step that should handle it (or `?`). Removed when done.
 
 Newest first. Full logs (with each step's manual checks and numbers): `dev/archive/progress-phases-0-2.md`, `dev/archive/progress-phase-3.md`, `dev/archive/progress-phase-4.md`, `dev/archive/progress-phase-5.md`, `dev/archive/progress-phase-6.md`, `dev/archive/progress-phase-7.md`, `dev/archive/progress-phase-8.md`, `dev/archive/progress-phase-8.5.md`.
 
+- 2026-12-16 — **F1**: finder backend in `src-tauri/src/finder/` (rules + three `finder.*` settings, index, watcher, per-root registry, listing, search, recent, preview, three commands); targets of §12 met, Quick Open untouched. Open: E2E and whole home folder (Blocked).
 - 2026-12-16 — **Plan**: finder adopted as Phase 9 (F1–F3, owner), Windows / Linux becomes Phase 10 (37–39 keep their numbers); briefs F1–F3 written, prototype copied to `dev/reference/finder/`.
 - 2026-12-12 — **Review gate 8.5 passed**; history rewritten one commit per step (PR #15, rebase-merged), CI's visual baselines identical to P3's; **`v0.3.0` released** (PR #16, universal `.dmg`).
 - 2026-12-12 — **Review gate 8.5**: owner used the app, happy, no notes; memory A/B vs `v0.2.0` (no leak); release notes links made absolute at the tag; phase compacted.

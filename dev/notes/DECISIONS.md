@@ -26,3 +26,10 @@
 - 2026-12-16 · plan · Finder (backlog, gate 5) becomes Phase 9 (F1–F3), Windows / Linux Phase 10 (37–39 kept, so references hold) · owner wants it first; the per-platform pass then covers it once · `FINDER_SPEC.md` §16
 - 2026-12-16 · plan · Finder: typing after `Mod+P` filters the root folder (everywhere = `Ctrl+U` first), proposals 6–10 accepted · owner · `FINDER_SPEC.md` §16
 - 2026-12-16 · plan · Phase 9 on one feature branch, merged by one PR at the gate · owner: `main` never holds a half-built finder · `AGENTS.md`
+- 2026-12-16 · F1 · `nucleo-matcher` 0.3 (MPL-2.0) confirmed for an MIT app: used unmodified, the copyleft stays on its own files, and Tauri already brings MPL-2.0 crates · Finder §12
+- 2026-12-16 · F1 · Without its `unicode-segmentation` feature (match positions would count graphemes); matches go to the frontend as merged `[start, end)` ranges in UTF-16 units
+- 2026-12-16 · F1 · Every partial walk (one folder, a moved-in folder, the watcher's checks) starts at the root and goes straight to its folder · same ignore files, symlink loops and hidden parents as the full walk
+- 2026-12-16 · F1 · One thread per root owns the watcher and every index change; a rebuild keeps the old index until the new one is ready, new settings empty it at once
+- 2026-12-16 · F1 · `git ls-files` cached per root, not per process: each root has to see the change; a repository around the root is checked by its index time at each query
+- 2026-12-16 · F1 · Once the walk stopped at 50 000, a folder with nothing found is shown without a count · it may hold files never reached · Finder §4.1
+- 2026-12-16 · F1 · `finder-changed` is also sent when a listed file is only written · the popup's previews would be stale · F2 listens on its own window (a global listener hears every window's)
