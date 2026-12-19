@@ -117,7 +117,7 @@ The query is split at its **last `/`**: the left part is the **folder**, the rig
 | Ignored files (`.gitignore`, global excludes, `.git/info/exclude`; also outside a repository) | hidden | `finder.showGitignored` |
 | Files matched by a `.ignore` file (also read by ripgrep, fd…) | hidden | — |
 | Files matched by a `.pomeignore` file (read by pome alone; wins over `.ignore` and `.gitignore`, so `!dir/` shows a folder they hide) | hidden | — (the way to hide something from pome only) |
-| Dot files | hidden | — |
+| Dot files | hidden | `finder.showDotFiles` (only in folders that are listed: a dot folder still needs `finder.showTrackedDotFolders`) |
 | Dot folders | hidden | `finder.showTrackedDotFolders`: folders holding a git-tracked file (`.github/`, `.claude/`) are shown. `.git` never is |
 | `node_modules` | hidden | — |
 | `__pycache__`, `venv`, `site-packages`, `target`, `dist`, `build` | as any folder | hidden when `finder.showGitignored` is on, since `.gitignore` no longer keeps them out |
@@ -253,9 +253,10 @@ As in zsh-autosuggestions: the most recent past query starting with what is type
 | `finder.defaultMode` | `"browse"` | the mode it opens in: `browse` or `search` (§4) |
 | `finder.showGitignored` | `false` | list files ignored by git |
 | `finder.showTrackedDotFolders` | `false` | list dot folders that git tracks a file in |
+| `finder.showDotFiles` | `false` | list dot files (`.notes.md`) |
 | `finder.extraExtensions` | `[]` | more extensions to list, without the dot, e.g. `["txt", "mdx"]` |
 
-Applied live, in the schema, errors reported as for any setting (E §11). The last three together give what the prototype lists:
+Applied live, in the schema, errors reported as for any setting (E §11). `finder.showGitignored`, `finder.showTrackedDotFolders` and `finder.extraExtensions` together give what the prototype lists:
 
 ```jsonc
 "finder.showGitignored": true,

@@ -113,6 +113,7 @@ Only markdown files are listed, without hidden files, `node_modules` and what gi
 {
   "finder.showGitignored": true, // files git ignores
   "finder.showTrackedDotFolders": true, // .github/, .claude/… when git tracks a file in them
+  "finder.showDotFiles": true, // .notes.md and other files whose name starts with a dot
   "finder.extraExtensions": ["txt", "mdx"],
 }
 ```

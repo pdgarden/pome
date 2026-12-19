@@ -364,6 +364,12 @@ mod tests {
         let (new, gone) = added(Rules::new(false, true, &[]));
         assert_eq!(new, [".github/pr.md", ".github/untracked.md"]);
         assert!(gone.is_empty());
+        let (new, gone) = added(Rules::default().with_dot_files(true));
+        assert_eq!(new, [".notes.md"], "dot files, no dot folder");
+        assert!(gone.is_empty());
+        let (new, gone) = added(Rules::new(false, true, &[]).with_dot_files(true));
+        assert_eq!(new, [".github/pr.md", ".github/untracked.md", ".notes.md"]);
+        assert!(gone.is_empty());
         let (new, gone) = added(Rules::new(false, false, &["txt".into(), "mdx".into()]));
         assert_eq!(new, ["notes/ideas.txt", "notes/page.mdx"]);
         assert!(gone.is_empty());
@@ -444,6 +450,7 @@ mod tests {
             Rules::default(),
             Rules::new(true, false, &[]),
             Rules::new(false, true, &["txt".into()]),
+            Rules::default().with_dot_files(true),
         ] {
             let f = Filter::new(rules);
             let full = paths(&indexed(&r, &f), true);
