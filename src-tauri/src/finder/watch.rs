@@ -123,6 +123,17 @@ impl Visible<'_> {
     }
 }
 
+/// The rules show `rel` (it exists).
+pub fn visible(filter: &Filter, root: &Path, rel: &str) -> bool {
+    let names = HashMap::new();
+    Visible {
+        filter,
+        root,
+        names,
+    }
+    .check(rel)
+}
+
 /// The same paths seen through the links to folders that lead to them.
 fn through_links(index: &Index, root: &Path, burst: &mut HashMap<PathBuf, bool>) {
     let mut more = Vec::new();

@@ -70,6 +70,7 @@ const WINDOWLESS: &[(&str, bool)] = &[
     ("window.new", false),
     ("file.open", true),
     ("file.quickOpen", true),
+    ("file.newInFolder", true),
     ("file.openRecent", true),
     ("settings.open", true),
     ("settings.openKeybindings", true),
@@ -106,6 +107,7 @@ pub fn model() -> Vec<(&'static str, Vec<Entry>)> {
             "File",
             vec![
                 Cmd("file.new", "New File"),
+                Cmd("file.newInFolder", "New File in Folder…"),
                 Cmd("window.new", "New Window"),
                 Sep,
                 Cmd("file.open", "Open…"),

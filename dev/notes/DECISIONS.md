@@ -47,3 +47,7 @@
 - 2026-12-16 · F3 · Home is skipped when picking that folder, and at quit the focused window's folder counts as last · a fallback to home would stick; windows close in any order · E §3
 - 2026-12-16 · F3 · A root holding the home folder is indexed and watched only from the first Fuzzy search · browsing and recent files read the disk; ~20 s CPU and a busy watcher otherwise · Finder §5.1
 - 2026-12-16 · F3 · `Ctrl+G` / `file.goToCurrentFolder`: the finder goes to the active file's folder, the root changes only if the file is outside it · owner request; a root per folder would narrow the search · Finder §4.4
+- 2026-12-16 · F3 · The create row isn't selected while a Fuzzy search still indexes; a refresh moves the selection to a file found unless the row was chosen · `Enter` would create what is about to be found · Finder §6
+- 2026-12-16 · F3 · `finder_create` adds the file to the index itself (if the rules show it), the one exception to "one thread makes every change" · at once, not after the watcher's 0.2 s; a build in progress gets the watcher's event after · Finder §6
+- 2026-12-16 · F3 · Folders are created one by one and removed if the creation fails · a name too long would leave its folders behind · Finder §6
+- 2026-12-16 · F3 · A queued key is replayed past the queue check (F2 bug: three keys or more typed before an answer went round forever and froze the window) · Finder §9

@@ -39,6 +39,37 @@
   color: var(--muted-fg);
 }
 
+.finder-field {
+  position: relative;
+  display: flex;
+  flex: 1;
+  min-width: 0;
+}
+
+/* Same box and font as the field, over it: the suggestion follows its text. */
+.finder-ghost {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  padding: 2px 0;
+  font:
+    14px / 20px ui-monospace,
+    SFMono-Regular,
+    Menlo,
+    monospace;
+  text-overflow: ellipsis;
+  white-space: pre;
+  pointer-events: none;
+}
+
+.finder-ghost-typed {
+  visibility: hidden;
+}
+
+.finder-ghost-rest {
+  color: var(--muted);
+}
+
 .finder-input {
   flex: 1;
   min-width: 0;
@@ -227,6 +258,13 @@
 
 .finder-icon svg {
   display: block;
+}
+
+.finder-plus {
+  flex: none;
+  width: 16px;
+  color: var(--muted-fg);
+  text-align: center;
 }
 
 .finder-message {

@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { Entry, FinderApi, Preview, Reply } from './api';
+import type { Entry, FinderApi, Plan, Preview, Reply } from './api';
 import { Finder, type FinderHost } from './popup';
 
 const entry = (path: string, more: Partial<Entry> = {}): Entry => ({
@@ -27,9 +27,9 @@ const LISTS: Record<string, Partial<Extract<Reply, { mode: 'path' }>>> = {
 };
 
 function replyTo(query: string): Reply {
-  if (query === '') return { mode: 'recent', entries: [entry('b.md')], status };
+  if (query === '') return { mode: 'recent', entries: [entry('b.md')], create: null, status };
   if (!query.includes('/'))
-    return { mode: 'fuzzy', entries: [entry('notes/x.md'), entry('a.md')], status };
+    return { mode: 'fuzzy', entries: [entry('notes/x.md'), entry('a.md')], create: null, status };
   return {
     mode: 'path',
     dir: '',
@@ -38,6 +38,7 @@ function replyTo(query: string): Reply {
     parentEntries: [],
     entries: [],
     message: null,
+    create: null,
     ...LISTS[query],
     status,
   };
@@ -83,6 +84,8 @@ beforeEach(() => {
     home: '/h',
     root: () => '/h/work',
     current: () => ({ path: '/h/work/a.md', name: 'a.md' }),
+    currentPlace: () => ({ file: '/h/work/a.md', dir: '' }),
+    rootChanged: vi.fn(),
     openPaths: () => ['/h/work/a.md'],
     headings: () => [
       { level: 1, text: 'Intro', line: 1, from: 0 },
@@ -103,6 +106,17 @@ beforeEach(() => {
     ),
     path: vi.fn((p: string) => Promise.resolve(`/h/work/${p}`)),
     openExternal: vi.fn(() => Promise.resolve(true)),
+    create: vi.fn((q: string): Promise<Plan> =>
+      Promise.resolve({
+        path: q.replace(/^\/|\/$/g, '') + (q.endsWith('/') ? '' : '.md'),
+        isDir: q.endsWith('/'),
+      }),
+    ),
+    place: vi.fn(() =>
+      Promise.resolve({ dir: 'notes', file: 'notes/x.md', listed: true, root: null }),
+    ),
+    history: vi.fn(() => Promise.resolve([])),
+    record: vi.fn(() => Promise.resolve()),
     onChange: (f) => {
       changed = f;
     },
@@ -184,8 +198,8 @@ describe('answers', () => {
     vi.mocked(api.query).mockImplementation(() => new Promise((r) => answers.push(r)));
     type('old');
     type('new');
-    answers[1]?.({ mode: 'fuzzy', entries: [entry('new.md')], status });
-    answers[0]?.({ mode: 'fuzzy', entries: [entry('old.md')], status });
+    answers[1]?.({ mode: 'fuzzy', entries: [entry('new.md')], create: null, status });
+    answers[0]?.({ mode: 'fuzzy', entries: [entry('old.md')], create: null, status });
     await flush();
     expect(rows()).toEqual(['new.md']);
   });
@@ -210,6 +224,18 @@ describe('answers', () => {
     expect(press('x')).toBe(true);
     await flush();
     expect(input().value).toBe('/notes/x');
+  });
+
+  it('many keys behind a waiting one: each in its turn', async () => {
+    await open();
+    type('/no');
+    press('Tab');
+    for (const key of ['x', 'y']) press(key);
+    ctrl('u');
+    for (const key of ['a', 'b', 'c']) press(key);
+    for (let i = 0; i < 8; i++) await flush();
+    expect(input().value).toBe('abc');
+    expect(vi.mocked(api.query).mock.calls.map((c) => c[0])).toContain('/notes/xy');
   });
 
   it('a change on the disk keeps the selection on its path', async () => {
@@ -299,12 +325,248 @@ describe('opening', () => {
     type('x');
     expect(error?.hidden).toBe(true);
   });
+});
 
-  it('Mod+Enter does nothing yet, and nobody else gets it', async () => {
+const modEnter = (): boolean => press('Enter', { metaKey: true });
+const errorText = (): string | null | undefined =>
+  document.querySelector('.finder-error')?.textContent;
+
+describe('creating', () => {
+  const plan = (path: string, isDir = false): Plan => ({ path, isDir });
+  const fuzzy = (entries: Entry[], create: Plan | null, indexing = false): Reply => ({
+    mode: 'fuzzy',
+    entries,
+    create,
+    status: { ...status, indexing },
+  });
+  const CREATE = 'Create new.md';
+
+  it('Mod+Enter creates the path typed, whatever row is selected', async () => {
     await open();
-    expect(press('Enter', { metaKey: true })).toBe(true);
+    type('/no:12');
     await flush();
-    expect(finder.isOpen).toBe(true);
+    expect(selected()).toBe('notes/');
+    expect(modEnter()).toBe(true);
+    await flush();
+    expect(api.create).toHaveBeenCalledWith('/no');
+    expect(host.openFile).toHaveBeenCalledWith('/h/work/no.md', { line: 12, col: null }, false);
+    expect(finder.isOpen).toBe(false);
+  });
+
+  it('a folder is browsed, the keys typed meanwhile kept', async () => {
+    await open();
+    type('notes/');
+    modEnter();
+    press('o');
+    expect(input().value).toBe('notes/');
+    await flush();
+    expect([input().value, finder.isOpen]).toEqual(['notes/o', true]);
+    expect(host.openFile).not.toHaveBeenCalled();
+    expect(api.record).not.toHaveBeenCalled();
+  });
+
+  it('a refusal says why and changes nothing', async () => {
+    vi.mocked(api.create).mockRejectedValue('That path is outside the workspace');
+    await open();
+    type('../x');
+    modEnter();
+    await flush();
+    expect(errorText()).toBe('That path is outside the workspace');
+    expect([finder.isOpen, input().value]).toEqual([true, '../x']);
+    type('../');
+    expect(errorText()).toBe('');
+  });
+
+  it('not for headings; closed meanwhile, nothing opens', async () => {
+    await open();
+    type('@x');
+    modEnter();
+    expect(api.create).not.toHaveBeenCalled();
+    type('new');
+    await flush();
+    modEnter();
+    press('Escape');
+    await flush();
+    expect(api.create).toHaveBeenCalledOnce();
+    expect(host.openFile).not.toHaveBeenCalled();
+  });
+
+  it('the row is last, selected only when alone; Enter creates', async () => {
+    await open();
+    vi.mocked(api.query).mockResolvedValueOnce(fuzzy([entry('renew.md')], plan('new.md')));
+    type('new');
+    await flush();
+    expect([rows(), selected()]).toEqual([['renew.md', CREATE], 'renew.md']);
+    vi.mocked(api.query).mockResolvedValueOnce(fuzzy([], plan('new.md')));
+    type('new');
+    await flush();
+    expect(selected()).toBe(CREATE);
+    expect(document.querySelector('.finder-list')?.textContent).toMatch(/^No matching files/);
+    expect(document.querySelector('.finder-preview')?.textContent).toContain('New file');
+    press('Enter', { metaKey: true, shiftKey: true });
+    await flush();
+    expect(api.create).not.toHaveBeenCalled();
+    press('Enter');
+    await flush();
+    expect(api.create).toHaveBeenCalledWith('new');
+  });
+
+  it('a refresh leaves it for a file found, unless it was chosen', async () => {
+    await open();
+    const reply = vi.mocked(api.query);
+    reply.mockResolvedValue(fuzzy([], plan('new.md')));
+    type('new');
+    await flush();
+    reply.mockResolvedValue(fuzzy([entry('renew.md')], plan('new.md')));
+    changed();
+    await flush();
+    expect(selected()).toBe('renew.md');
+    press('ArrowDown');
+    reply.mockResolvedValue(fuzzy([entry('a-new.md'), entry('renew.md')], plan('new.md')));
+    changed();
+    await flush();
+    expect(selected()).toBe(CREATE);
+    // Created by someone else: its row.
+    reply.mockResolvedValue(fuzzy([entry('a-new.md'), entry('new.md')], null));
+    changed();
+    await flush();
+    expect(selected()).toBe('new.md');
+  });
+
+  it('while indexing, Enter doesn’t create what may be found later', async () => {
+    await open();
+    vi.mocked(api.query).mockResolvedValue(fuzzy([], plan('new.md'), true));
+    type('new');
+    await flush();
+    expect([rows(), selected()]).toEqual([[CREATE], undefined]);
+    press('Enter');
+    await flush();
+    expect(api.create).not.toHaveBeenCalled();
+    press('ArrowDown');
+    expect(selected()).toBe(CREATE);
+  });
+});
+
+describe('the current file’s folder (Ctrl+G)', () => {
+  it('waits for the rows, selects the file, keeps the keys after it', async () => {
+    await open();
+    type('/no');
+    press('Tab');
+    ctrl('g');
+    ctrl('h');
+    await flush();
+    await flush();
+    expect(api.place).toHaveBeenCalledWith('/h/work/a.md', '', false);
+    expect([input().value, selected()]).toEqual(['/', 'notes/']);
+    expect(host.rootChanged).not.toHaveBeenCalled();
+  });
+
+  it('a file the list hides is named in full', async () => {
+    const x = entry('notes/x.txt', { hidden: true });
+    LISTS['notes/x.txt'] = { dir: 'notes', filter: 'x.txt', entries: [x] };
+    vi.mocked(api.place).mockResolvedValue({
+      dir: 'notes',
+      file: 'notes/x.txt',
+      listed: false,
+      root: null,
+    });
+    await open();
+    ctrl('g');
+    await flush();
+    expect([input().value, selected()]).toEqual(['notes/x.txt', 'x.txt']);
+  });
+
+  it('outside the root, the root follows', async () => {
+    let root = '/h/work';
+    host.root = () => root;
+    host.rootChanged = vi.fn((r: string) => {
+      root = r;
+    });
+    vi.mocked(api.place).mockResolvedValue({
+      dir: '',
+      file: 'b.md',
+      listed: true,
+      root: '/h/other',
+    });
+    await open();
+    ctrl('g');
+    await flush();
+    expect(document.querySelector('.finder-root')?.textContent).toBe('~/other');
+    expect([input().value, selected()]).toEqual(['/', 'b.md']);
+    expect(api.history).toHaveBeenCalledTimes(2);
+  });
+
+  it('untitled without a folder: nothing; a folder gone: says so', async () => {
+    host.currentPlace = () => null;
+    await open();
+    ctrl('g');
+    await flush();
+    expect(api.place).not.toHaveBeenCalled();
+    host.currentPlace = () => ({ file: null, dir: '/gone' });
+    vi.mocked(api.place).mockRejectedValue('No folder /gone');
+    ctrl('g');
+    await flush();
+    expect(errorText()).toBe('No folder /gone');
+  });
+});
+
+describe('suggestions', () => {
+  const ghost = (): string | null | undefined =>
+    document.querySelector('.finder-ghost-rest')?.textContent;
+  beforeEach(() => {
+    vi.mocked(api.history).mockResolvedValue(['/notes/deep/x.md', 'notable']);
+  });
+
+  it('→ accepts, Alt+→ up to the next /, then → browses again', async () => {
+    await open();
+    expect(ghost()).toBe('');
+    type('/no');
+    expect(ghost()).toBe('tes/deep/x.md');
+    expect(press('ArrowRight', { altKey: true })).toBe(true);
+    expect([input().value, ghost()]).toEqual(['/notes/', 'deep/x.md']);
+    expect(press('ArrowRight')).toBe(true);
+    expect([input().value, ghost()]).toEqual(['/notes/deep/x.md', '']);
+    expect(press('ArrowRight', { altKey: true })).toBe(false);
+    type('/');
+    await flush();
+    press('ArrowRight');
+    await flush();
+    expect(input().value).toBe('notes/');
+  });
+
+  it('End and Ctrl+E accept; only with the caret at the end', async () => {
+    await open();
+    type('nota');
+    input().setSelectionRange(1, 1);
+    input().dispatchEvent(new KeyboardEvent('keyup', { key: 'ArrowLeft' }));
+    expect(ghost()).toBe('');
+    expect(press('ArrowRight')).toBe(false);
+    expect(press('End')).toBe(false);
+    ctrl('e');
+    expect([input().selectionStart, ghost()]).toEqual([4, 'ble']);
+    ctrl('e');
+    expect(input().value).toBe('notable');
+    type('nota');
+    expect(press('End')).toBe(true);
+    expect(input().value).toBe('notable');
+  });
+
+  it('records the full path from Path mode, the query from Fuzzy', async () => {
+    await open('notes/');
+    press('Enter');
+    await flush();
+    await open('');
+    type('ab:12');
+    press('Enter');
+    await flush();
+    await open('');
+    press('Enter'); // a recent file
+    await flush();
+    await open('');
+    type('todo');
+    modEnter();
+    await flush();
+    expect(vi.mocked(api.record).mock.calls).toEqual([['/notes/x.md'], ['ab'], ['todo']]);
   });
 });
 

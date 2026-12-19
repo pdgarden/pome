@@ -67,11 +67,53 @@ The status bar shows the tab's view: click it for the list of views. Every view 
 
 **Themes**: System (GitHub, light or dark as macOS is), GitHub Light, GitHub Dark, Solarized Light, Solarized Dark. **Theme: Choose Color Theme…** in the palette (`⇧⌘P`) lists them; `⌥⌘K` then `T` (or `D` in the preview) goes to the next one.
 
-`⌘P` opens any markdown file under the window's folder, `⌘R` a recent one.
+`⌘P` opens the [finder](#finder) on the window's folder, `⌘R` a recent file.
 
 ## Tabs and windows
 
 `⌘1` / `⌘2` go to the previous / next tab (left to right, wrapping); `⌃1`…`⌃9` to a tab by its place. Bottom left, the status bar lists your windows by their folder, in the order you opened them, this one shaded: click one to go to it, drag one to reorder them, `⌘3` / `⌘4` for the previous / next one (**Window → Previous / Next Window**), `⌃W` to pick one from a list. With many windows, `‹ 2` / `3 ›` count the ones not shown. Select text and the status bar shows how many characters and lines it holds, next to the cursor position.
+
+## Finder
+
+`⌘P` shows the files and folders under the window's folder (its **root**), with a preview. The field always keeps the keyboard; what is typed in it decides what is listed:
+
+| Typed | Lists |
+|---|---|
+| `/` (as it opens), `notes/`, `notes/pro` | that folder, filtered by what follows the last `/` |
+| `plan` (`⌃U` first, to clear the `/`) | files of every folder whose path matches |
+| nothing | recent files: `⌘P` `⌃U` `Return` goes back to the previous file |
+| `@intro` | the current file's headings |
+| `plan:42` | the same as `plan`, opened at line 42 |
+
+| Key | |
+|---|---|
+| `↑` `↓`, `⌃K` `⌃J` | move (`⌘↑` `⌘↓`: by three) |
+| `Return` / `⇧⌘Return` | open in a tab / in a new window |
+| `⌘Return` | **create** the path typed |
+| `Tab` | complete |
+| `→` or `⌃L`, `←` or `⌃H` | into the folder, up one folder |
+| `⌃W`, `⌃U` | delete the last part of the path, all of it |
+| `⌃G` | the current file's folder |
+| `⌃.` | all files, or markdown only |
+| `⌘O` | another root folder |
+
+**Creating.** Type a path and press `⌘Return`, whatever row is selected: `notes/idea` creates `notes/idea.md`, with the folders missing on the way, and opens it. `.md` is added unless the name ends with a text type (`todo.txt` stays). End with `/` to create a folder. An existing file is never replaced, and nothing is created outside the root. `⌥⌘K` then `N` (**File → New File in Folder…**) starts in the current file's folder.
+
+**Current file.** `⌃G` selects the current file in its folder. If it is outside the root, the root becomes its git repository, or its folder without one.
+
+**Suggestions.** The end of a path opened before shows in grey: `→` accepts it, `⌥→` up to the next `/`. **File → Open Recent → Clear Recently Opened** forgets them.
+
+Only markdown files are listed, without hidden files, `node_modules` and what git ignores. A hidden folder or file still shows once its whole path is typed. To list more:
+
+```jsonc
+{
+  "finder.showGitignored": true, // files git ignores
+  "finder.showTrackedDotFolders": true, // .github/, .claude/… when git tracks a file in them
+  "finder.extraExtensions": ["txt", "mdx"],
+}
+```
+
+A `.ignore` file (same format as `.gitignore`) hides files from the finder only.
 
 ## Rich
 
@@ -128,7 +170,7 @@ To change them: **pome → Keyboard Shortcuts (JSON)** opens `keybindings.json`,
 | What | Where |
 |---|---|
 | `settings.json`, `keybindings.json` | `~/Library/Application Support/pome/` |
-| State (recent files, per-file view and cursor, windows) | `~/Library/Application Support/dev.pome.app/state.json` |
+| State (recent files, past finder searches, per-file view and cursor, windows) | `~/Library/Application Support/dev.pome.app/state.json` |
 | Unsaved changes after a crash | `~/Library/Application Support/dev.pome.app/backups/` |
 | Log | `~/Library/Application Support/dev.pome.app/logs/` (**Help → Open Log Folder**) |
 

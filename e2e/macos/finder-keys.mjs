@@ -5,7 +5,7 @@ import { existsSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { configDir, osascript } from '../lib/macos.mjs';
 
-const TAKEN = ['j', 'k', 'l', 'h', 'n', 'p', 'w', 'u'].map((k) => `ctrl+${k}`);
+const TAKEN = ['j', 'k', 'l', 'h', 'n', 'p', 'w', 'u', 'g', 'e'].map((k) => `ctrl+${k}`);
 
 export default async function finderKeys(t) {
   const bindings = join(configDir(t.pome.home), 'keybindings.json');
@@ -74,7 +74,10 @@ async function scenario(t) {
   await rows('path', 4); // logo.png too
   await ctrl('.');
   await rows('path', 3);
-  t.keyCode(t.KEY.return, ['command']); // creates from F3 on; nothing yet
+  t.keyCode(t.KEY.return, ['command']); // nothing typed: says so, stays open
+  await ctrl('e');
+  await ctrl('g'); // top1.md, selected here
+  await rows('path', 3);
   // The whole query selected, then replaced.
   t.keystroke('p', ['command']);
   await t.sleep(120);

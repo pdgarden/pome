@@ -1,7 +1,6 @@
 //! Finder paths (FINDER_SPEC §4.1, §12): relative to the root, `/`-separated
 //! on every OS. The check here is **lexical** (no `..` above the root):
-//! reading follows symlinks. Creating will need the
-//! resolved check too (§6).
+//! reading follows symlinks. `create` also checks the resolved path (§6).
 
 use std::path::{Component, Path, PathBuf};
 

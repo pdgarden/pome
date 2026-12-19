@@ -27,6 +27,9 @@ pub const MAX_CLOSED_TABS: usize = 20;
 pub const MAX_FIND_HISTORY: usize = 50;
 /// Root folders whose last tabs are remembered (EDITOR_SPEC §3, §11).
 pub const MAX_FOLDERS: usize = 50;
+/// Past finder queries per root, and roots that have some (FINDER_SPEC §9.2).
+pub const MAX_FINDER_QUERIES: usize = 200;
+pub const MAX_FINDER_ROOTS: usize = 50;
 /// Writes are grouped: window moves and scrolls come in bursts.
 const WRITE_DELAY: Duration = Duration::from_millis(500);
 
@@ -56,6 +59,14 @@ pub struct FolderTabs {
     pub active: Option<String>,
 }
 
+/// What was typed in the finder to open files under `root`.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct FinderQueries {
+    pub root: String,
+    /// Most recent first (file names: never logged).
+    pub queries: Vec<String>,
+}
+
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct State {
@@ -78,6 +89,8 @@ pub struct State {
     pub closed_tabs: Vec<String>,
     /// Last tabs per root folder, most recently closed first.
     pub folders: Vec<FolderTabs>,
+    /// Past finder queries, the root used last first.
+    pub finder_queries: Vec<FinderQueries>,
 }
 
 /// Moves `item` to the front of `list`, removing an equal one, keeping `max`.
@@ -135,6 +148,27 @@ impl State {
         );
     }
 
+    pub fn add_finder_query(&mut self, root: &str, query: &str) {
+        let at = self.finder_queries.iter().position(|f| f.root == root);
+        let mut queries = at.map_or_else(Vec::new, |i| self.finder_queries.remove(i).queries);
+        push_front(
+            &mut queries,
+            query.to_owned(),
+            MAX_FINDER_QUERIES,
+            |a, b| a == b,
+        );
+        let root = root.to_owned();
+        self.finder_queries
+            .insert(0, FinderQueries { root, queries });
+        self.finder_queries.truncate(MAX_FINDER_ROOTS);
+    }
+
+    /// "Clear Recently Opened" (§4.2).
+    fn clear_recent(&mut self) {
+        self.recent.clear();
+        self.finder_queries.clear();
+    }
+
     pub fn add_find_query(&mut self, query: &str) {
         if query.is_empty() {
             return;
@@ -155,7 +189,8 @@ struct Changes {
     window_maximized: Option<bool>,
     layout: Option<Value>,
     zoom: Option<f64>,
-    /// "Clear Recently Opened": the list on disk is emptied before `recent`.
+    /// "Clear Recently Opened": the lists on disk are emptied before `recent`
+    /// and `finder_queries`.
     clear_recent: bool,
     recent: Vec<String>,
     files: Vec<(String, Value)>,
@@ -163,6 +198,8 @@ struct Changes {
     find_history: Vec<String>,
     closed_tabs: Vec<String>,
     folders: Vec<FolderTabs>,
+    /// (root, query)
+    finder_queries: Vec<(String, String)>,
 }
 
 impl Changes {
@@ -178,6 +215,7 @@ impl Changes {
             && self.find_history.is_empty()
             && self.closed_tabs.is_empty()
             && self.folders.is_empty()
+            && self.finder_queries.is_empty()
     }
 
     fn apply(self, state: &mut State) {
@@ -194,7 +232,7 @@ impl Changes {
             state.zoom = Some(z);
         }
         if self.clear_recent {
-            state.recent.clear();
+            state.clear_recent();
         }
         for p in self.recent {
             state.add_recent(&p);
@@ -213,6 +251,9 @@ impl Changes {
         }
         for f in self.folders {
             state.set_folder(f);
+        }
+        for (root, q) in self.finder_queries {
+            state.add_finder_query(&root, &q);
         }
     }
 }
@@ -324,11 +365,32 @@ impl StateStore {
         true
     }
 
-    /// "Clear Recently Opened" (§4.2).
+    /// The past finder queries on `root`, most recent first.
+    pub fn finder_queries(&self, root: &str) -> Vec<String> {
+        self.lock()
+            .state
+            .finder_queries
+            .iter()
+            .find(|f| f.root == root)
+            .map_or_else(Vec::new, |f| f.queries.clone())
+    }
+
+    pub fn add_finder_query(&self, root: &str, query: &str) {
+        self.change(|i| {
+            i.state.add_finder_query(root, query);
+            let new = (root.to_owned(), query.to_owned());
+            i.changes.finder_queries.retain(|q| *q != new);
+            i.changes.finder_queries.push(new);
+        });
+    }
+
+    /// "Clear Recently Opened" (§4.2): the recent files and the finder's past
+    /// queries, which name files too.
     pub fn clear_recent(&self) {
         self.change(|i| {
-            i.state.recent.clear();
+            i.state.clear_recent();
             i.changes.recent.clear();
+            i.changes.finder_queries.clear();
             i.changes.clear_recent = true;
         });
     }
@@ -493,6 +555,46 @@ mod tests {
         b.flush();
         assert_eq!(read(&path).unwrap().recent, ["/c.md"]);
         assert_eq!(b.snapshot().recent, ["/c.md"]);
+    }
+
+    #[test]
+    fn finder_queries_per_root_limits_and_merge() {
+        let mut s = State::default();
+        for i in 0..210 {
+            s.add_finder_query("/r", &format!("q{i}"));
+        }
+        s.add_finder_query("/r", "q100");
+        let q = &s.finder_queries[0].queries;
+        assert_eq!((q.len(), q[0].as_str()), (MAX_FINDER_QUERIES, "q100"));
+        assert_eq!(q.iter().filter(|x| *x == "q100").count(), 1);
+        for i in 0..MAX_FINDER_ROOTS {
+            s.add_finder_query(&format!("/d{i}"), "x");
+        }
+        assert_eq!(s.finder_queries.len(), MAX_FINDER_ROOTS);
+        assert!(s.finder_queries.iter().all(|f| f.root != "/r"), "oldest");
+
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join(FILE_NAME);
+        let a = StateStore::open(path.clone(), |e| panic!("{e}"));
+        let b = StateStore::open(path.clone(), |e| panic!("{e}"));
+        a.add_finder_query("/r", "/a.md");
+        a.flush();
+        b.add_finder_query("/r", "/b.md");
+        b.add_finder_query("/other", "c");
+        b.flush();
+        let c = StateStore::open(path.clone(), |e| panic!("{e}"));
+        assert_eq!(c.finder_queries("/r"), ["/b.md", "/a.md"]);
+        assert_eq!(c.finder_queries("/other"), ["c"]);
+        assert!(c.finder_queries("/none").is_empty());
+        c.clear_recent();
+        c.add_finder_query("/r", "new");
+        c.flush();
+        assert_eq!(c.finder_queries("/r"), ["new"]);
+        assert_eq!(
+            read(&path).unwrap().finder_queries,
+            c.snapshot().finder_queries
+        );
+        assert!(c.finder_queries("/other").is_empty());
     }
 
     #[test]
