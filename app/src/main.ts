@@ -2063,10 +2063,12 @@ async function copyDiagnostics(): Promise<void> {
   }
 }
 
-/** The finder (`Mod+P`, FINDER_SPEC), on the root folder or on `at()`. */
-async function openFinder(at?: () => Promise<Place | null>): Promise<void> {
+/** The finder (`Mod+P`, FINDER_SPEC): in its default mode, or on `at()`. */
+async function openFinder(at?: () => Promise<Place | 'browse'>): Promise<void> {
+  const start = async (): Promise<Place | 'browse' | 'search'> =>
+    (await at?.()) ?? settings?.['finder.defaultMode'] ?? 'browse';
   if (finder?.isOpen) {
-    finder.open((await at?.()) ?? '/'); // another root, or the menu
+    finder.open(await start()); // another root, or the menu
     return;
   }
   if (finderKeys || overlayFocused()) return;
@@ -2076,9 +2078,9 @@ async function openFinder(at?: () => Promise<Place | null>): Promise<void> {
   // Keys typed before the field is there are for it, not the document.
   const early: KeyboardEvent[] = [];
   finderKeys = (e) => early.push(e) > 0;
-  let place: Place | null;
+  let place: Place | 'browse' | 'search';
   try {
-    [finder, place] = await Promise.all([finder ?? loadFinder(), at?.() ?? null]);
+    [finder, place] = await Promise.all([finder ?? loadFinder(), start()]);
   } catch (e) {
     finderKeys = null;
     toasts.show(`Couldn’t open the finder: ${String(e)}`, { kind: 'error' });
@@ -2086,7 +2088,7 @@ async function openFinder(at?: () => Promise<Place | null>): Promise<void> {
   }
   const f = finder;
   finderKeys = (e) => f.key(e);
-  f.open(place ?? '/', { restoreFocus, early, since });
+  f.open(place, { restoreFocus, early, since });
 }
 
 /** The active tab's file, or the folder an untitled one inherited. */
@@ -2102,14 +2104,14 @@ const rootChanged = (root: string): void => {
   refreshStatus();
 };
 
-/** `Mod+Alt+K N`: the finder on the current file's folder, `/` outside the root. */
+/** `Mod+Alt+K N`: the finder on the current file's folder, the root if it is outside. */
 async function newInFolder(): Promise<void> {
   const file = currentPlace()?.file;
   await openFinder(async () => {
-    if (!file) return null;
+    if (!file) return 'browse';
     const args = { file, dir: '', showAll: false, changeRoot: false };
     const place = await invoke<Place | null>('finder_place', args);
-    return place && { ...place, file: null };
+    return place ? { ...place, file: null } : 'browse';
   });
 }
 
@@ -2125,7 +2127,7 @@ async function goToCurrentFolder(): Promise<void> {
     const args = { ...at, showAll: finder?.allFiles ?? false, changeRoot: true };
     const place = await invoke<(Place & { root: string | null }) | null>('finder_place', args);
     if (place?.root) rootChanged(place.root);
-    return place;
+    return place ?? 'browse';
   });
 }
 

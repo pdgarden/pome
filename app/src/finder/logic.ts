@@ -6,30 +6,29 @@ import { eventStroke, isAltGrText, type KeyEventLike } from '../keybindings';
 
 export type Mode = 'recent' | 'headings' | 'path' | 'fuzzy';
 
-/** §4: the mode depends on the query only (without its line suffix). */
-export function modeOf(query: string): Mode {
-  if (query === '') return 'recent';
-  if (query.startsWith('@')) return 'headings';
-  if (query.includes('/') || query === '.' || query === '..') return 'path';
-  return 'fuzzy';
-}
-
 export interface ParsedQuery {
   mode: Mode;
-  /** The query without its line suffix; without the `@` for headings. */
+  /**
+   * The query without its line suffix; without the `@` for headings, without a
+   * leading `/` or `./` for a search.
+   */
   text: string;
   line: number | null;
   col: number | null;
 }
 
-/** Cuts a trailing `:42` or `:42:7` (§4), except from headings. */
-export function parseQuery(query: string): ParsedQuery {
+/**
+ * Reads a query (§4): `search` everywhere, or browsing. Cuts a trailing `:42`
+ * or `:42:7`, except from headings.
+ */
+export function parseQuery(query: string, search: boolean): ParsedQuery {
   if (query.startsWith('@'))
     return { mode: 'headings', text: query.slice(1), line: null, col: null };
   const m = /^(.*?):(\d+)(?::(\d+))?\s*$/.exec(query);
-  const text = m ? (m[1] ?? '') : query;
+  const typed = m ? (m[1] ?? '') : query;
+  const text = search ? typed.replace(/^\.?\/+/, '') : typed;
   return {
-    mode: modeOf(text),
+    mode: !search ? 'path' : text === '' ? 'recent' : 'fuzzy',
     text,
     line: m ? Number(m[2]) : null,
     col: m?.[3] === undefined ? null : Number(m[3]),
@@ -41,28 +40,62 @@ export function parentOf(rel: string): string {
   return rel.slice(0, Math.max(rel.lastIndexOf('/'), 0));
 }
 
-/** The query showing folder `rel`. */
+/** A path as a query: `@x` alone would list headings. */
+const asQuery = (path: string): string => (path.startsWith('@') ? `/${path}` : path);
+
+/** The query showing folder `rel`, `''` for the root. */
 export function folderQuery(rel: string): string {
-  // `@x/` would list headings.
-  return rel === '' || rel.startsWith('@') ? `/${rel}${rel && '/'}` : `${rel}/`;
+  return rel === '' ? '' : asQuery(`${rel}/`);
+}
+
+/** Where a query being browsed is cut: its folder, then its filter (§4.1). */
+function splitFolder(query: string): [folder: string, filter: string] {
+  if (/(^|\/)\.\.?$/.test(query)) return [`${query}/`, ''];
+  const at = query.lastIndexOf('/') + 1;
+  return [query.slice(0, at), query.slice(at)];
+}
+
+/**
+ * `Mod+U` (§4): the query in the other mode, and the folder to come back to.
+ * The filter is searched everywhere, what was searched filters `folder`; a
+ * part of a path starts at the root.
+ */
+export function switchMode(
+  query: string,
+  search: boolean,
+  folder: string,
+): { query: string; folder: string } {
+  const headings = query.startsWith('@');
+  if (search) {
+    if (headings) return { query: folder, folder };
+    return { query: query.includes('/') ? query : folder + query, folder };
+  }
+  if (headings) return { query: '', folder };
+  const [from, filter] = splitFolder(query);
+  return { query: asQuery(filter), folder: from };
 }
 
 /** The query showing a file in its folder, or the folder alone. */
 export function placeQuery(p: { dir: string; file: string | null; listed: boolean }): string {
   const folder = folderQuery(p.dir);
   // Hidden by the rules: only its whole path shows it (§4.1).
-  return p.file === null || p.listed ? folder : folder + p.file.slice(p.file.lastIndexOf('/') + 1);
+  if (p.file === null || p.listed) return folder;
+  return asQuery(folder + p.file.slice(p.file.lastIndexOf('/') + 1));
 }
 
 /**
- * What the most recent past query starting with `typed` adds to it (§9.2);
- * `''`: nothing to suggest.
+ * What the most recent past query of the same mode starting with `query` adds
+ * to it (§9.2); `''`: nothing to suggest. Paths browsed are kept with a
+ * leading `/`, searches without.
  */
-export function suggest(history: readonly string[], typed: string): string {
-  if (typed === '' || typed === '/') return '';
-  const n = typed.length;
-  const start = typed.toLowerCase();
-  const found = history.find((h) => h.length > n && h.slice(0, n).toLowerCase() === start);
+export function suggest(history: readonly string[], query: string, search: boolean): string {
+  const typed = query.replace(/^\.?\/+/, '');
+  if (typed === '' || query.startsWith('@')) return '';
+  const start = search ? typed : `/${typed}`;
+  const n = start.length;
+  const found = history.find(
+    (h) => h.length > n && h.slice(0, n).toLowerCase() === start.toLowerCase(),
+  );
   return found?.slice(n) ?? '';
 }
 
@@ -112,15 +145,15 @@ export function complete(
   entries: readonly Named[],
   selected: Named | null,
 ): string | null {
-  const folder = /(^|\/)\.\.?$/.test(text) ? `${text}/` : text.slice(0, text.lastIndexOf('/') + 1);
+  const [folder] = splitFolder(text);
   const only = entries.length === 1 ? entries[0] : undefined;
-  if (only?.isDir) return `${folder}${only.name}/`;
+  if (only?.isDir) return asQuery(`${folder}${only.name}/`);
   const shared = commonPrefix(entries.map((e) => e.name));
   const typed = nfc(filter);
   if (shared.length > typed.length && shared.toLowerCase().startsWith(typed.toLowerCase()))
-    return folder + shared;
+    return asQuery(folder + shared);
   if (!selected) return null;
-  return `${folder}${selected.name}${selected.isDir ? '/' : ''}`;
+  return asQuery(`${folder}${selected.name}${selected.isDir ? '/' : ''}`);
 }
 
 /** A stretch of a text, `[start, end)` in UTF-16 units. */
@@ -214,7 +247,8 @@ export type Action =
   | 'right'
   | 'left'
   | 'deleteSegment'
-  | 'clear'
+  /** Browse ↔ search. */
+  | 'switchMode'
   | 'toggleAll'
   | 'openFolder'
   | 'currentFolder'
@@ -234,7 +268,7 @@ const CTRL: Partial<Record<string, Action>> = {
   l: 'into',
   h: 'up',
   w: 'deleteSegment',
-  u: 'clear',
+  u: 'switchMode',
   g: 'currentFolder',
   e: 'lineEnd',
 };
@@ -275,5 +309,6 @@ export function keyAction(e: KeyEventLike, mac: boolean): Action | null {
   if (s.key === 'ArrowUp') return 'jumpUp';
   if (s.kind !== 'letter') return null;
   if (s.key === 'o') return 'openFolder';
+  if (s.key === 'u') return 'switchMode';
   return mac && s.key === 'p' ? 'selectAll' : null;
 }

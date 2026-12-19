@@ -35,8 +35,18 @@
 
 .finder-mode {
   flex: none;
-  min-width: 56px;
+  min-width: 68px;
+  padding: 2px 6px;
+  border: none;
+  border-radius: 4px;
+  background: none;
   color: var(--muted-fg);
+  font: inherit;
+  text-align: left;
+}
+
+.finder-mode:hover {
+  background: var(--ui-hover);
 }
 
 .finder-field {

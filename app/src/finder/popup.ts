@@ -1,7 +1,8 @@
 /**
  * The finder (`Mod+P`, FINDER_SPEC): one field that always keeps the focus, a
  * list (Recent, Fuzzy, Headings) or columns (Path), a preview, a footer. The
- * query is the single source of truth: going somewhere only changes it.
+ * query and the mode (browse or search) are the single source of truth: going
+ * somewhere only changes them, and typing never changes the mode.
  *
  * Its keys come from the window's capture listener, before the app's
  * dispatcher (`key`, §9). What depends on the rows (`Enter`, moving,
@@ -29,6 +30,7 @@ import {
   pieces,
   placeQuery,
   suggest,
+  switchMode,
   type Action,
   type Mode,
   type ParsedQuery,
@@ -76,6 +78,9 @@ type Row =
   | { kind: 'create'; plan: Plan }
   /** `:42` alone: the current file. */
   | { kind: 'line'; name: string; path: string | null };
+
+/** What to open on, when not on a file: a folder, or the start of a mode. */
+export type Start = 'browse' | 'search';
 
 export interface OpenOptions {
   restoreFocus: () => void;
@@ -126,7 +131,7 @@ export class Finder {
   /** The suggestion, in grey behind the field: the text typed, unseen, before it. */
   private readonly ghostTyped = el('span', 'finder-ghost-typed');
   private readonly ghostRest = el('span', 'finder-ghost-rest');
-  private readonly modeLabel = el('span', 'finder-mode');
+  private readonly modeButton = el('button', 'finder-mode');
   private readonly rootButton = el('button', 'finder-root');
   private readonly error = el('div', 'finder-error');
   private readonly body = el('div', 'finder-body');
@@ -141,7 +146,13 @@ export class Finder {
   /** For the window, not remembered (§7). */
   private showAll = false;
 
-  private query: ParsedQuery = parseQuery('');
+  /** Searching everywhere, or browsing (§4). */
+  private search = false;
+  private query: ParsedQuery = parseQuery('', false);
+  /** The folder last browsed, to come back to from a search. */
+  private folder = '';
+  /** The query browsing wrote: `→` goes on browsing, no suggestion takes it. */
+  private browsed: string | null = null;
   /** The last request, and the last one answered. */
   private asked = 0;
   private answered = 0;
@@ -189,7 +200,9 @@ export class Finder {
     input.setAttribute('aria-expanded', 'true');
     input.setAttribute('aria-controls', 'finder-list');
     input.setAttribute('aria-autocomplete', 'list');
-    input.placeholder = 'File name, path with /, or @heading';
+    this.modeButton.type = 'button';
+    this.modeButton.tabIndex = -1;
+    this.modeButton.title = `Browse folders or search everywhere (${host.mac ? '⌘U' : 'Ctrl+U'})`;
     this.rootButton.type = 'button';
     this.rootButton.tabIndex = -1;
     this.error.setAttribute('role', 'alert');
@@ -208,7 +221,7 @@ export class Finder {
     const popup = el(
       'div',
       'finder',
-      el('div', 'finder-head', this.modeLabel, field, this.rootButton),
+      el('div', 'finder-head', this.modeButton, field, this.rootButton),
       this.error,
       this.body,
       el('div', 'finder-footer', this.hints, this.statusLine),
@@ -247,6 +260,10 @@ export class Finder {
       if (e.target === this.backdrop) this.close();
     });
     this.rootButton.addEventListener('click', () => this.host.openFolder());
+    this.modeButton.addEventListener('click', () => {
+      this.later.push(() => this.act('switchMode'));
+      this.settle();
+    });
     const rowAt = (e: Event): number | null => {
       const row = (e.target as Element).closest<HTMLElement>('.finder-row');
       return row ? Number(row.dataset.index) : null;
@@ -262,7 +279,7 @@ export class Finder {
       const i = rowAt(e);
       const r = this.reply;
       const entry = i !== null && r?.mode === 'path' ? r.parentEntries[i] : undefined;
-      if (entry?.isDir) this.go(folderQuery(entry.path));
+      if (entry?.isDir) this.browse(folderQuery(entry.path));
       else if (entry) this.reveal(entry);
     });
     this.api.onChange(() => {
@@ -280,9 +297,11 @@ export class Finder {
     return this.showAll;
   }
 
-  /** Shows the finder on a query or a file; already open (another root): starts over. */
-  open(at: string | Place, o?: OpenOptions): void {
-    const query = typeof at === 'string' ? at : placeQuery(at);
+  /** Shows the finder; already open (another root): starts over. */
+  open(at: Start | Place, o?: OpenOptions): void {
+    const place = typeof at === 'string' ? null : at;
+    this.search = at === 'search';
+    this.folder = '';
     this.session++;
     this.busy = false;
     this.composing = false;
@@ -300,12 +319,13 @@ export class Finder {
     this.preview.replaceChildren();
     this.statusLine.textContent = '';
     this.previewing++;
-    this.body.dataset.mode = parseQuery(query).mode;
+    this.body.dataset.mode = parseQuery('', this.search).mode;
     this.shown = true;
     this.useRoot();
     if (!this.backdrop.isConnected) document.body.append(this.backdrop);
     this.input.focus();
-    this.go(query, typeof at === 'string' ? null : at.file);
+    if (place) this.browse(placeQuery(place), place.file);
+    else this.go('');
     if (this.since !== null)
       this.host.perfLog(`finder · field ${(performance.now() - this.since).toFixed(0)} ms`);
     for (const e of o?.early ?? []) if (this.shown) this.replay(e);
@@ -389,8 +409,8 @@ export class Finder {
     switch (action) {
       case 'close':
         return this.close();
-      case 'clear':
-        return this.go('');
+      case 'switchMode':
+        return this.switchMode();
       case 'deleteSegment':
         return this.deleteSegment();
       case 'openFolder':
@@ -437,7 +457,7 @@ export class Finder {
       case 'into':
       case 'right': {
         const entry = this.selectedEntry();
-        if (entry?.isDir) this.go(folderQuery(entry.path));
+        if (entry?.isDir) this.browse(folderQuery(entry.path));
         else if (entry && this.query.mode !== 'path') this.reveal(entry);
         return;
       }
@@ -457,8 +477,8 @@ export class Finder {
   private drawSuggestion(): void {
     const { input } = this;
     const had = this.suggestion !== '';
-    const show = !this.composing && this.caretAtEnd();
-    this.suggestion = show ? suggest(this.history, input.value) : '';
+    const show = !this.composing && this.caretAtEnd() && input.value !== this.browsed;
+    this.suggestion = show ? suggest(this.history, input.value, this.search) : '';
     this.ghostTyped.textContent = this.suggestion && input.value;
     this.ghostRest.textContent = this.suggestion;
     // The field has scrolled: nowhere to put it.
@@ -492,24 +512,44 @@ export class Finder {
 
   // ── Query ───────────────────────────────────────────────────────────────
 
-  /** Changes the query, then selects `want`. */
-  private go(query: string, want: string | null = null): void {
+  /** Goes to a folder or a file in it, from either mode, then selects `want`. */
+  private browse(query: string, want: string | null = null): void {
+    this.search = false;
+    this.browsed = query;
+    this.write(query, want);
+  }
+
+  /** Browse ↔ search, with what was typed (§4). */
+  private switchMode(): void {
+    const { query, folder } = switchMode(this.input.value, this.search, this.folder);
+    this.folder = folder;
+    if (this.search) return this.browse(query);
+    this.search = true;
+    this.go(query);
+  }
+
+  /** Changes the query, as typing does. */
+  private go(query: string): void {
+    this.browsed = null;
+    this.write(query);
+  }
+
+  private write(query: string, want: string | null = null): void {
     this.input.value = query;
     this.input.setSelectionRange(query.length, query.length);
     this.changed(want);
   }
 
   private reveal(entry: Entry): void {
-    this.go(folderQuery(parentOf(entry.path)), entry.path);
+    this.browse(folderQuery(parentOf(entry.path)), entry.path);
   }
 
   /** The folder above, the one left selected. */
   private up(): void {
     const r = this.reply;
     if (r?.mode !== 'path') return;
-    if (r.dir === null) this.go('/');
-    else if (r.dir === '') this.go('/');
-    else this.go(folderQuery(parentOf(r.dir)), r.dir);
+    if (!r.dir) this.browse('');
+    else this.browse(folderQuery(parentOf(r.dir)), r.dir);
   }
 
   private complete(): void {
@@ -524,9 +564,13 @@ export class Finder {
   }
 
   private changed(want: string | null = null): void {
-    this.query = parseQuery(this.input.value);
+    this.query = parseQuery(this.input.value, this.search);
     this.showError(null);
-    this.modeLabel.textContent = this.query.mode;
+    this.modeButton.textContent =
+      this.query.mode === 'headings' ? 'headings' : this.search ? 'search' : 'browse';
+    this.input.placeholder = this.search
+      ? 'Search every folder, or @heading'
+      : 'File name, folder/, or @heading';
     this.drawSuggestion();
     this.ask(want);
   }
@@ -550,7 +594,13 @@ export class Finder {
     }
     const t0 = performance.now();
     this.api
-      .query(text, this.showAll, this.host.current()?.path ?? null, this.host.openPaths())
+      .query(
+        text,
+        this.search,
+        this.showAll,
+        this.host.current()?.path ?? null,
+        this.host.openPaths(),
+      )
       .then(
         (reply) => {
           if (seq !== this.asked) return; // a newer query, or closed
@@ -683,7 +733,7 @@ export class Finder {
       if (!isDir) this.record(query, path);
       if (!current()) return;
       this.previews.clear();
-      if (isDir) return this.go(folderQuery(path));
+      if (isDir) return this.browse(folderQuery(path));
       const file = await this.api.path(path, this.host.openPaths());
       if (!current()) return;
       this.close();
@@ -704,7 +754,7 @@ export class Finder {
         this.previews.clear();
         this.useRoot();
       }
-      this.go(placeQuery(place), place.file);
+      this.browse(placeQuery(place), place.file);
     });
   }
 
@@ -731,23 +781,22 @@ export class Finder {
     }
     const { entry } = row;
     if (entry.isDir) {
-      if (!newWindow) this.go(folderQuery(entry.path));
+      if (!newWindow) this.browse(folderQuery(entry.path));
       return;
     }
     if (this.opening) return;
     this.opening = true;
-    const query = this.input.value;
-    const parsed = this.query;
+    const { query } = this;
     try {
       const path = entry.text ? await this.api.path(entry.path, this.host.openPaths()) : null;
       const opened = path !== null || (await this.api.openExternal(entry.path));
-      if (opened) this.record(parsed, entry.path);
+      if (opened) this.record(query, entry.path);
       if (!this.shown) return;
       this.close();
       if (path !== null) this.host.openFile(path, at, newWindow);
       else if (!opened) this.host.revealed(entry.name);
     } catch (e) {
-      if (!this.shown || query !== this.input.value) return;
+      if (!this.shown || query !== this.query) return;
       this.showError(message(e));
       this.previews.clear();
       this.refresh();
@@ -888,6 +937,7 @@ export class Finder {
     const create = `${mac ? '⌘↩' : 'Ctrl+Enter'} create`;
     const win = `${mac ? '⇧⌘↩' : 'Ctrl+Shift+Enter'} new window`;
     const tab = mac ? '⇥' : 'Tab';
+    const other = (mode: string): string => `${mac ? '⌘U' : 'Ctrl+U'} ${mode}`;
     const all = `${ctrl}. ${this.showAll ? 'markdown only' : 'all files'}`;
     const keys: Record<Mode, string[]> = {
       path: [
@@ -896,12 +946,12 @@ export class Finder {
         `${tab} complete`,
         `${ctrl}L into`,
         `${ctrl}H up`,
-        `${ctrl}U search all`,
+        other('search everywhere'),
         win,
         all,
       ],
-      fuzzy: [open, create, `${tab} show in folder`, win, all],
-      recent: [open, `${tab} show in folder`, win],
+      fuzzy: [open, create, `${tab} show in folder`, other('browse'), win, all],
+      recent: [open, `${tab} show in folder`, other('browse'), win],
       headings: [`${mac ? '↩' : 'Enter'} go to heading`],
     };
     const accept = this.suggestion ? ['→ accept', `${mac ? '⌥→' : 'Alt+→'} up to /`] : [];

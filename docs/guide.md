@@ -75,15 +75,17 @@ The status bar shows the tab's view: click it for the list of views. Every view 
 
 ## Finder
 
-`⌘P` shows the files and folders under the window's folder (its **root**), with a preview. The field always keeps the keyboard; what is typed in it decides what is listed:
+`⌘P` shows the files and folders under the window's folder (its **root**), with a preview. The field always keeps the keyboard. The finder has two modes, named at its left: **browse**, one folder at a time, and **search**, in every folder. `⌘U` switches, keeping what you typed:
 
-| Typed | Lists |
-|---|---|
-| `/` (as it opens), `notes/`, `notes/pro` | that folder, filtered by what follows the last `/` |
-| `plan` (`⌃U` first, to clear the `/`) | files of every folder whose path matches |
-| nothing | recent files: `⌘P` `⌃U` `Return` goes back to the previous file |
-| `@intro` | the current file's headings |
-| `plan:42` | the same as `plan`, opened at line 42 |
+| Typed | Browse | Search |
+|---|---|---|
+| nothing | the root's folders and files | recent files: `⌘P` `⌘U` `Return` goes back to the previous file |
+| `plan` | the root, filtered | files of every folder whose path matches |
+| `notes/pro` | the folder `notes`, filtered by `pro` | the same, with a part of a path |
+| `plan:42` | opens at line 42 | opens at line 42 |
+| `@intro` | the current file's headings | the current file's headings |
+
+It opens in browse; set `"finder.defaultMode": "search"` to open it in search.
 
 | Key | |
 |---|---|
@@ -92,7 +94,9 @@ The status bar shows the tab's view: click it for the list of views. Every view 
 | `⌘Return` | **create** the path typed |
 | `Tab` | complete |
 | `→` or `⌃L`, `←` or `⌃H` | into the folder, up one folder |
-| `⌃W`, `⌃U` | delete the last part of the path, all of it |
+| `⌘U` or `⌃U` | browse or search |
+| `⌃W` | delete the last part of the path |
+| `⌘P` | select all that is typed, to replace it |
 | `⌃G` | the current file's folder |
 | `⌃.` | all files, or markdown only |
 | `⌘O` | another root folder |

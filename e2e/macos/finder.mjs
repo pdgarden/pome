@@ -67,6 +67,15 @@ export default async function finder(t) {
   from = t.mark();
   t.keystroke('i.md');
   await rows(from, 'fuzzy', 0);
+
+  // A part of a path is searched too: `/` doesn't go back to browsing.
+  t.keystroke('p', ['command']); // the whole query selected
+  from = t.mark();
+  t.keystroke('eep/gam');
+  await rows(from, 'fuzzy', 1);
+  from = t.mark();
+  t.keystroke('u', ['command']);
+  await rows(from, 'path', 0); // no folder `eep/` in the root
   t.keyCode(t.KEY.escape);
   await t.sleep(200);
 }

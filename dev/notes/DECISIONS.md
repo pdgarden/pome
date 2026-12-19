@@ -51,3 +51,5 @@
 - 2026-12-16 · F3 · `finder_create` adds the file to the index itself (if the rules show it), the one exception to "one thread makes every change" · at once, not after the watcher's 0.2 s; a build in progress gets the watcher's event after · Finder §6
 - 2026-12-16 · F3 · Folders are created one by one and removed if the creation fails · a name too long would leave its folders behind · Finder §6
 - 2026-12-16 · F3 · A queued key is replayed past the queue check (F2 bug: three keys or more typed before an answer went round forever and froze the window) · Finder §9
+- 2026-12-17 · gate 9 · The finder's mode is chosen (`Mod+U`, `finder.defaultMode`), not read from the query · owner: a `/` typed in a search turned it into browsing, a part of a path couldn't be searched · Finder §4, §16
+- 2026-12-17 · gate 9 · No suggestion on a folder reached by browsing · the root is now an empty query, so past paths match every folder: `→` would accept one instead of going on · Finder §9.2

@@ -151,7 +151,7 @@ pome [options] [path[:line[:col]]]...
 ### 4.3 Finder and file search
 
 - **Finder** (`Mod+P`, "Go to File…"): one popup to browse, search, preview and open the files under the window's root folder. **`FINDER_SPEC.md` is its reference**; in short:
-  - it opens on the root's folders and files, in columns with a preview; typing filters them, a path browses, a name without `/` (after `Ctrl+U`) searches every folder, an empty query lists the recent files;
+  - it opens on the root's folders and files, in columns with a preview; typing filters them, a path browses; `Mod+U` switches to a search in every folder, which lists the recent files while nothing is typed (`finder.defaultMode`, §11, to open there);
   - it lists markdown files (`.md .markdown .mdown .mkd`), without those git ignores, hidden files and `node_modules`; the `finder.*` settings (§11) widen that, `Ctrl+.` shows every type;
   - `Enter` opens in a tab (rules of §4.2), `Mod+Shift+Enter` in a new window; `:42` (or `:42:7`) after a name opens at that line (and column); `@` lists the current file's headings (§5.6);
   - `Mod+Enter` creates the path typed, a file (`.md` added) or a folder (ending with `/`), with its missing folders, never over an existing file;
@@ -403,6 +403,7 @@ Tested with HTML snapshot tests on a corpus of documents (GFM spec examples, rea
 - `files.autoSave` (`off` / `onFocusChange` / `afterDelay`, default `off`) and `files.autoSaveDelay` (milliseconds, default `1000`, 200–60000, out of range → warning and the default; live), §4.2.
 - `rich.enabled` (default `true` since the Rich review gate, `RICH_SPEC.md` §3 "Rollout"): the Rich view (§6); turning it off moves tabs in Rich to Editor (Zen kept).
 - `rich.slashMenu` (default `true`): in Rich, `/` at the start of an empty block opens the insert picker (`RICH_SPEC.md` §7). `rich.revealAll` (default `false`): Rich shows every markdown marker, not only at the cursor; drawn images, math, diagrams and tables stay (`RICH_SPEC.md` §10).
+- `finder.defaultMode` (`browse` / `search`, default `browse`): the mode the finder opens in (`FINDER_SPEC.md` §4).
 - `finder.showGitignored` (default `false`), `finder.showTrackedDotFolders` (default `false`), `finder.extraExtensions` (default `[]`: extensions without the dot, e.g. `["txt", "mdx"]`): what the finder lists besides markdown files (`FINDER_SPEC.md` §5, §10); live, the indexes in use are rebuilt.
 - **Defaults** MUST make the app good with no settings file.
 - **Session** (SHOULD, setting `restoreSession`, default on when launched without a file): windows, their tabs, order and active tab are restored on the next launch (with hot-exit buffers, §4.2). `pome file.md` with no running instance opens just that file (plus restored windows only if the setting is `always`).

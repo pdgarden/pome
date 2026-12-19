@@ -286,10 +286,17 @@ impl Finder {
         }
     }
 
-    /// The rows for `query` (without its line suffix), `all`: every type of
-    /// file. `recent`: the app's recent files, absolute, the last one first;
+    /// The rows for `query` (without its line suffix). `everywhere`: searched
+    /// in the paths of all files, else browsed (§4). `all`: every type of file. `recent`: the app's recent files, absolute, the last one first;
     /// `current`: the window's active file, absolute.
-    pub fn query(&self, query: &str, all: bool, recent: &[String], current: Option<&str>) -> Reply {
+    pub fn query(
+        &self,
+        query: &str,
+        everywhere: bool,
+        all: bool,
+        recent: &[String],
+        current: Option<&str>,
+    ) -> Reply {
         let filter = self.shared.filter();
         if filter.rules.tracked_dot_folders {
             let repos = filter.tracked.changed_unwatched(&self.shared.root);
@@ -298,10 +305,10 @@ impl Finder {
             }
         }
         let create = create::offer(&self.shared.root, &filter.rules, query);
-        let rows = if query.is_empty() {
-            self.recent(&filter.rules, recent, current)
-        } else if query.contains('/') || query == "." || query == ".." {
+        let rows = if !everywhere {
             self.path(&filter, query, all)
+        } else if query.is_empty() {
+            self.recent(&filter.rules, recent, current)
         } else {
             self.need_index();
             self.fuzzy(&filter.rules, query, all, recent)
@@ -586,9 +593,18 @@ mod tests {
         entries.iter().map(|e| e.path.as_str()).collect()
     }
 
-    /// The entries of a Fuzzy, Recent or Path query.
+    /// The entries of a query, browsed.
     fn entries(f: &Finder, q: &str) -> Vec<Entry> {
-        match f.query(q, false, &[], None).rows {
+        rows_of(f, q, false)
+    }
+
+    /// The entries of a query, searched everywhere.
+    fn found(f: &Finder, q: &str) -> Vec<Entry> {
+        rows_of(f, q, true)
+    }
+
+    fn rows_of(f: &Finder, q: &str, everywhere: bool) -> Vec<Entry> {
+        match f.query(q, everywhere, false, &[], None).rows {
             Rows::Recent { entries } | Rows::Fuzzy { entries } | Rows::Path { entries, .. } => {
                 entries
             }
@@ -599,18 +615,30 @@ mod tests {
     fn modes() {
         let (_d, r) = root(&["a.md"]);
         let f = ready(&r, Rules::default());
-        let mode = |q: &str| {
-            let v = serde_json::to_value(f.query(q, false, &[], None)).unwrap();
+        let mode = |q: &str, everywhere: bool| {
+            let v = serde_json::to_value(f.query(q, everywhere, false, &[], None)).unwrap();
             assert_eq!(v["status"]["listed"], 1);
             v["mode"].as_str().unwrap().to_owned()
         };
-        assert_eq!(mode(""), "recent");
-        for q in ["/", "notes/", ".", "..", "./x"] {
-            assert_eq!(mode(q), "path", "{q}");
+        assert_eq!(mode("", true), "recent");
+        // The text never changes the mode.
+        for q in ["/", "notes/", ".", "..", "./x", "tau ed", ".md", "a"] {
+            assert_eq!(mode(q, false), "path", "{q}");
+            assert_eq!(mode(q, true), "fuzzy", "{q}");
         }
-        for q in ["tau ed", ".md", "a"] {
-            assert_eq!(mode(q), "fuzzy", "{q}");
-        }
+        assert_eq!(mode("", false), "path");
+    }
+
+    #[test]
+    fn part_of_a_path_is_searched_everywhere() {
+        let (_d, r) = root(&["notes/projects/tauri-editor.md", "proj/other.md"]);
+        let f = ready(&r, Rules::default());
+        let tauri = "notes/projects/tauri-editor.md";
+        assert_eq!(paths(&found(&f, "proj/tauri")), [tauri]);
+        assert_eq!(paths(&entries(&f, "proj/tauri")), Vec::<&str>::new());
+        // Browsing, nothing typed is the root.
+        assert_eq!(paths(&entries(&f, "")), ["notes", "proj"]);
+        assert_eq!(paths(&entries(&f, "no")), ["notes"]);
     }
 
     #[test]
@@ -623,15 +651,15 @@ mod tests {
         assert_eq!(paths(&rows), ["notes", "pics", "top.md"]);
         assert!(rows.iter().all(|e| e.count.is_none()));
         assert_eq!(paths(&entries(&f, "notes/")), ["notes/a.md"]);
-        entries(&f, "");
+        found(&f, "");
         // New settings don't start it.
         f.set_rules(&Rules::new(true, false, &[]));
         std::thread::sleep(Duration::from_millis(100));
         assert!(idle());
-        entries(&f, "a");
+        found(&f, "a");
         assert!(!f.status().waiting);
         wait("index", || !f.status().indexing);
-        assert_eq!(paths(&entries(&f, "a.md")), ["notes/a.md"]);
+        assert_eq!(paths(&found(&f, "a.md")), ["notes/a.md"]);
         assert_eq!(paths(&entries(&f, "/")), ["notes", "top.md"]);
         // And it is watched from there.
         touch(&r, "notes/later.md");
@@ -650,7 +678,7 @@ mod tests {
         ]);
         std::fs::write(r.join(".gitignore"), "tmp/\n").unwrap();
         let f = ready(&r, Rules::default());
-        let go = |q: &str| match f.query(q, false, &[], None).rows {
+        let go = |q: &str| match f.query(q, false, false, &[], None).rows {
             Rows::Path {
                 dir,
                 parent,
@@ -708,7 +736,7 @@ mod tests {
             }
             let Rows::Path {
                 dir: got, entries, ..
-            } = f.query(typed, false, &[], None).rows
+            } = f.query(typed, false, false, &[], None).rows
             else {
                 panic!()
             };
@@ -718,6 +746,7 @@ mod tests {
             for q in ["/NFD \u{e9}.md", "/NFD \u{e9}", "NFD \u{e9}"] {
                 assert_eq!(paths(&entries(&f, q)), ["NFD e\u{301}.md"], "{q}");
             }
+            assert_eq!(paths(&found(&f, "NFD \u{e9}")), ["NFD e\u{301}.md"]);
         }
     }
 
@@ -739,8 +768,8 @@ mod tests {
             abs(outside.join("ext.md")),
             abs(links.join("gone.md")),
         ];
-        let tagged = |q: &str| {
-            let mut rows = f.query(q, false, &[], None).rows;
+        let tagged = |q: &str, everywhere: bool| {
+            let mut rows = f.query(q, everywhere, false, &[], None).rows;
             f.tag_open(&mut rows, &open);
             let (Rows::Recent { entries } | Rows::Fuzzy { entries } | Rows::Path { entries, .. }) =
                 rows;
@@ -752,9 +781,9 @@ mod tests {
             v.sort();
             v
         };
-        assert_eq!(tagged("md"), ["a/x.md", "alias.md", "out/ext.md"]);
-        assert_eq!(tagged("a/"), ["a/x.md"]);
-        assert_eq!(tagged("/"), ["alias.md"]);
+        assert_eq!(tagged("md", true), ["a/x.md", "alias.md", "out/ext.md"]);
+        assert_eq!(tagged("a/", false), ["a/x.md"]);
+        assert_eq!(tagged("/", false), ["alias.md"]);
     }
 
     #[test]
@@ -770,13 +799,13 @@ mod tests {
             abs(&r.join("sub/c.md")),
             abs(&r.join("a.md")),
         ];
-        let reply = f.query("", false, &recent, Some(&recent[0]));
+        let reply = f.query("", true, false, &recent, Some(&recent[0]));
         let Rows::Recent { entries } = reply.rows else {
             panic!()
         };
         assert_eq!(paths(&entries), ["sub/c.md", "a.md"]);
         // They win ties in Fuzzy.
-        let reply = f.query("md", false, &recent[4..], None);
+        let reply = f.query("md", true, false, &recent[4..], None);
         let Rows::Fuzzy { entries } = reply.rows else {
             panic!()
         };
@@ -817,15 +846,15 @@ mod tests {
         std::fs::write(r.join(".gitignore"), "tmp/\n").unwrap();
         let f = ready(&r, Rules::default());
         assert_eq!(paths(&entries(&f, "/")), ["a.md"]);
-        assert!(entries(&f, "plan").is_empty());
+        assert!(found(&f, "plan").is_empty());
         f.set_rules(&Rules::new(true, false, &["txt".into()]));
         assert_eq!(paths(&entries(&f, "/")), ["tmp", "a.md", "ideas.txt"]);
         wait("index", || !f.status().indexing);
-        assert_eq!(paths(&entries(&f, "plan")), ["tmp/plan.md"]);
-        assert_eq!(paths(&entries(&f, "ideas")), ["ideas.txt"]);
+        assert_eq!(paths(&found(&f, "plan")), ["tmp/plan.md"]);
+        assert_eq!(paths(&found(&f, "ideas")), ["ideas.txt"]);
         f.set_rules(&Rules::default());
         assert_eq!(paths(&entries(&f, "/")), ["a.md"]);
-        assert!(entries(&f, "plan").is_empty());
+        assert!(found(&f, "plan").is_empty());
     }
 
     #[test]
@@ -844,9 +873,7 @@ mod tests {
         timed("created", &|| count() == 2);
         assert_eq!(entries(&f, "/")[0].count, Some(1));
         std::fs::rename(r.join("later"), r.join("sooner")).unwrap();
-        timed("renamed", &|| {
-            paths(&entries(&f, "new")) == ["sooner/new.md"]
-        });
+        timed("renamed", &|| paths(&found(&f, "new")) == ["sooner/new.md"]);
         std::fs::remove_dir_all(r.join("sooner")).unwrap();
         timed("deleted", &|| count() == 1);
         std::fs::write(r.join(".gitignore"), "a.md\n").unwrap();
@@ -858,7 +885,11 @@ mod tests {
         let (_d, r) = root(&["notes/a.md", "tmp/x.md"]);
         std::fs::write(r.join(".gitignore"), "tmp/\n").unwrap();
         let f = ready(&r, Rules::default());
-        let offered = |q: &str| f.query(q, false, &[], None).create.map(|p| p.path);
+        let offered = |q: &str| {
+            let browsed = f.query(q, false, false, &[], None).create;
+            assert_eq!(browsed, f.query(q, true, false, &[], None).create, "{q}");
+            browsed.map(|p| p.path)
+        };
         assert_eq!(offered("notes/idea").as_deref(), Some("notes/idea.md"));
         assert_eq!(offered("idea").as_deref(), Some("idea.md"));
         assert_eq!(
@@ -866,11 +897,11 @@ mod tests {
             (None, None, None)
         );
         assert_eq!(f.create("notes/idea").unwrap().path, "notes/idea.md");
-        assert_eq!(paths(&entries(&f, "idea")), ["notes/idea.md"]);
+        assert_eq!(paths(&found(&f, "idea")), ["notes/idea.md"]);
         assert_eq!(offered("notes/idea"), None);
         // One the rules hide stays out.
         f.create("tmp/idea").unwrap();
-        assert_eq!(paths(&entries(&f, "idea")), ["notes/idea.md"]);
+        assert_eq!(paths(&found(&f, "idea")), ["notes/idea.md"]);
         assert_eq!(f.create("deep/er/").unwrap().path, "deep/er");
         // Later news of them change nothing.
         std::thread::sleep(Duration::from_millis(700));
@@ -959,7 +990,7 @@ mod tests {
         let (d, r) = root(&["a.md"]);
         let f = ready(&r, Rules::default());
         drop(d);
-        let Rows::Path { message, .. } = f.query("/", false, &[], None).rows else {
+        let Rows::Path { message, .. } = f.query("/", false, false, &[], None).rows else {
             panic!()
         };
         assert_eq!(message.as_deref(), Some("The root folder no longer exists"));

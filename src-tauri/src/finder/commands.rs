@@ -39,19 +39,20 @@ fn finder(window: &WebviewWindow) -> Result<Arc<Finder>, String> {
 }
 
 /// The rows for `query`, without its `:line` suffix; not called for headings
-/// (`@`). `current`: the active tab's file, `open`: every tab's (absolute).
+/// (`@`). `search`: everywhere, else browsed. `current`: the active tab's file, `open`: every tab's (absolute).
 #[tauri::command(async)]
 pub fn finder_query(
     window: WebviewWindow,
     store: State<'_, StateStore>,
     query: String,
+    search: bool,
     show_all: bool,
     current: Option<String>,
     open: Vec<String>,
 ) -> Result<Reply, String> {
     let recent = store.snapshot().recent;
     let finder = finder(&window)?;
-    let mut reply = finder.query(&query, show_all, &recent, current.as_deref());
+    let mut reply = finder.query(&query, search, show_all, &recent, current.as_deref());
     finder.tag_open(&mut reply.rows, &open);
     Ok(reply)
 }

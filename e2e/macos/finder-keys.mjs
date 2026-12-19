@@ -9,7 +9,7 @@ const TAKEN = ['j', 'k', 'l', 'h', 'n', 'p', 'w', 'u', 'g', 'e'].map((k) => `ctr
 
 export default async function finderKeys(t) {
   const bindings = join(configDir(t.pome.home), 'keybindings.json');
-  const keys = [...TAKEN, 'cmd+p', 'cmd+enter', 'ctrl+.', 'cmd+down', 'cmd+up'];
+  const keys = [...TAKEN, 'cmd+p', 'cmd+u', 'cmd+enter', 'ctrl+.', 'cmd+down', 'cmd+up'];
   writeFileSync(
     bindings,
     JSON.stringify([
@@ -62,13 +62,16 @@ async function scenario(t) {
   await ctrl('w'); // the word, then the folder
   await rows('path', 2);
   await ctrl('w');
-  await rows('recent', '\\d+');
+  await rows('path', 3);
   t.keystroke('top');
   await t.sleep(300);
-  await ctrl('u');
-  await t.sleep(200);
-  t.keystroke('/');
-  await t.sleep(300);
+  from = t.mark();
+  await ctrl('u'); // the same word, everywhere
+  await rows('fuzzy', 2);
+  t.keystroke('u', ['command']); // and back
+  await rows('path', 2);
+  await ctrl('w');
+  await rows('path', 3);
   from = t.mark();
   await ctrl('.');
   await rows('path', 4); // logo.png too
@@ -83,7 +86,8 @@ async function scenario(t) {
   await t.sleep(120);
   from = t.mark();
   t.keystroke('b');
-  await t.sleep(300);
+  await rows('path', 0);
+  t.keystroke('u', ['command']);
   await rows('fuzzy', 1);
   t.keyCode(t.KEY.return);
   await t.sleep(800);

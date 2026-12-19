@@ -111,7 +111,7 @@ fn a_real_root() {
     let f = Finder::start(root, Rules::default(), false, move || {
         ev.fetch_add(1, Ordering::Relaxed);
     });
-    let rows = |q: &str| match f.query(q, false, &[], None).rows {
+    let rows = |q: &str| match f.query(q, q != "/", false, &[], None).rows {
         Rows::Recent { entries } | Rows::Fuzzy { entries } | Rows::Path { entries, .. } => {
             entries.len()
         }
@@ -138,7 +138,7 @@ fn a_real_root() {
         f.status(),
         memory() - mem
     );
-    for q in ["/", "n", "note", "readme plan"] {
+    for q in ["/", "n", "note", "readme plan", "notes/plan"] {
         let (p50, max) = runs(20, || {
             rows(q);
         });

@@ -345,6 +345,13 @@ pub const DEFS: &[Def] = &[
                       only where the cursor is. Images, math, diagrams and tables stay drawn.",
     },
     Def {
+        key: "finder.defaultMode",
+        kind: Kind::Enum(&["browse", "search"], "browse"),
+        description: "What the finder (`Mod+P`) opens on: `browse`, the folders from the \
+                      window's root, or `search`, the recent files, then every file whose \
+                      path matches. `Mod+U` in the finder switches.",
+    },
+    Def {
         key: "finder.showGitignored",
         kind: Kind::Bool(false),
         description: "The finder also lists files ignored by git. Files matched by a `.ignore` \
@@ -921,6 +928,7 @@ mod tests {
     #[test]
     fn finder_settings() {
         let p = parse("{}");
+        assert_eq!(p["finder.defaultMode"], "browse");
         assert_eq!(p["finder.showGitignored"], false);
         assert_eq!(p["finder.showTrackedDotFolders"], false);
         assert_eq!(p["finder.extraExtensions"], json!([]));

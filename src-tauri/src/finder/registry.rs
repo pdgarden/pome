@@ -140,7 +140,7 @@ mod tests {
     }
 
     fn top(f: &Finder) -> Vec<String> {
-        match f.query("/", false, &[], None).rows {
+        match f.query("/", false, false, &[], None).rows {
             Rows::Path { entries, .. } => entries.into_iter().map(|e| e.path).collect(),
             _ => Vec::new(),
         }
