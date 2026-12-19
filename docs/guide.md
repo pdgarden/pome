@@ -96,14 +96,13 @@ It opens in browse; set `"finder.defaultMode": "search"` to open it in search.
 | `→` or `⌃L`, `←` or `⌃H` | into the folder, up one folder |
 | `⌘U` or `⌃U` | browse or search |
 | `⌃W` | delete the last part of the path |
-| `⌘P` | select all that is typed, to replace it |
-| `⌃G` | the current file's folder |
+| `⌃G`, or `⌘P` again | the current file's folder |
 | `⌃.` | all files, or markdown only |
 | `⌘O` | another root folder |
 
-**Creating.** Type a path and press `⌘Return`, whatever row is selected: `notes/idea` creates `notes/idea.md`, with the folders missing on the way, and opens it. `.md` is added unless the name ends with a text type (`todo.txt` stays). End with `/` to create a folder. An existing file is never replaced, and nothing is created outside the root. `⌥⌘K` then `N` (**File → New File in Folder…**) starts in the current file's folder.
+**Creating.** Type a path and press `⌘Return`, whatever row is selected: `notes/idea` creates `notes/idea.md`, with the folders missing on the way, and opens it. `.md` is added unless the name ends with a text type (`todo.txt` stays). End with `/` to create a folder. An existing file is never replaced, and nothing is created outside the root. `⌘P` twice, or `⌥⌘K` then `N` (**File → New File in Folder…**), starts in the current file's folder.
 
-**Current file.** `⌃G` selects the current file in its folder. If it is outside the root, the root becomes its git repository, or its folder without one.
+**Current file.** `⌃G` (or `⌘P` again) selects the current file in its folder. If it is outside the root, the root becomes its git repository, or its folder without one.
 
 **Suggestions.** The end of a path opened before shows in grey: `→` accepts it, `⌥→` up to the next `/`. **File → Open Recent → Clear Recently Opened** forgets them.
 

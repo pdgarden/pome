@@ -223,7 +223,7 @@ describe('keys', () => {
       expect(keyAction(ev('o', mod), mac)).toBe('openFolder');
       expect(keyAction(ev('s', mod), mac)).toBeNull();
     }
-    expect(keyAction(ev('p', 'm'), true)).toBe('selectAll');
+    expect(keyAction(ev('p', 'm'), true)).toBe('currentFolder');
     expect(keyAction(ev('p', 'c'), false)).toBe('previous');
     expect(keyAction(ev('w', 'm'), true)).toBeNull(); // Close Tab
   });

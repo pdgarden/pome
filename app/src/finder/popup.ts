@@ -415,8 +415,6 @@ export class Finder {
         return this.deleteSegment();
       case 'openFolder':
         return this.host.openFolder();
-      case 'selectAll':
-        return this.input.select();
       case 'toggleAll':
         this.showAll = !this.showAll;
         return this.ask(this.selectedPath());
