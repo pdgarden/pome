@@ -115,6 +115,7 @@ One line each, with the step that should handle it (or `?`). Removed when done.
 
 Newest first. Full logs (with each step's manual checks and numbers): `dev/archive/progress-phases-0-2.md`, `dev/archive/progress-phase-3.md`, `dev/archive/progress-phase-4.md`, `dev/archive/progress-phase-5.md`, `dev/archive/progress-phase-6.md`, `dev/archive/progress-phase-7.md`, `dev/archive/progress-phase-8.md`, `dev/archive/progress-phase-8.5.md`.
 
+- 2026-12-19 — Gate 9, owner: a folder's preview lists what its column would (markdown only unless All files), not every file (spec Finder §8).
 - 2026-12-19 — Gate 9, owner: setting `finder.showDotFiles` (default off) lists dot files such as `.tmp.md`; dot folders still need `finder.showTrackedDotFolders` (spec Finder §5, §10).
 - 2026-12-19 — **F4 owner check done**: results as wanted, default thresholds kept.
 - 2026-12-19 — **F4**: `pome --suggest-ignore [folder]` prints the big folders as `.pomeignore` lines (`--paths`, four threshold options), one walk with the finder's rules in `finder/ignore_suggest.rs`, no app started. A folder whose path holds a line break is never suggested (spec §5.2 edited).

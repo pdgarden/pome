@@ -516,8 +516,9 @@ impl Finder {
         }
     }
 
-    /// The preview column for `path` (relative).
-    pub fn preview(&self, path: &str) -> Result<Preview, String> {
+    /// The preview column for `path` (relative); a folder lists what its
+    /// column would (`all`: All files is on).
+    pub fn preview(&self, path: &str, all: bool) -> Result<Preview, String> {
         let filter = self.shared.filter();
         let rel = normalize(path)?;
         let abs = to_abs(&self.shared.root, &rel);
@@ -525,7 +526,7 @@ impl Finder {
             return preview::file(&abs, filter.rules.is_text(name_of(&rel)));
         }
         let folder = Folder::read(&filter, &self.shared.root, &rel)?;
-        let mut entries = self.rows(&filter.rules, &folder, &rel, "", true);
+        let mut entries = self.rows(&filter.rules, &folder, &rel, "", all);
         let total = entries.len();
         entries.truncate(preview::MAX_ENTRIES);
         let count = if folder.hidden {
@@ -818,27 +819,36 @@ mod tests {
         let (_d, r) = root(&["notes/a.md", "notes/pic.png", "tmp/x.md"]);
         std::fs::write(r.join(".gitignore"), "tmp/\n").unwrap();
         let f = ready(&r, Rules::default());
-        assert!(matches!(f.preview("notes/a.md"), Ok(Preview::Text { .. })));
         assert!(matches!(
-            f.preview("notes/pic.png"),
+            f.preview("notes/a.md", false),
+            Ok(Preview::Text { .. })
+        ));
+        assert!(matches!(
+            f.preview("notes/pic.png", false),
             Ok(Preview::File { size: 4, .. })
         ));
-        match f.preview("notes") {
-            Ok(Preview::Folder {
-                entries,
-                total,
-                count,
-            }) => {
-                assert_eq!(paths(&entries), ["notes/a.md", "notes/pic.png"]);
-                assert_eq!((total, count), (2, Some(1)));
+        // A folder lists what its column would: markdown only, unless All files.
+        for (all, want) in [
+            (false, &["notes/a.md"][..]),
+            (true, &["notes/a.md", "notes/pic.png"][..]),
+        ] {
+            match f.preview("notes", all) {
+                Ok(Preview::Folder {
+                    entries,
+                    total,
+                    count,
+                }) => {
+                    assert_eq!(paths(&entries), want);
+                    assert_eq!((total, count), (want.len(), Some(1)));
+                }
+                other => panic!("{other:?}"),
             }
-            other => panic!("{other:?}"),
         }
         assert!(matches!(
-            f.preview("tmp"),
+            f.preview("tmp", false),
             Ok(Preview::Folder { count: None, .. })
         ));
-        assert_eq!(f.preview("../x").unwrap_err(), paths::OUTSIDE);
+        assert_eq!(f.preview("../x", false).unwrap_err(), paths::OUTSIDE);
     }
 
     #[test]

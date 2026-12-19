@@ -76,7 +76,8 @@ export interface FinderApi {
     current: string | null,
     open: string[],
   ) => Promise<Reply>;
-  preview: (path: string) => Promise<Preview>;
+  /** A folder lists what its column would (`showAll`: All files is on). */
+  preview: (path: string, showAll: boolean) => Promise<Preview>;
   /** The absolute path to open a row with; rejects when the file is gone. */
   path: (path: string, open: string[]) => Promise<string>;
   /** `false`: the OS would run it, so it was shown in the file manager. */
@@ -102,7 +103,7 @@ export interface FinderApi {
 export const api: FinderApi = {
   query: (query, search, showAll, current, open) =>
     invoke('finder_query', { query, search, showAll, current, open }),
-  preview: (path) => invoke('finder_preview', { path }),
+  preview: (path, showAll) => invoke('finder_preview', { path, showAll }),
   path: (path, open) => invoke('finder_path', { path, open }),
   openExternal: (path) => invoke('finder_open_external', { path }),
   create: (query) => invoke('finder_create', { query }),

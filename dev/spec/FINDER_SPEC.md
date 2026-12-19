@@ -198,7 +198,7 @@ In Fuzzy and Path modes, when the query names nothing that exists, the last row 
 |---|---|
 | file of a text type | the start of its **source**, monospace, wrapped: at most 80 lines and 64 KB, `…` when cut |
 | other file | size, modification date |
-| folder | its entries (at most 200), and its number of listed files |
+| folder | its entries as its column would list them (markdown only unless All files, §7; at most 200), and its number of listed files |
 | create row | "New file" / "New folder", the path, what will happen |
 
 - Requested 50 ms after the selection settles; kept while the finder is open, dropped when the files change.

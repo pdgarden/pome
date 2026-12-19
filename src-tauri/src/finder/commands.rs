@@ -59,8 +59,12 @@ pub fn finder_query(
 
 /// The preview of a row; an error is the message to show in its place.
 #[tauri::command(async)]
-pub fn finder_preview(window: WebviewWindow, path: String) -> Result<Preview, String> {
-    finder(&window)?.preview(&path)
+pub fn finder_preview(
+    window: WebviewWindow,
+    path: String,
+    show_all: bool,
+) -> Result<Preview, String> {
+    finder(&window)?.preview(&path, show_all)
 }
 
 /// Starts nothing: all zeros before the first query on this root.
