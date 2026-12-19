@@ -44,6 +44,8 @@ Owner request at the Phase 9 gate (2026-12-19): writing a `.pomeignore` shouldn'
 
 Checked by Claude (2026-12-19): Rust tests (rules, thresholds as options, escaping against the `ignore` crate, a report on a temp folder before and after a `.pomeignore` line, CLI parsing); the debug binary on this repo (`/dev/` 86, `/dev/plan/` 45, `/crates/pome-render/` 38, its `tests/corpus/` 20; `bench/tree.noindex/`, hidden by `.pomeignore`, not listed) and on `~/work` (10 folders down to depth 6, 2.4 s); exit codes 1 and 2. **Not checked**: the installed `pome` command from the release `.app` (the three items above are the owner's).
 
+**Owner check done** (2026-12-19): happy with the results, defaults kept.
+
 ## Notes and pitfalls
 
 - The counts are of **listed** files, so `finder.extraExtensions` changes them; the summary says "listed files".
