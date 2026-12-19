@@ -116,7 +116,7 @@ Only markdown files are listed, without hidden files, `node_modules` and what gi
 }
 ```
 
-A `.ignore` file (same format as `.gitignore`) hides files from the finder only.
+A `.pomeignore` file (same format as `.gitignore`) hides files from pome only, and wins over `.gitignore`. A `.ignore` file does the same for pome and for other tools that read it (ripgrep, fd).
 
 ## Rich
 

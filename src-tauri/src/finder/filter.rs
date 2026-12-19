@@ -24,6 +24,9 @@ const BINARY: &[&str] = &[
     // Media
     "mp3", "wav", "flac", "m4a", "aac", "ogg", "opus", "mp4", "m4v", "mov", "avi", "mkv", "webm",
 ];
+/// pome's own ignore file: as `.ignore`, but read by pome alone, and it wins
+/// over `.ignore` and `.gitignore` (§5).
+pub const POME_IGNORE: &str = ".pomeignore";
 /// Generated folders `.gitignore` usually keeps out: skipped by name once
 /// `.gitignore` is no longer followed.
 const GENERATED: &[&str] = &[
@@ -137,6 +140,7 @@ impl Filter {
             .git_global(git)
             .git_exclude(git)
             .ignore(true)
+            .add_custom_ignore_filename(POME_IGNORE)
             // `.gitignore` also outside a git repository (a plain folder).
             .require_git(false)
             .parents(true)

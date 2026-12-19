@@ -313,6 +313,18 @@ mod tests {
     }
 
     #[test]
+    fn pomeignore_hides_and_wins_over_ignore() {
+        let (_d, r) = fixture();
+        // Hides, as `.ignore` does, even with gitignored files shown.
+        fs::write(r.join(".pomeignore"), "dist/\n").unwrap();
+        assert!(!files(&r, Rules::default()).contains(&"dist/out.md".to_owned()));
+        assert!(!files(&r, Rules::new(true, false, &[])).contains(&"dist/out.md".to_owned()));
+        // Wins over `.ignore`: `drafts/` shown again.
+        fs::write(r.join(".pomeignore"), "!drafts/\n").unwrap();
+        assert!(files(&r, Rules::default()).contains(&"drafts/x.md".to_owned()));
+    }
+
+    #[test]
     fn each_setting_widens_the_list() {
         let (_d, r) = fixture();
         let default = files(&r, Rules::default());
