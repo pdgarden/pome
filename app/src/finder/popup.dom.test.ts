@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Entry, FinderApi, Plan, Preview, Reply } from './api';
-import { Finder, type FinderHost } from './popup';
+import { Finder, type FinderHost, type Start } from './popup';
 
 const entry = (path: string, more: Partial<Entry> = {}): Entry => ({
   path,
@@ -20,15 +20,15 @@ const status = { indexing: false, waiting: false, listed: 3, files: 5, truncated
 /** What the disk holds, by query. */
 const ROOT = [folder('notes'), entry('a.md'), entry('b.md')];
 const LISTS: Record<string, Partial<Extract<Reply, { mode: 'path' }>>> = {
-  '/': { dir: '', entries: ROOT },
+  '': { dir: '', entries: ROOT },
   'notes/': { dir: 'notes', parentEntries: ROOT, entries: [entry('notes/x.md')] },
-  '/no': { dir: '', filter: 'no', entries: [folder('notes')] },
-  '/notes/': { dir: 'notes', parentEntries: ROOT, entries: [entry('notes/x.md')] },
+  no: { dir: '', filter: 'no', entries: [folder('notes')] },
 };
 
-function replyTo(query: string): Reply {
-  if (query === '') return { mode: 'recent', entries: [entry('b.md')], create: null, status };
-  if (!query.includes('/'))
+function replyTo(query: string, search: boolean): Reply {
+  if (search && query === '')
+    return { mode: 'recent', entries: [entry('b.md')], create: null, status };
+  if (search)
     return { mode: 'fuzzy', entries: [entry('notes/x.md'), entry('a.md')], create: null, status };
   return {
     mode: 'path',
@@ -100,7 +100,7 @@ beforeEach(() => {
     perfLog: vi.fn(),
   };
   api = {
-    query: vi.fn((q: string) => Promise.resolve(replyTo(q))),
+    query: vi.fn((q: string, search: boolean) => Promise.resolve(replyTo(q, search))),
     preview: vi.fn((): Promise<Preview> =>
       Promise.resolve({ kind: 'text', text: '# hi', truncated: false }),
     ),
@@ -128,10 +128,17 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
-const open = async (query = '/', early: KeyboardEvent[] = []): Promise<void> => {
-  finder.open(query, { restoreFocus: restore, early });
+const open = async (start: Start = 'browse', early: KeyboardEvent[] = []): Promise<void> => {
+  finder.open(start, { restoreFocus: restore, early });
   await flush();
 };
+/** Opened, then `query` typed. */
+const openAt = async (query: string): Promise<void> => {
+  await open();
+  type(query);
+  await flush();
+};
+const mode = (): string | null | undefined => document.querySelector('.finder-mode')?.textContent;
 
 describe('browsing', () => {
   it('lists the root, goes in and back with the folder selected', async () => {
@@ -147,7 +154,7 @@ describe('browsing', () => {
     );
     ctrl('h');
     await flush();
-    expect([input().value, selected()]).toEqual(['/', 'notes/']);
+    expect([input().value, selected()]).toEqual(['', 'notes/']);
   });
 
   it('wraps by one row, not by three', async () => {
@@ -164,16 +171,18 @@ describe('browsing', () => {
 
   it('arrows browse only with the caret at the end', async () => {
     await open();
+    type('no');
+    await flush();
     input().setSelectionRange(0, 0);
     expect(press('ArrowRight')).toBe(false);
-    input().setSelectionRange(1, 1);
+    input().setSelectionRange(2, 2);
     expect(press('ArrowRight')).toBe(true);
     await flush();
     expect(input().value).toBe('notes/');
   });
 
   it('Fuzzy: reveals the file in its folder', async () => {
-    await open('');
+    await open('search');
     type('x');
     await flush();
     press('Tab');
@@ -187,7 +196,50 @@ describe('browsing', () => {
     await flush();
     finder.close();
     await open();
-    expect(vi.mocked(api.query).mock.calls.at(-1)?.[1]).toBe(true);
+    expect(vi.mocked(api.query).mock.calls.at(-1)?.[2]).toBe(true);
+  });
+});
+
+describe('browse and search (Mod+U)', () => {
+  const asked = (): unknown[] => vi.mocked(api.query).mock.calls.at(-1)?.slice(0, 2) ?? [];
+
+  it('opens in the mode asked for; typing never changes it', async () => {
+    await open('search');
+    expect([mode(), rows()]).toEqual(['search', ['b.md']]);
+    for (const q of ['proj/tauri', '/proj/tauri']) {
+      type(q);
+      await flush();
+      expect([mode(), ...asked()]).toEqual(['search', 'proj/tauri', true]);
+    }
+    await open();
+    type('tauri');
+    expect([mode(), ...asked()]).toEqual(['browse', 'tauri', false]);
+  });
+
+  it('searches what was filtered, then comes back to the folder', async () => {
+    await openAt('notes/ta:3');
+    expect(press('u', { metaKey: true })).toBe(true);
+    expect([mode(), input().value, ...asked()]).toEqual(['search', 'ta:3', 'ta', true]);
+    await flush();
+    ctrl('u');
+    expect([mode(), input().value, ...asked()]).toEqual([
+      'browse',
+      'notes/ta:3',
+      'notes/ta',
+      false,
+    ]);
+  });
+
+  it('going to a folder browses; the label switches too', async () => {
+    await open('search');
+    type('x');
+    await flush();
+    ctrl('l');
+    await flush();
+    expect([mode(), input().value, selected()]).toEqual(['browse', 'notes/', 'x.md']);
+    document.querySelector<HTMLElement>('.finder-mode')?.click();
+    await flush();
+    expect([mode(), input().value]).toEqual(['search', '']);
   });
 });
 
@@ -206,7 +258,7 @@ describe('answers', () => {
 
   it('keys wait for the rows they act on, in order', async () => {
     await open();
-    type('/no');
+    type('no');
     press('Tab');
     press('Enter');
     await flush();
@@ -219,40 +271,40 @@ describe('answers', () => {
 
   it('characters typed after a waiting key stay after it', async () => {
     await open();
-    type('/no');
+    type('no');
     press('Tab');
     expect(press('x')).toBe(true);
     await flush();
-    expect(input().value).toBe('/notes/x');
+    expect(input().value).toBe('notes/x');
   });
 
   it('many keys behind a waiting one: each in its turn', async () => {
     await open();
-    type('/no');
+    type('no');
     press('Tab');
     for (const key of ['x', 'y']) press(key);
     ctrl('u');
     for (const key of ['a', 'b', 'c']) press(key);
     for (let i = 0; i < 8; i++) await flush();
-    expect(input().value).toBe('abc');
-    expect(vi.mocked(api.query).mock.calls.map((c) => c[0])).toContain('/notes/xy');
+    expect([mode(), input().value]).toEqual(['search', 'xyabc']);
+    expect(vi.mocked(api.query).mock.calls.map((c) => c[0])).toContain('notes/xy');
   });
 
   it('a change on the disk keeps the selection on its path', async () => {
     await open();
     ctrl('j');
     expect(selected()).toBe('a.md');
-    LISTS['/'] = { dir: '', entries: [folder('drafts'), ...ROOT] };
+    LISTS[''] = { dir: '', entries: [folder('drafts'), ...ROOT] };
     changed();
     await flush();
     expect(rows()).toHaveLength(4);
     expect(selected()).toBe('a.md');
-    LISTS['/'] = { dir: '', entries: ROOT };
+    LISTS[''] = { dir: '', entries: ROOT };
   });
 
   it('asks again while the index is being built', async () => {
     vi.mocked(api.query).mockResolvedValueOnce({
-      ...replyTo('/'),
+      ...replyTo('', false),
       status: { ...status, indexing: true },
     });
     await open();
@@ -264,7 +316,7 @@ describe('answers', () => {
 
   it('says when the root is not indexed, without asking again', async () => {
     vi.mocked(api.query).mockResolvedValueOnce({
-      ...replyTo('/'),
+      ...replyTo('', false),
       status: { ...status, waiting: true, listed: 0, files: 0 },
     });
     await open();
@@ -276,7 +328,7 @@ describe('answers', () => {
 
 describe('opening', () => {
   it('a line suffix, a new window', async () => {
-    await open('');
+    await open('search');
     type('x:12:3');
     press('Enter', { metaKey: true, shiftKey: true });
     await flush();
@@ -304,7 +356,7 @@ describe('opening', () => {
   it('other files go to their app; a program is only shown', async () => {
     LISTS['img/'] = { dir: 'img', entries: [entry('img/run.command', { text: false })] };
     vi.mocked(api.openExternal).mockResolvedValue(false);
-    await open('img/');
+    await openAt('img/');
     press('Enter');
     press('Enter');
     await flush();
@@ -315,7 +367,7 @@ describe('opening', () => {
 
   it('a file gone: an error, the finder stays and lists again', async () => {
     vi.mocked(api.path).mockRejectedValue('b.md no longer exists');
-    await open('');
+    await open('search');
     press('Enter');
     changed(); // the watcher, at the same time
     await flush();
@@ -343,12 +395,12 @@ describe('creating', () => {
 
   it('Mod+Enter creates the path typed, whatever row is selected', async () => {
     await open();
-    type('/no:12');
+    type('no:12');
     await flush();
     expect(selected()).toBe('notes/');
     expect(modEnter()).toBe(true);
     await flush();
-    expect(api.create).toHaveBeenCalledWith('/no');
+    expect(api.create).toHaveBeenCalledWith('no');
     expect(host.openFile).toHaveBeenCalledWith('/h/work/no.md', { line: 12, col: null }, false);
     expect(finder.isOpen).toBe(false);
   });
@@ -450,14 +502,14 @@ describe('creating', () => {
 describe('the current file’s folder (Ctrl+G)', () => {
   it('waits for the rows, selects the file, keeps the keys after it', async () => {
     await open();
-    type('/no');
+    type('no');
     press('Tab');
     ctrl('g');
     ctrl('h');
     await flush();
     await flush();
     expect(api.place).toHaveBeenCalledWith('/h/work/a.md', '', false);
-    expect([input().value, selected()]).toEqual(['/', 'notes/']);
+    expect([input().value, selected()]).toEqual(['', 'notes/']);
     expect(host.rootChanged).not.toHaveBeenCalled();
   });
 
@@ -492,7 +544,7 @@ describe('the current file’s folder (Ctrl+G)', () => {
     ctrl('g');
     await flush();
     expect(document.querySelector('.finder-root')?.textContent).toBe('~/other');
-    expect([input().value, selected()]).toEqual(['/', 'b.md']);
+    expect([input().value, selected()]).toEqual(['', 'b.md']);
     expect(api.history).toHaveBeenCalledTimes(2);
   });
 
@@ -520,22 +572,25 @@ describe('suggestions', () => {
   it('→ accepts, Alt+→ up to the next /, then → browses again', async () => {
     await open();
     expect(ghost()).toBe('');
-    type('/no');
+    type('no');
     expect(ghost()).toBe('tes/deep/x.md');
     expect(press('ArrowRight', { altKey: true })).toBe(true);
-    expect([input().value, ghost()]).toEqual(['/notes/', 'deep/x.md']);
+    expect([input().value, ghost()]).toEqual(['notes/', 'deep/x.md']);
     expect(press('ArrowRight')).toBe(true);
-    expect([input().value, ghost()]).toEqual(['/notes/deep/x.md', '']);
+    expect([input().value, ghost()]).toEqual(['notes/deep/x.md', '']);
     expect(press('ArrowRight', { altKey: true })).toBe(false);
-    type('/');
+    type('');
     await flush();
     press('ArrowRight');
     await flush();
-    expect(input().value).toBe('notes/');
+    // Browsing goes on: the past path isn't in the way.
+    expect([input().value, ghost()]).toEqual(['notes/', '']);
+    type('notes/d');
+    expect(ghost()).toBe('eep/x.md');
   });
 
   it('End and Ctrl+E accept; only with the caret at the end', async () => {
-    await open();
+    await open('search');
     type('nota');
     input().setSelectionRange(1, 1);
     input().dispatchEvent(new KeyboardEvent('keyup', { key: 'ArrowLeft' }));
@@ -552,17 +607,17 @@ describe('suggestions', () => {
   });
 
   it('records the full path from Path mode, the query from Fuzzy', async () => {
-    await open('notes/');
+    await openAt('notes/');
     press('Enter');
     await flush();
-    await open('');
+    await open('search');
     type('ab:12');
     press('Enter');
     await flush();
-    await open('');
+    await open('search');
     press('Enter'); // a recent file
     await flush();
-    await open('');
+    await open('search');
     type('todo');
     modEnter();
     await flush();
@@ -572,11 +627,11 @@ describe('suggestions', () => {
 
 describe('keys and focus', () => {
   it('keys typed while the code loads', async () => {
-    await open('/', [
+    await open('browse', [
       new KeyboardEvent('keydown', { key: 'n' }),
       new KeyboardEvent('keydown', { key: 'o' }),
     ]);
-    expect(input().value).toBe('/no');
+    expect(input().value).toBe('no');
     expect(rows()).toEqual(['notes/']);
   });
 
@@ -601,25 +656,22 @@ describe('keys and focus', () => {
     expect(finder.isOpen).toBe(false);
   });
 
-  it('Ctrl+W before the caret, Ctrl+U', async () => {
-    await open('notes/deep');
+  it('Ctrl+W before the caret', async () => {
+    await openAt('notes/deep');
     ctrl('w');
     expect(input().value).toBe('notes/');
     type('one two');
     input().setSelectionRange(3, 3);
     ctrl('w');
     expect(input().value).toBe(' two');
-    await flush();
-    ctrl('u');
-    expect(input().value).toBe('');
   });
 
   it('a click selects, a double click opens, the parent column browses', async () => {
-    await open('notes/');
+    await openAt('notes/');
     const parent = document.querySelectorAll<HTMLElement>('.finder-parent .finder-row');
     parent[1]?.click();
     await flush();
-    expect([input().value, selected()]).toEqual(['/', 'a.md']);
+    expect([input().value, selected()]).toEqual(['', 'a.md']);
     const row = document.querySelectorAll<HTMLElement>('.finder-list .finder-row')[2];
     row?.click();
     expect(selected()).toBe('b.md');
@@ -631,12 +683,13 @@ describe('keys and focus', () => {
 
 it('a file name is text everywhere', async () => {
   const name = '<img src=x>.md';
-  LISTS['/<'] = { dir: '', filter: '<', entries: [entry(name, { spans: [[0, 4]] })] };
+  LISTS['<'] = { dir: '', filter: '<', entries: [entry(name, { spans: [[0, 4]] })] };
   vi.mocked(api.preview).mockRejectedValue(`${name} is gone`);
-  await open('/<');
+  await openAt('<');
   await vi.advanceTimersByTimeAsync(60);
   expect(rows()).toEqual([name]);
   expect(document.querySelector('.finder-preview')?.textContent).toContain(`${name} is gone`);
+  LISTS[name] = LISTS['<'];
   type(name);
   vi.mocked(api.path).mockRejectedValue(`${name} no longer exists`);
   press('Enter');

@@ -56,6 +56,7 @@ export interface Settings {
   'rich.enabled': boolean;
   'rich.slashMenu': boolean;
   'rich.revealAll': boolean;
+  'finder.defaultMode': 'browse' | 'search';
   'finder.showGitignored': boolean;
   'finder.showTrackedDotFolders': boolean;
   'finder.extraExtensions': string[];

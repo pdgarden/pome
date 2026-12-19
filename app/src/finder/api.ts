@@ -68,8 +68,10 @@ export type Preview =
   | { kind: 'folder'; entries: Entry[]; total: number; count: number | null };
 
 export interface FinderApi {
+  /** `search`: everywhere, else browsed. */
   query: (
     query: string,
+    search: boolean,
     showAll: boolean,
     current: string | null,
     open: string[],
@@ -98,8 +100,8 @@ export interface FinderApi {
 }
 
 export const api: FinderApi = {
-  query: (query, showAll, current, open) =>
-    invoke('finder_query', { query, showAll, current, open }),
+  query: (query, search, showAll, current, open) =>
+    invoke('finder_query', { query, search, showAll, current, open }),
   preview: (path) => invoke('finder_preview', { path }),
   path: (path, open) => invoke('finder_path', { path, open }),
   openExternal: (path) => invoke('finder_open_external', { path }),

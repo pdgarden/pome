@@ -88,7 +88,7 @@ Nothing.
 One line each, with the step that should handle it (or `?`). Removed when done.
 
 - Finder opened on the home folder: `~/Library` fills the index (`~/work` not found by Fuzzy) and keeps the watcher busy (3–69 % CPU) → accepted by the owner, don't fix unless asked.
-- Finder: a hidden file named in full in Fuzzy mode (`ideas.txt`, no `/`) shows nothing, and no create row either; only Path mode finds it (§4.1) → `?`.
+- Finder: a hidden file named in full in Fuzzy mode (`ideas.txt`, no `/`) shows nothing, and no create row either; only Browse finds it (§4.1) → `?`.
 - Finder: changes inside a linked folder that leads outside the root aren't watched (as Quick Open) → `?`.
 - Possible focus bug: `F6`, `Cmd+P`, `a`, `Esc` right after launch, then `d` did nothing in the preview in 4 of 13 runs, with the Mac in use during some; 0 of 72 with the Mac left alone (F2 screen checks), cause unknown → watch.
 - `measure-macos.mjs startup` times out when the user's `defaultView` is `rich` or `editor` (no preview paint) and leaves its app running: use a temp `HOME` with `"defaultView": "split"`, as `typing` does → `?`.
@@ -113,6 +113,7 @@ One line each, with the step that should handle it (or `?`). Removed when done.
 
 Newest first. Full logs (with each step's manual checks and numbers): `dev/archive/progress-phases-0-2.md`, `dev/archive/progress-phase-3.md`, `dev/archive/progress-phase-4.md`, `dev/archive/progress-phase-5.md`, `dev/archive/progress-phase-6.md`, `dev/archive/progress-phase-7.md`, `dev/archive/progress-phase-8.md`, `dev/archive/progress-phase-8.5.md`.
 
+- 2026-12-17 — **Phase 9 gate, owner request**: finder modes Browse / Search switched by `Mod+U`, never by typing a `/`; setting `finder.defaultMode`.
 - 2026-12-16 — **F3**: creation (`Mod+Enter`, create row, `Mod+Alt+K N`), `Ctrl+G`, past-query suggestions, guide; E2E `finder-create`, `finder-current`. Fixed an F2 freeze (three keys queued before an answer). Deviation: main bundle +1.1 KB over the phase (vs ≤ 1); E2E `layout-keys` skipped (needs the French layout).
 - 2026-12-16 — **F3, part 1** (owner's F2 notes): Dock launch / click opens the last folder used, home root indexed only on a search everywhere; E2E `dock-launch`. Remains: the rest of the brief.
 - 2026-12-16 — **F2**: finder popup in `app/src/finder/` takes over `Mod+P`, Quick Open removed; E2E `finder` + `finder-keys`. Screen checks pass, startup unchanged, the possible focus bug not reproduced (→ watch).

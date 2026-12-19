@@ -22,7 +22,11 @@ pub type Span = [u32; 2];
 
 /// The query: its words must all match, in any order. Nothing but spaces has
 /// a meaning (`!todo`, `^a` and `'b` are plain text).
-pub struct Query(Vec<Word>);
+pub struct Query {
+    words: Vec<Word>,
+    /// What each word says of the file name: what follows its last `/`.
+    names: Vec<Word>,
+}
 
 struct Word {
     atom: Atom,
@@ -64,21 +68,29 @@ impl Query {
             }),
             marks: w.chars().any(is_mark),
         };
-        Query(text.split_whitespace().map(word).collect())
+        Query {
+            words: text.split_whitespace().map(word).collect(),
+            names: text
+                .split_whitespace()
+                .map(name_of)
+                .filter(|n| !n.is_empty())
+                .map(word)
+                .collect(),
+        }
     }
 
     /// The score of `text`; `None` when a word doesn't match.
     fn score(&self, text: &str, name: Option<&str>, m: &mut Scratch) -> Option<u32> {
         let hay = Utf32Str::new(text, &mut m.chars);
         let mut total = 0;
-        for a in &self.0 {
+        for a in &self.words {
             total += u32::from(a.atom(hay).score(hay, &mut m.matcher)?);
         }
         // §4.2: a word the file name matches on its own counts twice, so
         // `tauri-editor.md` beats `tau/editorial.md` for `tauedit`.
         if let Some(name) = name {
             let hay = Utf32Str::new(name, &mut m.chars);
-            for a in &self.0 {
+            for a in &self.names {
                 total += a.atom(hay).score(hay, &mut m.matcher).map_or(0, u32::from);
             }
         }
@@ -93,7 +105,7 @@ impl Query {
     pub fn spans(&self, text: &str, m: &mut Scratch) -> Vec<Span> {
         let mut chars = Vec::new();
         let hay = Utf32Str::new(text, &mut m.chars);
-        for a in &self.0 {
+        for a in &self.words {
             a.atom(hay).indices(hay, &mut m.matcher, &mut chars);
         }
         chars.sort_unstable();
@@ -246,6 +258,16 @@ mod tests {
         assert!(got.contains(&"notes/tau/editorial.md".to_owned()));
         let got = run(&["plan/notes.md", "docs/plan.md"], "plan", false, &[]);
         assert_eq!(got, ["docs/plan.md", "plan/notes.md"]);
+    }
+
+    #[test]
+    fn a_part_of_a_path() {
+        let got = run(FILES, "proj/tauri", false, &[]);
+        assert_eq!(got, ["notes/projects/tauri-editor.md"]);
+        assert_eq!(run(FILES, "projects/", false, &[]).len(), 2);
+        // What follows the `/` still ranks the file names first.
+        let files = ["notes/plan/a.md", "notes/old/my-plan.md"];
+        assert_eq!(run(&files, "notes/plan", false, &[])[0], files[1]);
     }
 
     #[test]

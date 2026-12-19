@@ -29,8 +29,9 @@ One keyboard-first popup to find, browse, preview, open and create files under t
 
 | Term | Meaning |
 |---|---|
-| **Query** | The text in the finder's field. It is the **single source of truth**: every navigation action only changes the query, and the lists follow. |
-| **Mode** | How the query is read: Recent, Fuzzy, Path or Headings (§4). |
+| **Query** | The text in the finder's field. With the mode, it is the **single source of truth**: every navigation action only changes them, and the lists follow. |
+| **Mode** | **Browse** or **Search**, chosen by the user, never by the text (§4). |
+| **List** | What the mode and the query show: Path, Recent, Fuzzy or Headings (§4). "In Path mode" below means "while the Path list shows", and so on. |
 | **Listed types** | Extensions listed by default: `md markdown mdown mkd` (as Quick Open), plus the setting `finder.extraExtensions` (§10). Case-insensitive. |
 | **Text types** | What `Enter` opens in pome: the default listed types, `txt` and `mdx` (even when not listed), and the extensions added by the setting, except known binary formats (§10). |
 | **All files** | A toggle that also lists the other files (§7). Off by default. |
@@ -40,8 +41,8 @@ One keyboard-first popup to find, browse, preview, open and create files under t
 
 | Command | Title | Default key | Opens with |
 |---|---|---|---|
-| `file.quickOpen` (id kept, so `keybindings.json` files and menus keep working) | Go to File… | `Mod+P` | the query `/`: Path mode on the root |
-| `file.newInFolder` | File: New File in Folder… | `Mod+Alt+K N` | Path mode on the current file's folder (`notes/`); `/` when the file is at or outside the root, or untitled |
+| `file.quickOpen` (id kept, so `keybindings.json` files and menus keep working) | Go to File… | `Mod+P` | an empty query in the default mode (`finder.defaultMode`, §10) |
+| `file.newInFolder` | File: New File in Folder… | `Mod+Alt+K N` | Browse on the current file's folder (`notes/`); the root when the file is at or outside it, or untitled |
 | `file.goToCurrentFolder` | Go to Current File's Folder | — | the current file's folder, the root changed if needed (§4.4) |
 
 - `pome dir/` and `pome` with no tabs to restore show the finder (E §3), as Quick Open today.
@@ -53,14 +54,17 @@ One keyboard-first popup to find, browse, preview, open and create files under t
 
 ## 4. Modes
 
-| Query | Mode |
-|---|---|
-| empty | **Recent** |
-| starts with `@` | **Headings** |
-| contains `/`, or is exactly `.` or `..` | **Path** |
-| anything else | **Fuzzy** |
+| Query | Browse | Search |
+|---|---|---|
+| empty | **Path**, the root | **Recent** |
+| starts with `@` | **Headings** | **Headings** |
+| anything else, with or without `/` | **Path** | **Fuzzy** |
 
-A small label left of the field names the mode (`recent`, `headings`, `path`, `fuzzy`).
+- **Typing never changes the mode**: `proj/tauri` in Search is a part of a path, searched everywhere.
+- **`Mod+U`** (also `Ctrl+U` on macOS) switches, and keeps what is typed. To Search: the filter alone (`notes/ta` → `ta`), the folder remembered. Back to Browse: that folder, filtered by what was searched; a query with a `/` is kept as it is, from the root. A heading query is dropped.
+- Going to a folder (into a search result, reveal, up, `Ctrl+G`, a folder created) switches to Browse.
+- In Search, a leading `/` or `./` is ignored.
+- The button left of the field names the mode (`browse`, `search`, or `headings`); a click switches it.
 
 **Line suffix.** In every mode but Headings, a trailing `:42` or `:42:7` is cut off before the query is read, and the chosen file opens at that line and column. `:42` alone offers one row: the current file at that line, without a preview. Browsing (into a folder, up, completion, reveal) writes a new query, so the suffix is dropped.
 
@@ -68,7 +72,7 @@ A small label left of the field names the mode (`recent`, `headings`, `path`, `f
 
 The query is split at its **last `/`**: the left part is the **folder**, the right part the **filter**. `notes/proj/ta` = folder `notes/proj`, filter `ta`.
 
-- A leading `/` or `./` means the root. `..` works while it stays inside the root; above it, the list shows "That path is outside the workspace".
+- A leading `/` or `./` means the root, as no folder at all does. `..` works while it stays inside the root; above it, the list shows "That path is outside the workspace".
 - Three columns: **parent** (the folder's siblings, the folder highlighted; empty at the root), **current** (the folder's entries, filtered; it holds the selection), **preview** (§8).
 - Entries are read from the disk, not from the index, so they are always current.
 - Where the disk ignores case or the form of accents, a folder typed another way (`Notes/` for `notes/`) is the folder as spelled on disk.
@@ -83,7 +87,7 @@ The query is split at its **last `/`**: the left part is the **folder**, the rig
 - Matches the path of every indexed file (files only, never folders), and shows the 50 best, matched characters highlighted.
 - Spaces split the query; every part must match. Case-insensitive unless the query has an uppercase letter.
 - A letter without an accent matches the accented one, not the reverse. Exception: a file name whose accents are stored as separate characters (common on macOS) is matched without accents.
-- A match in the **file name** ranks above a match in its folders.
+- A match in the **file name** ranks above a match in its folders. Of a part of a path (`proj/tauri`), what follows the last `/` counts for the name.
 - Ties: most recently opened first, then the shorter path, then alphabetical.
 - Row: the file name in bold, then its folder, muted.
 
@@ -94,7 +98,7 @@ The query is split at its **last `/`**: the left part is the **folder**, the rig
 
 ### 4.4 Headings, root, current folder, open tabs
 
-- **Headings**: the current file's headings, as "Go to heading" (E §5.6); no preview column. A file whose path starts with `@` is reached with `/@…`.
+- **Headings**: the current file's headings, as "Go to heading" (E §5.6); no preview column. A file whose path starts with `@` is reached with `/@…`, in both modes.
 - **Root**: the header shows the root's path at the right. A click on it, or `Mod+O` in the finder, runs "Open Other Folder…" (native dialog); the finder then reopens on the new root.
 - **Current file's folder**: `Ctrl+G` in the finder, or `file.goToCurrentFolder` from anywhere, goes to the folder of the active tab's file.
   - File inside the root: Path mode on its folder, the file selected. The root stays, so a search still covers all of it.
@@ -190,7 +194,7 @@ The field **always keeps the focus**; nothing needs the mouse.
 | `Ctrl+L`, or `→` at the end of the field | browse the selected folder; on a file in Fuzzy / Recent: **reveal** it (Path mode on its folder, the file selected) |
 | `Ctrl+H`, or `←` at the end of the field (Path mode) | up one folder, the folder just left selected |
 | `Ctrl+W` | delete the last path segment or word |
-| `Ctrl+U` | clear the query (Recent mode) |
+| `Mod+U`, `Ctrl+U` | Browse ↔ Search (§4) |
 | `Ctrl+.` | All files on / off |
 | `Mod+O` | Open Other Folder… |
 | `Ctrl+G` | go to the current file's folder (§4.4) |
@@ -213,19 +217,20 @@ The field **always keeps the focus**; nothing needs the mouse.
 As in zsh-autosuggestions: the most recent past query starting with what is typed is shown in grey after the caret.
 
 - `→`, `End` or `Ctrl+E` at the end of the field accepts it; `Alt+→` accepts up to the next `/`. While a suggestion is shown, `→` accepts it rather than browsing.
-- Recorded when a file is opened or created: its full path (`/notes/a.md`) from Path mode, the query itself, without its line suffix, from Fuzzy mode; nothing from the other modes.
-- Nothing is suggested for an empty query or `/`, or when the caret isn't at the end.
+- Recorded when a file is opened or created: its full path (`/notes/a.md`, the `/` telling it from a search) from Path mode, the query itself, without its line suffix, from Fuzzy mode; nothing from the other modes. Each mode suggests its own.
+- Nothing is suggested for an empty query or `/`, when the caret isn't at the end, or on a folder reached by browsing (`→` goes on browsing) until something is typed.
 - Stored per root in the app state (E §11): 200 queries, for the 50 roots used last. "Clear Recently Opened" clears them too. Never logged.
 
 ## 10. Settings
 
 | Setting | Default | Meaning |
 |---|---|---|
+| `finder.defaultMode` | `"browse"` | the mode it opens in: `browse` or `search` (§4) |
 | `finder.showGitignored` | `false` | list files ignored by git |
 | `finder.showTrackedDotFolders` | `false` | list dot folders that git tracks a file in |
 | `finder.extraExtensions` | `[]` | more extensions to list, without the dot, e.g. `["txt", "mdx"]` |
 
-Applied live, in the schema, errors reported as for any setting (E §11). The three together give what the prototype lists:
+Applied live, in the schema, errors reported as for any setting (E §11). The last three together give what the prototype lists:
 
 ```jsonc
 "finder.showGitignored": true,
@@ -269,7 +274,7 @@ Shape (a guide, not a contract):
 | Where | What |
 |---|---|
 | `src-tauri/src/finder/` | `filter` (rules of §5), `index`, `watch`, `tracked`, `list`, `search`, `create`, `preview`, `paths`; per-root registry from `quick_open.rs` |
-| commands | `finder_query(query, showAll, current, open)` → the mode's rows (`open` tags included), parent column, create plan · `finder_preview(path)` · `finder_create(query)` · `finder_place(file, dir, showAll, changeRoot)` → where a file is (`Ctrl+G`, `file.newInFolder`) · `finder_history()`, `finder_record(query)` · `finder_status()` · `finder_path(path, open)` → the absolute path to open, the open tab's own spelling if there is one · `finder_open_external(path)` |
+| commands | `finder_query(query, search, showAll, current, open)` → the mode's rows (`open` tags included), parent column, create plan · `finder_preview(path)` · `finder_create(query)` · `finder_place(file, dir, showAll, changeRoot)` → where a file is (`Ctrl+G`, `file.newInFolder`) · `finder_history()`, `finder_record(query)` · `finder_status()` · `finder_path(path, open)` → the absolute path to open, the open tab's own spelling if there is one · `finder_open_external(path)` |
 | `app/src/finder/` | `popup.ts` (DOM, keys), `logic.ts` (pure, tested), `icons.ts`, `finder.css` |
 | removed | `quick-open.ts`, `path-fuzzy.ts`, `quick_open.rs`. Open Recent (`Mod+R`) keeps the quick pick: `recentPick` moves out first |
 
@@ -307,15 +312,15 @@ Done (F2, F3).
 
 - **Rust** (temp folders): each row of §5 in both states of its setting; the two caps; folder counts after create / delete / rename; watcher bursts and ignore-file changes; ranking; query splitting; creation, including `..`, a symlink leading outside, an existing file left intact; preview limits, binary and non-UTF-8 files; two windows on two roots.
 - **vitest**: mode of a query, line suffix, completion, segment deletion, suggestions, highlighting on non-ASCII names, stale answers dropped, keys taken before the dispatcher on both platforms, US / AZERTY / QWERTZ.
-- **E2E**: `e2e/macos/quick-open.mjs` rewritten for the finder (it opens on `/` now), plus browse, preview, create. The `quickopen` mode of `bench/measure-macos.mjs` follows the new log lines.
+- **E2E**: `e2e/macos/quick-open.mjs` rewritten for the finder (it opens on the root now), plus browse, preview, create. The `quickopen` mode of `bench/measure-macos.mjs` follows the new log lines.
 
 ### Acceptance criteria
 
 With default settings, in a root holding `notes/projects/tauri-editor.md`, a gitignored `tmp/plan.md`, a git-tracked `.github/pull_request_template.md`, `notes/ideas.txt` and `images/logo.png`:
 
 1. `Mod+P` shows the root's folders and files in three columns; `no` then `Tab` enters `notes/`; `Ctrl+H` goes back with `notes` selected.
-2. `Mod+P`, `Ctrl+U`, `tauedit`, `Enter` opens `notes/projects/tauri-editor.md`. With `tauedit:12` it opens at line 12.
-3. `Mod+P`, `Ctrl+U`, `Enter` goes back to the previous file.
+2. `Mod+P`, `Mod+U`, `tauedit`, `Enter` opens `notes/projects/tauri-editor.md`; so does `proj/tauri`. With `tauedit:12` it opens at line 12.
+3. `Mod+P`, `Mod+U`, `Enter` goes back to the previous file.
 4. `Mod+P`, `notes/new-idea`, `Mod+Enter` creates `notes/new-idea.md`, opens it and closes the finder. `drafts/2027/` creates both folders and browses the second.
 5. `../outside` with `Mod+Enter` shows an error and creates nothing.
 6. `tmp/`, `.github/`, `ideas.txt` and `images/` aren't listed. Typing `tmp/` in full lists `plan.md`. With the settings of §10, `tmp/plan.md`, the `.github` file and `ideas.txt` are listed, without a restart.
@@ -351,7 +356,7 @@ A standalone Tauri app (commit `cd0978d`, 2026-12-16), used by the owner, who is
 **By the owner (2026-12-16)**
 
 1. The finder replaces Quick Open rather than living beside it.
-2. It opens on `/` (browsing the root), not on recent files.
+2. It opens browsing the root, not on recent files; a setting since decision 13.
 3. `Mod+Enter` creates, as in the prototype; a new window moves to `Mod+Shift+Enter`.
 4. pome's current rules for what is listed stay the default, with settings to widen them.
 5. The finder is Phase 9, before Windows / Linux (now Phase 10), so that the per-platform pass covers it once.
@@ -360,8 +365,9 @@ A standalone Tauri app (commit `cd0978d`, 2026-12-16), used by the owner, who is
 8. Symlinks are followed, as Quick Open does (§5).
 9. A path hidden by the rules still opens when typed in full (§4.1): without it, typing the name of a gitignored file would offer neither the file nor its creation.
 10. The preview shows the source. A rendered preview (through `pome-render`) is left for later.
-11. Typing a name right after `Mod+P` filters the root folder only; a search through all folders takes `Ctrl+U` first. Alternative not taken: opening with the `/` selected, so that typing a name replaces it and searches everywhere.
+11. Typing a name right after `Mod+P` filters the root folder only; a search through all folders takes `Mod+U`, before or after typing. Alternative not taken: opening with the `/` selected, so that typing a name replaces it and searches everywhere.
 12. `Ctrl+G` goes to the current file's folder and changes the root only when the file is outside it (§4.4). Alternative not taken: always making that folder the root, which would narrow the search to it.
+13. (2026-12-17) The mode is chosen (`Mod+U`, `finder.defaultMode`), no longer read from the text: a `/` typed in a search turned it into browsing, so a part of a path couldn't be searched.
 
 ## 17. Risks
 

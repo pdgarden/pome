@@ -9,7 +9,6 @@ import {
   iconKind,
   keyAction,
   middleCut,
-  modeOf,
   nextSegment,
   parentOf,
   parseQuery,
@@ -17,26 +16,55 @@ import {
   pieces,
   placeQuery,
   suggest,
+  switchMode,
   type Action,
   type Piece,
 } from './logic';
 
 describe('query', () => {
-  it('mode', () => {
-    const modes = { '': 'recent', '@': 'headings', '@a/b': 'headings', '/': 'path', '.': 'path' };
-    for (const [q, mode] of Object.entries(modes)) expect(modeOf(q), q).toBe(mode);
-    for (const q of ['..', 'a/b', './x', '/@x']) expect(modeOf(q), q).toBe('path');
-    for (const q of ['a', '.md', '...', 'tau ed', ' ']) expect(modeOf(q), q).toBe('fuzzy');
+  it('mode: never from the text, except headings', () => {
+    const mode = (q: string, search: boolean): string => parseQuery(q, search).mode;
+    for (const q of ['', '/', '.', '..', 'a/b', 'a', 'tau ed'])
+      expect(mode(q, false), q).toBe('path');
+    for (const q of ['a', 'a/b', '/a', './a', '/@x', '..', ' '])
+      expect(mode(q, true), q).toBe('fuzzy');
+    for (const q of ['', '/', './']) expect(mode(q, true), q).toBe('recent');
+    for (const search of [true, false]) expect(mode('@a/b', search)).toBe('headings');
+  });
+
+  it('a search starts at the root anyway', () => {
+    expect(parseQuery('/notes/a:3', true)).toMatchObject({ text: 'notes/a', line: 3 });
+    expect(parseQuery('./a', true).text).toBe('a');
+    expect(parseQuery('/@x', true).text).toBe('@x');
+    expect(parseQuery('/notes/a', false).text).toBe('/notes/a');
+  });
+
+  it('Mod+U keeps what was typed, and the folder to come back to', () => {
+    const search = (q: string): [string, string] => {
+      const to = switchMode(q, false, 'old/');
+      return [to.query, to.folder];
+    };
+    expect(search('tauri:12')).toEqual(['tauri:12', '']);
+    expect(search('notes/ta')).toEqual(['ta', 'notes/']);
+    expect(search('notes/')).toEqual(['', 'notes/']);
+    expect(search('a/..')).toEqual(['', 'a/../']);
+    expect(search('/@x')).toEqual(['/@x', '/']);
+    expect(search('@intro')).toEqual(['', 'old/']);
+    const browse = (q: string): string => switchMode(q, true, 'notes/').query;
+    expect(browse('ta')).toBe('notes/ta');
+    expect(browse('')).toBe('notes/');
+    expect(browse('proj/ta')).toBe('proj/ta');
+    expect(browse('@intro')).toBe('notes/');
   });
 
   it('line suffix', () => {
-    const at = (q: string): unknown[] => {
-      const p = parseQuery(q);
+    const at = (q: string, search = true): unknown[] => {
+      const p = parseQuery(q, search);
       return [p.mode, p.text, p.line, p.col];
     };
     expect(at('readme')).toEqual(['fuzzy', 'readme', null, null]);
     expect(at('readme:42')).toEqual(['fuzzy', 'readme', 42, null]);
-    expect(at('notes/a.md:42:7')).toEqual(['path', 'notes/a.md', 42, 7]);
+    expect(at('notes/a.md:42:7', false)).toEqual(['path', 'notes/a.md', 42, 7]);
     expect(at(':12')).toEqual(['recent', '', 12, null]);
     expect(at('a:b')).toEqual(['fuzzy', 'a:b', null, null]);
     expect(at('@intro:3')).toEqual(['headings', 'intro:3', null, null]);
@@ -44,7 +72,7 @@ describe('query', () => {
 
   it('folders', () => {
     expect([parentOf('a/b/c'), parentOf('a')]).toEqual(['a/b', '']);
-    expect([folderQuery(''), folderQuery('a/b'), folderQuery('@x')]).toEqual(['/', 'a/b/', '/@x/']);
+    expect([folderQuery(''), folderQuery('a/b'), folderQuery('@x')]).toEqual(['', 'a/b/', '/@x/']);
   });
 
   it('Ctrl+W deletes a segment or a word', () => {
@@ -74,6 +102,8 @@ describe('completion', () => {
     expect(complete('n/a', 'a', all, file('tauri.md'))).toBe('n/tauri.md');
     expect(complete('n/a', 'a', all, folder('data'))).toBe('n/data/');
     expect(complete('n/a', 'a', [], null)).toBeNull();
+    // Not the headings.
+    expect(complete('', '', all, folder('@x'))).toBe('/@x/');
   });
 
   it('accents written as two characters', () => {
@@ -163,7 +193,7 @@ describe('keys', () => {
     l: 'into',
     h: 'up',
     w: 'deleteSegment',
-    u: 'clear',
+    u: 'switchMode',
     g: 'currentFolder',
     e: 'lineEnd',
   };
@@ -187,6 +217,7 @@ describe('keys', () => {
       [false, 'c'],
     ] as const) {
       expect(keyAction(ev('Enter', mod), mac)).toBe('create');
+      expect(keyAction(ev('u', mod), mac)).toBe('switchMode');
       expect(keyAction(ev('Enter', `${mod}s`), mac)).toBe('openWindow');
       expect(keyAction(ev('ArrowUp', mod), mac)).toBe('jumpUp');
       expect(keyAction(ev('o', mod), mac)).toBe('openFolder');
@@ -217,10 +248,12 @@ describe('keys', () => {
 describe('past queries', () => {
   it('suggests the rest of the most recent one', () => {
     const past = ['/docs/new.md', '/Docs/old.md', 'readme'];
-    expect(suggest(past, '/d')).toBe('ocs/new.md');
-    expect(suggest(past, '/docs/O')).toBe('ld.md');
-    expect(suggest(past, 're')).toBe('adme');
-    for (const q of ['', '/', 'readme', 'zzz']) expect(suggest(past, q), q).toBe('');
+    for (const q of ['/d', './d', 'd']) expect(suggest(past, q, false), q).toBe('ocs/new.md');
+    expect(suggest(past, 'docs/O', false)).toBe('ld.md');
+    expect(suggest(past, 're', true)).toBe('adme');
+    // Each mode has its own.
+    expect([suggest(past, 're', false), suggest(past, 'd', true)]).toEqual(['', '']);
+    for (const q of ['', '/', 'readme', 'zzz', '@r']) expect(suggest(past, q, true), q).toBe('');
   });
 
   it('a part ends after the next /', () => {
@@ -231,10 +264,11 @@ describe('past queries', () => {
   });
 
   it('what is kept of a query', () => {
-    expect(pastQuery(parseQuery('no'), 'notes/a.md')).toBe('no');
-    expect(pastQuery(parseQuery(' no a:12'), 'notes/a.md')).toBe('no a');
-    expect(pastQuery(parseQuery('notes/'), 'notes/a.md')).toBe('/notes/a.md');
-    expect(pastQuery(parseQuery(''), 'a.md')).toBe('');
+    expect(pastQuery(parseQuery('no', true), 'notes/a.md')).toBe('no');
+    expect(pastQuery(parseQuery(' no a:12', true), 'notes/a.md')).toBe('no a');
+    expect(pastQuery(parseQuery('notes/', false), 'notes/a.md')).toBe('/notes/a.md');
+    expect(pastQuery(parseQuery('/no/a', true), 'notes/a.md')).toBe('no/a');
+    expect(pastQuery(parseQuery('', true), 'a.md')).toBe('');
   });
 });
 
@@ -243,6 +277,7 @@ it('the query showing a file', () => {
     placeQuery({ dir, file, listed });
   expect(at('notes', 'notes/a.md', true)).toBe('notes/');
   expect(at('notes', 'notes/a.txt', false)).toBe('notes/a.txt');
-  expect(at('', 'a.txt', false)).toBe('/a.txt');
-  expect(at('', null, false)).toBe('/');
+  expect(at('', 'a.txt', false)).toBe('a.txt');
+  expect(at('', '@a.txt', false)).toBe('/@a.txt');
+  expect(at('', null, false)).toBe('');
 });

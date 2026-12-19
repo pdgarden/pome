@@ -376,7 +376,7 @@ async function finder(args) {
     add('key → rows', typing, rows);
     keystroke('.', ['control']);
     await sleep(200);
-    keystroke('u', ['control']);
+    keystroke('p', ['command']); // the query selected, replaced
     await sleep(150);
     typing = perf.size();
     await keys('note guide 12');

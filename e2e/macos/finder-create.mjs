@@ -34,14 +34,14 @@ export default async function finderCreate(t) {
   create();
   await t.sleep(400);
   t.assert(!exists('../outside.md'), 'a file was created outside the root');
-  t.keystroke('u', ['control']);
-  t.keystroke('/drafts/2027/idea');
+  t.keystroke('p', ['command']); // the whole query selected
+  t.keystroke('drafts/2027/idea');
   create();
   await t.sleep(400);
   t.assert(t.read('drafts/2027/idea.md') === saved, 'an existing file was changed');
   let from = t.mark();
   t.keystroke('u', ['control']);
-  await t.waitLog(from, /^finder · recent/);
+  await t.waitLog(from, /^finder · fuzzy/);
   t.keyCode(t.KEY.escape);
   await t.sleep(300);
 
@@ -55,7 +55,7 @@ export default async function finderCreate(t) {
   await t.until(() => exists('drafts/2027/two.md'), 'Mod+Alt+K N: not in the current folder');
   await t.sleep(800);
 
-  // `/dr` alone would browse `drafts/`.
+  // `dr` alone would browse `drafts/`.
   t.keystroke('p', ['command']);
   await t.sleep(400);
   t.keystroke('dr');
