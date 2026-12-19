@@ -23,11 +23,11 @@ Owner request at the Phase 9 gate (2026-12-19): writing a `.pomeignore` shouldn'
 
 ## Acceptance criteria
 
-- [ ] `pome --suggest-ignore` in a folder prints one aligned line per suggestion (pattern, files, share) and a summary on stderr; `--paths` prints the patterns only; never opens a window, never starts or contacts the app.
-- [ ] The thresholds default to 20 files, 5 %, 75 %, 10 folders; each flag changes one; bad values and flags without `--suggest-ignore` are usage errors (exit 2); a missing folder or a file exits 1.
-- [ ] Folders hidden by any ignore file, `.pomeignore` included, are never suggested; `finder.*` settings apply.
-- [ ] Walk stopped at its cap: stderr says counts are partial.
-- [ ] `npm run ci:local` green.
+- [x] `pome --suggest-ignore` in a folder prints one aligned line per suggestion (pattern, files, share) and a summary on stderr; `--paths` prints the patterns only; never opens a window, never starts or contacts the app.
+- [x] The thresholds default to 20 files, 5 %, 75 %, 10 folders; each flag changes one; bad values and flags without `--suggest-ignore` are usage errors (exit 2); a missing folder or a file exits 1.
+- [x] Folders hidden by any ignore file, `.pomeignore` included, are never suggested; `finder.*` settings apply.
+- [x] Walk stopped at its cap: stderr says counts are partial.
+- [x] `npm run ci:local` green.
 
 ## Tests
 
@@ -41,6 +41,8 @@ Owner request at the Phase 9 gate (2026-12-19): writing a `.pomeignore` shouldn'
 - In a big real root (`~/work`): `pome --suggest-ignore`. Are these the folders you would hide? Change a threshold with its flag until it reads right; tell which defaults to change.
 - `pome --suggest-ignore --paths >> .pomeignore` (or a line pasted by hand) in a repo: the finder no longer lists that folder; a new run doesn't suggest it.
 - `pome --suggest-ignore some/folder`, `pome --suggest-ignore --help`, a typo in a flag.
+
+Checked by Claude (2026-12-19): Rust tests (rules, thresholds as options, escaping against the `ignore` crate, a report on a temp folder before and after a `.pomeignore` line, CLI parsing); the debug binary on this repo (`/dev/` 86, `/dev/plan/` 45, `/crates/pome-render/` 38, its `tests/corpus/` 20; `bench/tree.noindex/`, hidden by `.pomeignore`, not listed) and on `~/work` (10 folders down to depth 6, 2.4 s); exit codes 1 and 2. **Not checked**: the installed `pome` command from the release `.app` (the three items above are the owner's).
 
 ## Notes and pitfalls
 

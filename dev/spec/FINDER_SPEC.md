@@ -149,7 +149,7 @@ $ pome --suggest-ignore
 
 - **stdout**: one folder per line, biggest first in a depth-first order (a child right after its parent): the pattern, its listed files, its share of the root's. `--paths`: the patterns alone (`pome --suggest-ignore --paths >> .pomeignore`).
 - **stderr**: the summary line; when the walk stopped at its cap (§5.1), a warning that the counts are partial. Nothing big: `No big folders` there, stdout empty.
-- **A pattern MUST hide exactly that folder**: anchored (`/…/`), special characters (`*`, `?`, `[`, `]`, `{`, `}`, `!`, `#`, `\`, spaces) escaped with `\`. A folder whose name holds a line break is never suggested (no pattern names it); its big subfolders are.
+- **A pattern MUST hide exactly that folder**: anchored (`/…/`), special characters (`*`, `?`, `[`, `]`, `{`, `}`, `!`, `#`, `\`, spaces) escaped with `\`. A folder whose path holds a line break is never suggested (no pattern names it).
 - **Same rules as the finder** (§5): one walk with the user's `finder.*` settings and every ignore file, `.pomeignore` included, so a folder already hidden is never suggested. Same caps as the index (§5.1).
 - Exit code `0`; `1` when the folder doesn't exist or isn't a folder; `2` on a bad option.
 

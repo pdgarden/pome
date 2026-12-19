@@ -126,6 +126,10 @@ fn perf_log(line: String, at: Option<f64>) {
 fn command_line(args: &[String], cwd: &Path) -> Option<Cli> {
     match cli::parse(args.to_vec(), cwd, cli::kind_on_disk) {
         Ok(Action::Open(cli)) => Some(cli),
+        Ok(Action::SuggestIgnore(s)) => {
+            suggest_ignore(&s);
+            None
+        }
         Ok(Action::Help) => {
             print!("{}", cli::USAGE);
             None
@@ -139,6 +143,37 @@ fn command_line(args: &[String], cwd: &Path) -> Option<Cli> {
             std::process::exit(2);
         }
     }
+}
+
+/// `pome --suggest-ignore` (FINDER_SPEC §5.2): the report on stdout, its
+/// summary on stderr; no app, no window. Exits 1 if the folder can't be read.
+fn suggest_ignore(s: &cli::SuggestIgnore) {
+    use finder::ignore_suggest::report;
+    let root = match s.folder.canonicalize() {
+        Ok(r) if r.is_dir() => r,
+        Ok(_) => {
+            eprintln!("pome: {} isn't a folder", s.folder.display());
+            std::process::exit(1);
+        }
+        Err(e) => {
+            eprintln!("pome: {}: {e}", s.folder.display());
+            std::process::exit(1);
+        }
+    };
+    // The user's `finder.*` settings, from the file the app reads.
+    let rules = match dirs::config_dir() {
+        Some(config) => {
+            let (parsed, _) = settings::load(&settings::dir(&config).join(settings::FILE_NAME));
+            if let Some(e) = &parsed.error {
+                eprintln!("pome: {e}");
+            }
+            finder::filter::Rules::from_settings(&parsed)
+        }
+        None => finder::filter::Rules::default(),
+    };
+    let r = report(&root, rules, &s.thresholds);
+    print!("{}", r.stdout(s.paths_only));
+    eprint!("{}", r.stderr(&root, &s.thresholds));
 }
 
 /// The command side (§3): forward to the running app, or start one in the
