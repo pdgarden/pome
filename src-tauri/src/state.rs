@@ -350,6 +350,14 @@ impl StateStore {
         });
     }
 
+    /// `root` becomes the last folder used, its tabs unchanged.
+    pub fn raise_folder(&self, root: &str) {
+        let saved = self.lock().state.folder(root).cloned();
+        if let Some(f) = saved {
+            self.set_folder(f);
+        }
+    }
+
     pub fn add_recent_command(&self, id: &str) {
         self.change(|i| {
             i.state.add_recent_command(id);
@@ -566,6 +574,13 @@ mod tests {
         assert!(s.folder("/d4").is_none(), "oldest evicted");
 
         let dir = tempfile::tempdir().unwrap();
+        let store = StateStore::open(dir.path().join("raise.json"), |e| panic!("{e}"));
+        store.set_folder(tabs("/one"));
+        store.set_folder(tabs("/two"));
+        store.raise_folder("/one");
+        store.raise_folder("/never");
+        assert_eq!(store.snapshot().folders, [tabs("/one"), tabs("/two")]);
+
         let path = dir.path().join(FILE_NAME);
         let a = StateStore::open(path.clone(), |e| panic!("{e}"));
         let b = StateStore::open(path.clone(), |e| panic!("{e}"));

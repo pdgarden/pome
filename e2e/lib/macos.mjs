@@ -196,11 +196,14 @@ export class Pome {
     this.started = new Set();
   }
 
-  /** Starts the app (`args`: files, folders, flags); returns `{ child, t0, from }`. */
-  launch(args = []) {
+  /**
+   * Starts the app (`args`: files, folders, flags; `cwd`: `/` = as from the
+   * Dock); returns `{ child, t0, from }`.
+   */
+  launch(args = [], cwd = process.cwd()) {
     const from = this.log.size();
     const t0 = now();
-    const child = spawn(BIN, args, { env: this.env, stdio: 'ignore' });
+    const child = spawn(BIN, args, { env: this.env, stdio: 'ignore', cwd });
     this.started.add(child);
     child.on('exit', () => this.started.delete(child));
     return { child, t0, from };

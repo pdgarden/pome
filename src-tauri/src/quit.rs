@@ -10,9 +10,11 @@
 //! answers "cancel", starting this flow instead.
 
 use crate::requests::QUITTING;
+use crate::state::StateStore;
 use crate::windows::Windows;
 use serde::Serialize;
 use std::collections::HashMap;
+use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Mutex, OnceLock, PoisonError};
 use tauri::{AppHandle, Emitter, Manager};
@@ -124,8 +126,30 @@ pub fn request_quit(app: &AppHandle) {
         });
 }
 
+/// Root of the window focused when the app quit.
+static LAST_ROOT: Mutex<Option<PathBuf>> = Mutex::new(None);
+
+/// At exit: the windows closed in any order, the focused one's folder is the
+/// last used (a launch from the Dock opens it, §3).
+pub fn keep_last_folder(app: &AppHandle) {
+    let root = LAST_ROOT
+        .lock()
+        .unwrap_or_else(PoisonError::into_inner)
+        .take();
+    if let Some(root) = root.filter(|_| QUITTING.load(Ordering::Acquire)) {
+        app.state::<StateStore>()
+            .raise_folder(&root.to_string_lossy());
+    }
+}
+
 /// Every window closes itself (`quit` event, handled in `main.ts`).
 fn finish(app: &AppHandle, mode: QuitMode) {
+    *LAST_ROOT.lock().unwrap_or_else(PoisonError::into_inner) = app
+        .state::<Windows>()
+        .order()
+        .into_iter()
+        .next()
+        .map(|w| w.root);
     QUITTING.store(true, Ordering::Release);
     crate::logs::info(&format!("quit ({mode:?})"));
     let _ = app.emit("quit", mode);

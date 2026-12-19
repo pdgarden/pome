@@ -730,7 +730,11 @@ export class Finder {
 
   private drawStatus(s: Status): void {
     this.statusLine.textContent = [
-      s.indexing ? 'Indexing…' : `${count(s.listed)} md · ${count(s.files)} files`,
+      s.waiting
+        ? 'not indexed'
+        : s.indexing
+          ? 'Indexing…'
+          : `${count(s.listed)} md · ${count(s.files)} files`,
       this.showAll ? 'all files' : 'md only',
       ...(s.truncated ? ['index truncated'] : []),
     ].join('   ');
@@ -751,7 +755,7 @@ export class Finder {
     }
     if (!quiet)
       perfLog(`finder · ${reply.mode} · ${reply.entries.length} rows ${(now - t0).toFixed(0)} ms`);
-    if (!reply.status.indexing && !this.indexLogged) {
+    if (!reply.status.indexing && !reply.status.waiting && !this.indexLogged) {
       this.indexLogged = true;
       perfLog(`finder · ${reply.status.listed} listed, ${reply.status.files} files`);
     }

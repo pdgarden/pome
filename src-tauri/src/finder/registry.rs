@@ -3,7 +3,7 @@
 
 use super::filter::Rules;
 use super::{Finder, lock};
-use crate::logs;
+use crate::{logs, windows};
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
@@ -56,7 +56,9 @@ impl Registry {
                 .or_insert_with(|| {
                     let registry = self.clone();
                     let on = key.clone();
-                    Arc::new(Finder::start(key, rules.clone(), move || {
+                    // Too big to index just to browse it (§5.1).
+                    let wait = windows::holds_home(&key);
+                    Arc::new(Finder::start(key, rules.clone(), wait, move || {
                         for label in registry.windows_on(&on) {
                             notify(&label);
                         }

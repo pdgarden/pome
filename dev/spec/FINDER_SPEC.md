@@ -117,6 +117,7 @@ The query is split at its **last `/`**: the left part is the **folder**, the rig
 ### 5.1 Index
 
 - **Per root**, shared by the windows on it, built on a thread at the first finder opening there and dropped with the last window using the root. Nothing is indexed at startup.
+- **The home folder, or one above it, is indexed only once a name is searched everywhere** (Fuzzy): walking it takes ~20 s of CPU and watching it goes on as long as the window. Until then Path and Recent modes read the disk, every folder is shown without a count, nothing is watched, and the footer says `not indexed`.
 - It holds every file the rules let through, flagged as listed type or not, and the number of listed files below each folder.
 - **Two caps**: 50 000 files of listed types (E §4.3; the walk stops there) and 150 000 others (the walk goes on without adding more of them), so a huge root such as the home folder can't push markdown files out. Reaching one shows `index truncated` in the footer.
 - The finder is usable while indexing: Path mode reads the disk, Fuzzy searches what is indexed so far and refreshes; the footer says `Indexing…`.
@@ -233,7 +234,7 @@ An extension added here is a text type (§2) unless it is in a short built-in li
 - Rows 28 px high; the selected row has a solid background and is always scrolled into view; matched characters in the accent color, bold, underlined.
 - 16 px line icons in `currentColor`: folder, markdown, text, code, image, other. By extension, and constant markup only (a file name never goes into it).
 - A long folder path is cut with `…` before its last folder, which stays whole; a file name is never cut that way.
-- Footer, one muted line: the mode's main keys at the left; at the right `1,204 md · 3,310 files`, or `Indexing…`, then `md only` / `all files`, then `index truncated`.
+- Footer, one muted line: the mode's main keys at the left; at the right `1,204 md · 3,310 files`, or `Indexing…`, or `not indexed` (§5.1), then `md only` / `all files`, then `index truncated`.
 - Errors: one line under the field, cleared by the next keystroke.
 - Empty lists say why: `No recent files`, `No markdown files`, `No matching files`, `Nothing matches`, `Empty folder`.
 - Field `role="combobox"` with `aria-activedescendant`; lists `listbox` / `option` with `aria-selected`; the popup is a labelled modal dialog; errors `role="alert"`.

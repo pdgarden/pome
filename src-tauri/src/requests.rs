@@ -287,7 +287,7 @@ pub fn handle(app: &AppHandle, req: Request, mut conn: Option<Conn>) {
     let folder = targets.is_empty().then(|| {
         cli.folder
             .clone()
-            .unwrap_or_else(|| windows::root_for_folder(&req.cwd))
+            .unwrap_or_else(|| root_for_folder(app, &req.cwd))
     });
     if let Some(f) = &folder
         && !cli.new_window
@@ -364,7 +364,7 @@ pub fn handle(app: &AppHandle, req: Request, mut conn: Option<Conn>) {
             let root = folder
                 .clone()
                 .or_else(|| first_path.map(|p| windows::root_for(p, windows::git_marker)))
-                .unwrap_or_else(|| windows::root_for_folder(&req.cwd));
+                .unwrap_or_else(|| root_for_folder(app, &req.cwd));
             if let Some(w) = wait {
                 app.state::<Waits>()
                     .set_docs(w, docs.iter().map(|d| d.id.clone()).collect());
@@ -383,6 +383,15 @@ pub fn handle(app: &AppHandle, req: Request, mut conn: Option<Conn>) {
         "request served ({:.1} ms)",
         start.elapsed().as_secs_f64() * 1000.0
     ));
+}
+
+/// Root of a window without a file; from the Dock (cwd `/`), the last folder
+/// used.
+fn root_for_folder(app: &AppHandle, cwd: &Path) -> PathBuf {
+    windows::root_for_folder(cwd, || {
+        let state = app.state::<StateStore>().snapshot();
+        windows::last_folder(state.folders.iter().map(|f| f.root.as_str()))
+    })
 }
 
 /// The tabs a window rooted at `folder` had when it last closed (§3), the
@@ -640,7 +649,7 @@ pub fn new_window(window: tauri::WebviewWindow) -> Result<(), String> {
     let root = app
         .state::<Windows>()
         .root(window.label())
-        .unwrap_or_else(|| windows::root_for_folder(Path::new("/")));
+        .unwrap_or_else(|| root_for_folder(app, Path::new("/")));
     create_window(app, vec![open::untitled()], root, None, None)
         .map(|_| ())
         .map_err(|e| e.to_string())
@@ -666,12 +675,21 @@ pub fn open_in_new_window(window: tauri::WebviewWindow, target: Target) -> Resul
         .map_err(|e| e.to_string())
 }
 
-/// Root of a window opened with no other window around (keep running, the
-/// Dock icon): the last closed window's, else the home folder.
+/// Root of a window opened with no other window around (keep running): the last closed window's, else the last folder used.
 pub fn windowless_root(app: &AppHandle) -> PathBuf {
     app.state::<Windows>()
         .last_root()
-        .unwrap_or_else(|| windows::root_for_folder(Path::new("/")))
+        .unwrap_or_else(|| root_for_folder(app, Path::new("/")))
+}
+
+/// The Dock icon clicked with no window open: the last folder used, with its
+/// tabs, else the finder on it (§3).
+pub fn from_dock(app: &AppHandle) {
+    let req = Request {
+        cwd: PathBuf::from("/"),
+        ..Request::default()
+    };
+    handle(app, req, None);
 }
 
 /// A new window with an untitled tab, running `command` once it is up
@@ -761,7 +779,7 @@ pub fn detach_tab(
         None => app
             .state::<Windows>()
             .root(window.label())
-            .unwrap_or_else(|| windows::root_for_folder(Path::new("/"))),
+            .unwrap_or_else(|| root_for_folder(app, Path::new("/"))),
     };
     let label = create_window(app, vec![o], root, None, Some((x, y))).map_err(|e| e.to_string())?;
     app.state::<Windows>().doc_in(&id, &label);

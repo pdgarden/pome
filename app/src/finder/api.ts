@@ -22,6 +22,8 @@ export interface Entry {
 
 export interface Status {
   indexing: boolean;
+  /** Not indexed until a name is searched everywhere (home folder). */
+  waiting: boolean;
   /** Files of listed types. */
   listed: number;
   files: number;

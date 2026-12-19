@@ -452,13 +452,14 @@ fn run_app(request: Option<Request>, listener: Option<instance::Listener>) {
             logs::info("last window closed: keep running");
             api.prevent_exit();
         }
-        // The Dock icon clicked with no window: a new one.
+        // The Dock icon clicked with no window: as a launch from it.
         #[cfg(target_os = "macos")]
         tauri::RunEvent::Reopen { .. } if app.state::<Windows>().is_empty() => {
-            requests::windowless(app, None);
+            requests::from_dock(app);
         }
         tauri::RunEvent::Exit => {
             app.state::<Waits>().quit_all();
+            quit::keep_last_folder(app);
             app.state::<StateStore>().flush();
             if let Some(p) = SOCKET.lock().unwrap_or_else(PoisonError::into_inner).take() {
                 instance::remove_socket(&p);

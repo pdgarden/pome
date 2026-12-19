@@ -43,6 +43,8 @@ pub enum Msg {
     Rules,
     /// Repositories whose tracked files changed out of the watcher's sight.
     Repos(Vec<PathBuf>),
+    /// The first Fuzzy search on a root that waited for it.
+    Start,
     Stop,
 }
 
@@ -349,9 +351,36 @@ fn watcher(shared: &Arc<Shared>, tx: Sender<Msg>) -> notify::Result<RecommendedW
     Ok(w)
 }
 
+/// Until the index is asked for: nothing is watched or walked (§5.1).
+/// `false`: the root is no longer used.
+fn wait_for_start(shared: &Shared, rx: &Receiver<Msg>, notify: &dyn Fn()) -> bool {
+    while read(&shared.index).waiting {
+        match rx.recv() {
+            Ok(Msg::Stop) | Err(_) => return false,
+            // The lists follow both at their next query.
+            Ok(Msg::Rules) => notify(),
+            Ok(Msg::Repos(repos)) => {
+                let tracked = &shared.filter().tracked;
+                let mut changed = false;
+                for r in &repos {
+                    changed |= tracked.refresh(r);
+                }
+                if changed {
+                    notify();
+                }
+            }
+            Ok(Msg::Start | Msg::Paths(_) | Msg::Rescan) => {}
+        }
+    }
+    true
+}
+
 /// The thread of one root, until [`Msg::Stop`]. `notify` runs after each
 /// change a finder should show.
 pub fn run(shared: &Arc<Shared>, tx: Sender<Msg>, rx: &Receiver<Msg>, notify: &dyn Fn()) {
+    if !wait_for_start(shared, rx, notify) {
+        return;
+    }
     // Before the build: what changes meanwhile waits in the channel.
     let _watcher = watcher(shared, tx)
         .inspect_err(|e| logs::warn(&format!("finder: can't watch the root: {e}")))
@@ -381,6 +410,7 @@ pub fn run(shared: &Arc<Shared>, tx: Sender<Msg>, rx: &Receiver<Msg>, notify: &d
                         rebuild |= tracked.refresh(&r);
                     }
                 }
+                Msg::Start => {}
                 Msg::Stop => return,
             }
             // New rules are waited for: apply them now.

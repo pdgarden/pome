@@ -32,6 +32,7 @@ pome [options] [path[:line[:col]] | folder | -] ...
 | `pome notes.md:42:7` | with the cursor at line 42, column 7 |
 | `pome a.md b.md` | one tab each, same window |
 | `pome docs/` · `pome` | a window rooted at the folder (current folder), with the tabs it had when last closed |
+| from the Dock | the last folder you used, the same way (your home folder the first time) |
 | `cat x.md \| pome -` | standard input in an untitled tab |
 
 | Option | Meaning |
