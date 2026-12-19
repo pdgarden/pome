@@ -47,7 +47,7 @@ Full step tables: `dev/archive/plan-phases-0-2.md`, `dev/archive/plan-phase-3.md
 | 7 — macOS first release (0.1) | 28–31 | public repo + conventions, CI, E2E / visual tests, universal `.dmg`, docs, release workflow → **✅ `v0.1.0`** |
 | 8 — Rich view (`RICH_SPEC.md`) | 32–36 | spike (go), inline rendering, complex blocks from the render, table grid, slash menu; gate: views Editor \| Rich \| Split \| Preview, Zen a toggle, Rich on by default → **✅ `v0.2.0`** |
 | 8.5 — Polish (owner's notes) | P1–P3 | tab / window keys `Mod+1`–`4`, window bar, selection info, auto save delay; one color theme list (breaking, migrated), emoji popup; visual flake fixed → **✅ `v0.3.0`** |
-| 9 — Finder (`FINDER_SPEC.md`) | F1–F4 | one popup to find, browse, preview, open and create files (replaces Quick Open), Browse / Search modes, `.pomeignore` + `pome --suggest-ignore` → `v0.4.0` |
+| 9 — Finder (`FINDER_SPEC.md`) | F1–F4 | one popup to find, browse, preview, open and create files (replaces Quick Open), Browse / Search modes, `.pomeignore` + `pome --suggest-ignore` → **✅ `v0.4.0`** |
 
 ### Phase 10 — Windows & Linux
 
