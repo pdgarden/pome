@@ -124,6 +124,8 @@ pub struct Reply {
 #[serde(rename_all = "camelCase")]
 pub struct Status {
     pub indexing: bool,
+    /// Not indexed until a Fuzzy search (§5.1): the numbers mean nothing.
+    pub waiting: bool,
     /// Files of listed types.
     pub listed: usize,
     pub files: usize,
@@ -169,6 +171,7 @@ impl Shared {
         let i = read(&self.index);
         Status {
             indexing: i.indexing,
+            waiting: i.waiting,
             listed: i.listed(),
             files: i.len(),
             truncated: i.truncated(),
@@ -186,9 +189,19 @@ pub struct Finder {
 
 impl Finder {
     /// Starts the index and the watcher of `root` (canonical) on a thread;
-    /// `notify` runs there after each change.
-    pub fn start(root: PathBuf, rules: Rules, notify: impl Fn() + Send + 'static) -> Self {
-        let shared = Arc::new(Shared::new(root, rules));
+    /// `notify` runs there after each change. `wait`: only once a Fuzzy
+    /// search needs them.
+    pub fn start(
+        root: PathBuf,
+        rules: Rules,
+        wait: bool,
+        notify: impl Fn() + Send + 'static,
+    ) -> Self {
+        let shared = Shared::new(root, rules);
+        if wait {
+            *write(&shared.index) = Index::waiting();
+        }
+        let shared = Arc::new(shared);
         let (tx, rx) = mpsc::channel();
         let (s, t) = (shared.clone(), tx.clone());
         let spawned = std::thread::Builder::new()
@@ -213,7 +226,11 @@ impl Finder {
             }
             let mut index = write(&self.shared.index);
             *filter = Arc::new(Filter::new(rules.clone()));
-            *index = Index::started();
+            *index = if index.waiting {
+                Index::waiting()
+            } else {
+                Index::started()
+            };
             self.shared.generation.fetch_add(1, Ordering::AcqRel);
         }
         let _ = self.tx.send(Msg::Rules);
@@ -221,6 +238,18 @@ impl Finder {
 
     pub fn status(&self) -> Status {
         self.shared.status()
+    }
+
+    /// Starts an index that waited for its first Fuzzy search.
+    fn need_index(&self) {
+        if !read(&self.shared.index).waiting {
+            return;
+        }
+        let mut index = write(&self.shared.index);
+        if index.waiting {
+            *index = Index::started();
+            let _ = self.tx.send(Msg::Start);
+        }
     }
 
     /// The rows for `query` (without its line suffix), `all`: every type of
@@ -239,6 +268,7 @@ impl Finder {
         } else if query.contains('/') || query == "." || query == ".." {
             self.path(&filter, query, all)
         } else {
+            self.need_index();
             self.fuzzy(&filter.rules, query, all, recent)
         };
         Reply {
@@ -462,7 +492,7 @@ mod tests {
     use std::time::{Duration, Instant};
 
     fn ready(r: &Path, rules: Rules) -> Finder {
-        let f = Finder::start(r.to_path_buf(), rules, || {});
+        let f = Finder::start(r.to_path_buf(), rules, false, || {});
         wait("index", || !f.status().indexing);
         f
     }
@@ -496,6 +526,31 @@ mod tests {
         for q in ["tau ed", ".md", "a"] {
             assert_eq!(mode(q), "fuzzy", "{q}");
         }
+    }
+
+    #[test]
+    fn a_waiting_index_starts_with_the_first_search() {
+        let (_d, r) = root(&["notes/a.md", "pics/x.png", "top.md"]);
+        let f = Finder::start(r.clone(), Rules::default(), true, || {});
+        let idle = || f.status().waiting && !f.status().indexing && f.status().files == 0;
+        // Browsing and recent files do without: every folder, no counts.
+        let rows = entries(&f, "/");
+        assert_eq!(paths(&rows), ["notes", "pics", "top.md"]);
+        assert!(rows.iter().all(|e| e.count.is_none()));
+        assert_eq!(paths(&entries(&f, "notes/")), ["notes/a.md"]);
+        entries(&f, "");
+        // New settings don't start it.
+        f.set_rules(&Rules::new(true, false, &[]));
+        std::thread::sleep(Duration::from_millis(100));
+        assert!(idle());
+        entries(&f, "a");
+        assert!(!f.status().waiting);
+        wait("index", || !f.status().indexing);
+        assert_eq!(paths(&entries(&f, "a.md")), ["notes/a.md"]);
+        assert_eq!(paths(&entries(&f, "/")), ["notes", "top.md"]);
+        // And it is watched from there.
+        touch(&r, "notes/later.md");
+        wait("watcher", || f.status().listed == 3);
     }
 
     #[test]

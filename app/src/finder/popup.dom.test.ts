@@ -15,7 +15,7 @@ const entry = (path: string, more: Partial<Entry> = {}): Entry => ({
   ...more,
 });
 const folder = (path: string): Entry => entry(path, { isDir: true, text: false, count: 2 });
-const status = { indexing: false, listed: 3, files: 5, truncated: false };
+const status = { indexing: false, waiting: false, listed: 3, files: 5, truncated: false };
 
 /** What the disk holds, by query. */
 const ROOT = [folder('notes'), entry('a.md'), entry('b.md')];
@@ -234,6 +234,17 @@ describe('answers', () => {
     await vi.advanceTimersByTimeAsync(500);
     expect(document.querySelector('.finder-status')?.textContent).toContain('3 md · 5 files');
     expect(api.query).toHaveBeenCalledTimes(2);
+  });
+
+  it('says when the root is not indexed, without asking again', async () => {
+    vi.mocked(api.query).mockResolvedValueOnce({
+      ...replyTo('/'),
+      status: { ...status, waiting: true, listed: 0, files: 0 },
+    });
+    await open();
+    expect(document.querySelector('.finder-status')?.textContent).toContain('not indexed');
+    await vi.advanceTimersByTimeAsync(500);
+    expect(api.query).toHaveBeenCalledTimes(1);
   });
 });
 

@@ -31,6 +31,7 @@ const ORDER = [
   'tabs',
   'finder',
   'finder-keys',
+  'dock-launch',
   'layout-keys',
   'theme',
   'rich-views',

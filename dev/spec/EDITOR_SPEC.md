@@ -63,6 +63,7 @@ pome [options] [path[:line[:col]]]...
 | `pome a.md b.md` | One tab per file, same window. |
 | `pome dir/` | Focuses the window rooted at `dir/` if there is one (unless `-n` / `-r`); else opens a window rooted at `dir/` with the tabs a window rooted there had when it last closed (order, active tab; each with its remembered view and cursor, §11; files gone are skipped), or, with none, empty with the finder (§4.3) shown. Setting `app.restoreFolderTabs` (default on). |
 | `pome` | Same as `pome .` (the current directory). |
+| from the Dock / Finder, without a file | Same as `pome dir/` on the last folder used: the root of the window closed last, or focused when the app quit. The home folder (and any above it) and folders that are gone are skipped; with none left, the home folder. A click on the Dock icon with no window open (keep running, §13.1) does the same. |
 | `pome -` | Reads stdin into an untitled buffer. |
 
 | Option | Meaning |

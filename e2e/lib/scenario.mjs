@@ -50,8 +50,8 @@ export function context(pome, dir) {
      * Launches the app on `args` (absolute paths), waits for `ready` in the
      * log and brings its window to the front.
      */
-    async open(args, ready = /^preview first paint/) {
-      const run = pome.launch(args);
+    async open(args, ready = /^preview first paint/, cwd = undefined) {
+      const run = pome.launch(args, cwd);
       await pome.log.waitFor(run.from, ready, 20_000);
       await sleep(400);
       frontmost(run.child.pid);

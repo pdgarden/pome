@@ -49,6 +49,8 @@ pub struct Index {
     others_full: bool,
     /// No complete index yet.
     pub indexing: bool,
+    /// Not started: nothing is known until a Fuzzy search asks for it.
+    pub waiting: bool,
 }
 
 impl Index {
@@ -56,6 +58,14 @@ impl Index {
     pub fn started() -> Self {
         Index {
             indexing: true,
+            ..Index::default()
+        }
+    }
+
+    /// Empty, until a Fuzzy search starts it.
+    pub fn waiting() -> Self {
+        Index {
+            waiting: true,
             ..Index::default()
         }
     }
@@ -85,10 +95,10 @@ impl Index {
         self.dirs.contains_key(dir)
     }
 
-    /// Listed files somewhere below `dir`; `None` when that isn't known: still
-    /// indexing, or nothing found before the walk stopped at its cap.
+    /// Listed files somewhere below `dir`; `None` when that isn't known: not
+    /// indexed yet, or nothing found before the walk stopped at its cap.
     pub fn listed_below(&self, dir: &str) -> Option<u32> {
-        if self.indexing {
+        if self.indexing || self.waiting {
             return None;
         }
         let n = if dir.is_empty() {

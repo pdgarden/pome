@@ -253,15 +253,34 @@ pub fn git_marker(dir: &Path) -> bool {
     dir.join(".git").exists()
 }
 
-/// Root of a window without a file: the command's folder; the home folder for
-/// an app launched from the Finder / Dock (cwd `/`).
-pub fn root_for_folder(cwd: &Path) -> PathBuf {
-    if (cwd == Path::new("/") || cwd.as_os_str().is_empty())
-        && let Some(home) = std::env::var_os("HOME")
-    {
-        return PathBuf::from(home);
+/// The user's home folder.
+pub fn home() -> PathBuf {
+    std::env::var_os("HOME").map_or_else(|| PathBuf::from("/"), PathBuf::from)
+}
+
+/// `dir` is the home folder, or one above it: too big a root to take, or to
+/// index, unless asked for.
+pub fn holds_home(dir: &Path) -> bool {
+    let home = home();
+    home.starts_with(dir) || home.canonicalize().is_ok_and(|h| h.starts_with(dir))
+}
+
+/// Root of a window without a file: the command's folder; `last()`, else the
+/// home folder, for an app launched from the Finder / Dock (cwd `/`).
+pub fn root_for_folder(cwd: &Path, last: impl FnOnce() -> Option<PathBuf>) -> PathBuf {
+    if cwd == Path::new("/") || cwd.as_os_str().is_empty() {
+        return last().unwrap_or_else(home);
     }
     cwd.to_path_buf()
+}
+
+/// The last folder used (`folders`: most recent first) still there. Never the
+/// home folder: a launch that fell back to it would make it stick.
+pub fn last_folder<'a>(folders: impl IntoIterator<Item = &'a str>) -> Option<PathBuf> {
+    folders
+        .into_iter()
+        .map(PathBuf::from)
+        .find(|f| !holds_home(f) && f.is_dir())
 }
 
 /// Cascade step (logical px): a new window at the same place as another moves
@@ -386,8 +405,28 @@ mod tests {
             root_for(&dir.path().join("p/d/a.md"), git_marker),
             dir.path().join("p")
         );
-        assert_eq!(root_for_folder(Path::new("/w")), PathBuf::from("/w"));
-        assert_ne!(root_for_folder(Path::new("/")), PathBuf::from("/"));
+        let last = || Some(PathBuf::from("/last"));
+        assert_eq!(root_for_folder(Path::new("/w"), last), PathBuf::from("/w"));
+        assert_eq!(
+            root_for_folder(Path::new("/"), last),
+            PathBuf::from("/last")
+        );
+        assert_eq!(root_for_folder(Path::new("/"), || None), home());
+    }
+
+    #[test]
+    fn last_folder_skips_home_and_missing_ones() {
+        let dir = tempfile::tempdir().unwrap();
+        let (a, b) = (dir.path().join("a"), dir.path().join("b"));
+        std::fs::create_dir_all(&a).unwrap();
+        std::fs::create_dir_all(&b).unwrap();
+        let home = home();
+        let gone = dir.path().join("gone");
+        let all = [&home, &gone, &b, &a].map(|p| p.to_str().unwrap());
+        assert_eq!(last_folder(all), Some(b.clone()));
+        assert_eq!(last_folder(all[..2].iter().copied()), None);
+        assert!(holds_home(&home) && holds_home(Path::new("/")));
+        assert!(!holds_home(&home.join("notes")) && !holds_home(&a));
     }
 
     #[test]

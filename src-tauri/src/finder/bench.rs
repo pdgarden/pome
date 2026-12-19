@@ -108,7 +108,7 @@ fn a_real_root() {
     let events = Arc::new(AtomicUsize::new(0));
     let ev = events.clone();
     let t0 = Instant::now();
-    let f = Finder::start(root, Rules::default(), move || {
+    let f = Finder::start(root, Rules::default(), false, move || {
         ev.fetch_add(1, Ordering::Relaxed);
     });
     let rows = |q: &str| match f.query(q, false, &[], None).rows {

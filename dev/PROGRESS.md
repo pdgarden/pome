@@ -6,7 +6,7 @@ Living state of the implementation. Start every session with:
 
 ## Next step
 
-**Step F3**, create and finish (`dev/plan/F3-finder-create.md`), starting with the owner's notes on F2. On `feat/finder`, the owner's Phase 9 feature branch (`AGENTS.md` → Git conventions).
+**Step F3**, create and finish (`dev/plan/F3-finder-create.md`); the owner's notes on F2 are done, the create row is next. On `feat/finder`, the owner's Phase 9 feature branch (`AGENTS.md` → Git conventions).
 
 ## Sources of truth
 
@@ -73,7 +73,7 @@ Status: `todo` · `in progress` · `done` · `blocked` · `skipped`. Rows of fin
 | — | **Review gate Phase 8.5**: owner use, gate PR with CI baselines, `v0.3.0` | | done | 2026-12-12 | `chore(release): v0.3.0` (#16) |
 | F1 | **Phase 9**: finder backend (no UI); owner checks done | `dev/plan/F1` | done | 2026-12-16 | `feat(files): finder backend (step F1)` |
 | F2 | **Phase 9**: finder popup, replaces Quick Open | `dev/plan/F2` | done | 2026-12-16 | `feat(app): finder popup replaces quick open (step F2)` |
-| F3 | **Phase 9**: create files from the finder, finish | `dev/plan/F3` | todo | | |
+| F3 | **Phase 9**: create files from the finder, finish | `dev/plan/F3` | in progress | | |
 | — | **Review gate Phase 9**: daily use by the owner, `v0.4.0` | | todo | | |
 | 37–39 | **Phase 10**: Windows & Linux hardening, CI / E2E, packaging | — | todo | | |
 
@@ -113,6 +113,7 @@ One line each, with the step that should handle it (or `?`). Removed when done.
 
 Newest first. Full logs (with each step's manual checks and numbers): `dev/archive/progress-phases-0-2.md`, `dev/archive/progress-phase-3.md`, `dev/archive/progress-phase-4.md`, `dev/archive/progress-phase-5.md`, `dev/archive/progress-phase-6.md`, `dev/archive/progress-phase-7.md`, `dev/archive/progress-phase-8.md`, `dev/archive/progress-phase-8.5.md`.
 
+- 2026-12-16 — **F3, part 1** (owner's F2 notes): Dock launch / click opens the last folder used, home root indexed only on a search everywhere; E2E `dock-launch`. Remains: the rest of the brief.
 - 2026-12-16 — **F2**: finder popup in `app/src/finder/` takes over `Mod+P`, Quick Open removed; E2E `finder` + `finder-keys`. Screen checks pass, startup unchanged, the possible focus bug not reproduced (→ watch).
 - 2026-12-16 — **F1 owner check**: Quick Open E2E and the `finder.extraExtensions` checks pass; home folder measured: search balanced between threads (27 → ~9 ms), `~/Library` limits accepted by the owner.
 - 2026-12-16 — **F1**: finder backend in `src-tauri/src/finder/` (rules + three `finder.*` settings, index, watcher, per-root registry, listing, search, recent, preview, three commands); targets of §12 met, Quick Open untouched.

@@ -17,7 +17,7 @@ The finder creates files and folders from a typed path and suggests past queries
 ## Scope
 
 - In:
-  - The owner's notes on F2, first.
+  - The owner's notes on F2, first (**done** 2026-12-16): a launch from the Dock opens the last folder used, home only as the fallback (E §3); a home root is indexed only at the first search everywhere (Finder §5.1).
   - **Create plan** in the answer of `finder_query`, and `finder_create(query)`: §6, every refusal, "create new" semantics, the index updated at once.
   - **Create row** and its preview; `Mod+Enter` whatever the selection, `Enter` on the row; a folder is then browsed, a file opened.
   - **`file.newInFolder`** (`Mod+Alt+K N`, "File: New File in Folder…"): keymap, palette, File menu.

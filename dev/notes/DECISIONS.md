@@ -43,3 +43,6 @@
 - 2026-12-16 · F2 · New command `finder_path`: the path to open a row with is the open tab's own spelling · the root is canonical, a file opened through a symlink would get a second tab · Finder §12
 - 2026-12-16 · F2 · Browsing drops the line suffix; `:42` alone has no preview · the suffix belongs to the file typed; the preview starts at the top of the file anyway · Finder §4
 - 2026-12-16 · F2 · Long folder paths are cut before their last folder, in CSS · no text measuring per row; the last folder tells files apart best · Finder §11
+- 2026-12-16 · F3 · A Dock launch opens the last folder used with its tabs, home only as the fallback · owner: it indexed all of home at each launch · E §3
+- 2026-12-16 · F3 · Home is skipped when picking that folder, and at quit the focused window's folder counts as last · a fallback to home would stick; windows close in any order · E §3
+- 2026-12-16 · F3 · A root holding the home folder is indexed and watched only from the first Fuzzy search · browsing and recent files read the disk; ~20 s CPU and a busy watcher otherwise · Finder §5.1
