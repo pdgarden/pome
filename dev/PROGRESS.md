@@ -6,7 +6,7 @@ Living state of the implementation. Start every session with:
 
 ## Next step
 
-**Step F2**, last checks: built and committed, the ones that take over the keyboard remain (`dev/plan/F2-finder-popup.md` → **Owner check**, "Left for Claude"); ask the owner before starting them. Then **step F3**, create and finish (`dev/plan/F3-finder-create.md`), starting with the owner's notes on F2. Both on `feat/finder`, the owner's Phase 9 feature branch (`AGENTS.md` → Git conventions).
+**Step F3**, create and finish (`dev/plan/F3-finder-create.md`), starting with the owner's notes on F2. On `feat/finder`, the owner's Phase 9 feature branch (`AGENTS.md` → Git conventions).
 
 ## Sources of truth
 
@@ -72,7 +72,7 @@ Status: `todo` · `in progress` · `done` · `blocked` · `skipped`. Rows of fin
 | P1–P3 | **Phase 8.5**: tab / window keys, window bar, one theme list, emoji popup, visual flake, owner checks passed | `dev/plan/P1`–`P3` | done | 2026-12-12 | `fix(editor): keep an emoji ending a rich grid cell inside its box` |
 | — | **Review gate Phase 8.5**: owner use, gate PR with CI baselines, `v0.3.0` | | done | 2026-12-12 | `chore(release): v0.3.0` (#16) |
 | F1 | **Phase 9**: finder backend (no UI); owner checks done | `dev/plan/F1` | done | 2026-12-16 | `feat(files): finder backend (step F1)` |
-| F2 | **Phase 9**: finder popup, replaces Quick Open | `dev/plan/F2` | in progress (screen checks left) | 2026-12-16 | `feat(app): finder popup replaces quick open (step F2)` |
+| F2 | **Phase 9**: finder popup, replaces Quick Open | `dev/plan/F2` | done | 2026-12-16 | `feat(app): finder popup replaces quick open (step F2)` |
 | F3 | **Phase 9**: create files from the finder, finish | `dev/plan/F3` | todo | | |
 | — | **Review gate Phase 9**: daily use by the owner, `v0.4.0` | | todo | | |
 | 37–39 | **Phase 10**: Windows & Linux hardening, CI / E2E, packaging | — | todo | | |
@@ -90,8 +90,9 @@ One line each, with the step that should handle it (or `?`). Removed when done.
 - Finder opened on the home folder: `~/Library` fills the index (`~/work` not found by Fuzzy) and keeps the watcher busy (3–69 % CPU) → accepted by the owner, don't fix unless asked.
 - Finder: a hidden file named in full in Fuzzy mode (`ideas.txt`, no `/`) shows nothing; only Path mode finds it (§4.1). With the create row, F3 must not offer to create it → F3.
 - Finder: changes inside a linked folder that leads outside the root aren't watched (as Quick Open) → `?`.
-- Possible focus bug: `F6`, `Cmd+P`, `a`, `Esc` right after launch, then `d` sometimes does nothing in the preview; cause unknown, the Mac was in use during some runs → F2's screen checks.
-- Visual baseline `rich · 90-readme-mdv` fails at times under load (before F2: 2 of 40 runs; after: 9 of 60): captured before parsing ended, code colors and last bullets missing → `?`.
+- Possible focus bug: `F6`, `Cmd+P`, `a`, `Esc` right after launch, then `d` did nothing in the preview in 4 of 13 runs, with the Mac in use during some; 0 of 72 with the Mac left alone (F2 screen checks), cause unknown → watch.
+- `measure-macos.mjs startup` times out when the user's `defaultView` is `rich` or `editor` (no preview paint) and leaves its app running: use a temp `HOME` with `"defaultView": "split"`, as `typing` does → `?`.
+- Visual baseline `rich · 90-readme-mdv` fails at times under load (before F2: 2 of 40 runs; after: 9 of 60): captured before parsing ended, code colors and last bullets missing; 22 of 30 at load ~30, 0 of 20 with `--workers=1` once calm → `?`.
 - vitest `rich/grid.test.ts` "a picked cell: arrows pick…" failed once in a full run (F2, file untouched), passed 12 / 12 alone; parsing cut short under load? → watch.
 - `Ctrl+PageDown` from a focused preview scrolled it by a page (seen in part 1); not reproduced in 22 with real key events → watch.
 - Print (WebKit limits): no code block backgrounds, a heading can end a page → accept or revisit after 0.1.
@@ -112,7 +113,7 @@ One line each, with the step that should handle it (or `?`). Removed when done.
 
 Newest first. Full logs (with each step's manual checks and numbers): `dev/archive/progress-phases-0-2.md`, `dev/archive/progress-phase-3.md`, `dev/archive/progress-phase-4.md`, `dev/archive/progress-phase-5.md`, `dev/archive/progress-phase-6.md`, `dev/archive/progress-phase-7.md`, `dev/archive/progress-phase-8.md`, `dev/archive/progress-phase-8.5.md`.
 
-- 2026-12-16 — **F2** (in progress): finder popup in `app/src/finder/` takes over `Mod+P`, Quick Open removed; E2E `finder` + `finder-keys`. Left: full E2E, startup A/B, a possible focus bug (brief → Owner check).
+- 2026-12-16 — **F2**: finder popup in `app/src/finder/` takes over `Mod+P`, Quick Open removed; E2E `finder` + `finder-keys`. Screen checks pass, startup unchanged, the possible focus bug not reproduced (→ watch).
 - 2026-12-16 — **F1 owner check**: Quick Open E2E and the `finder.extraExtensions` checks pass; home folder measured: search balanced between threads (27 → ~9 ms), `~/Library` limits accepted by the owner.
 - 2026-12-16 — **F1**: finder backend in `src-tauri/src/finder/` (rules + three `finder.*` settings, index, watcher, per-root registry, listing, search, recent, preview, three commands); targets of §12 met, Quick Open untouched.
 - 2026-12-16 — **Plan**: finder adopted as Phase 9 (F1–F3, owner), Windows / Linux becomes Phase 10 (37–39 keep their numbers); briefs F1–F3 written, prototype copied to `dev/reference/finder/`.
