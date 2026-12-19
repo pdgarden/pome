@@ -6,7 +6,7 @@ Living state of the implementation. Start every session with:
 
 ## Next step
 
-**Review gate Phase 9** (resumed): F4 owner check done (2026-12-19); the owner uses the finder daily, notes in `dev/notes/FEEDBACK.md`, and says when the gate is passed; then the phase is compacted, one PR from `feat/finder`, `v0.4.0`.
+**Review gate Phase 9, finish**: owner use passed (2026-12-19). Left: recreate `feat/finder` on a new branch with new commit times, push it (owner's approval), PR, rebase-merge; then release `v0.4.0` (`dev/RELEASE.md`), mark the gate done, then write the Phase 10 briefs.
 
 ## Sources of truth
 
@@ -51,7 +51,7 @@ One step per session unless the owner asks for more. A step marked "may need two
 
 ## Steps
 
-Status: `todo` · `in progress` · `done` · `blocked` · `skipped`. Rows of finished phases: `dev/archive/progress-phases-0-2.md`, `dev/archive/progress-phase-3.md`, `dev/archive/progress-phase-4.md`, `dev/archive/progress-phase-5.md`, `dev/archive/progress-phase-6.md`, `dev/archive/progress-phase-7.md`, `dev/archive/progress-phase-8.md`, `dev/archive/progress-phase-8.5.md`.
+Status: `todo` · `in progress` · `done` · `blocked` · `skipped`. Rows of finished phases: `dev/archive/progress-phases-0-2.md`, `dev/archive/progress-phase-3.md`, `dev/archive/progress-phase-4.md`, `dev/archive/progress-phase-5.md`, `dev/archive/progress-phase-6.md`, `dev/archive/progress-phase-7.md`, `dev/archive/progress-phase-8.md`, `dev/archive/progress-phase-8.5.md`, `dev/archive/progress-phase-9.md`.
 
 | # | Step | Brief | Status | Date | Commit |
 |---|---|---|---|---|---|
@@ -71,11 +71,8 @@ Status: `todo` · `in progress` · `done` · `blocked` · `skipped`. Rows of fin
 | — | **Review gate Rich**: `rich.enabled` default on, `v0.2.0` | | done | 2026-12-11 | `chore(release): v0.2.0` (#13) |
 | P1–P3 | **Phase 8.5**: tab / window keys, window bar, one theme list, emoji popup, visual flake, owner checks passed | `dev/plan/P1`–`P3` | done | 2026-12-12 | `fix(editor): keep an emoji ending a rich grid cell inside its box` |
 | — | **Review gate Phase 8.5**: owner use, gate PR with CI baselines, `v0.3.0` | | done | 2026-12-12 | `chore(release): v0.3.0` (#16) |
-| F1 | **Phase 9**: finder backend (no UI); owner checks done | `dev/plan/F1` | done | 2026-12-16 | `feat(files): finder backend (step F1)` |
-| F2 | **Phase 9**: finder popup, replaces Quick Open | `dev/plan/F2` | done | 2026-12-16 | `feat(app): finder popup replaces quick open (step F2)` |
-| F3 | **Phase 9**: create files from the finder, finish; owner checks done | `dev/plan/F3` | done | 2026-12-16 | `feat(app): create files from the finder (step F3)` |
-| F4 | **Phase 9** (owner, gate): `.pomeignore` suggestions, `pome --suggest-ignore` | `dev/plan/F4` | done | 2026-12-19 | `feat(cli): .pomeignore suggestions (step F4)` |
-| — | **Review gate Phase 9**: daily use by the owner, `v0.4.0` | | todo | | |
+| F1–F4 | **Phase 9**: finder (backend, popup replacing Quick Open, creation, Browse / Search modes, `.pomeignore` + `pome --suggest-ignore`, dot files), owner checks done | `dev/plan/F1`–`F4` | done | 2026-12-19 | `fix(files): folder preview follows all files` |
+| — | **Review gate Phase 9**: daily use by the owner (passed), PR from `feat/finder`, `v0.4.0` | | in progress | 2026-12-19 | `docs(dev): phase 9 review gate` |
 | 37–39 | **Phase 10**: Windows & Linux hardening, CI / E2E, packaging | — | todo | | |
 
 Backlog items pulled into a release get a row here (e.g. `B1`) placed where they'll be done.
@@ -113,25 +110,13 @@ One line each, with the step that should handle it (or `?`). Removed when done.
 
 ## Log
 
-Newest first. Full logs (with each step's manual checks and numbers): `dev/archive/progress-phases-0-2.md`, `dev/archive/progress-phase-3.md`, `dev/archive/progress-phase-4.md`, `dev/archive/progress-phase-5.md`, `dev/archive/progress-phase-6.md`, `dev/archive/progress-phase-7.md`, `dev/archive/progress-phase-8.md`, `dev/archive/progress-phase-8.5.md`.
+Newest first. Full logs (with each step's manual checks and numbers): `dev/archive/progress-phases-0-2.md`, `dev/archive/progress-phase-3.md`, `dev/archive/progress-phase-4.md`, `dev/archive/progress-phase-5.md`, `dev/archive/progress-phase-6.md`, `dev/archive/progress-phase-7.md`, `dev/archive/progress-phase-8.md`, `dev/archive/progress-phase-8.5.md`, `dev/archive/progress-phase-9.md`.
 
-- 2026-12-19 — Gate 9, owner: a folder's preview lists what its column would (markdown only unless All files), not every file (spec Finder §8).
-- 2026-12-19 — Gate 9, owner: setting `finder.showDotFiles` (default off) lists dot files such as `.tmp.md`; dot folders still need `finder.showTrackedDotFolders` (spec Finder §5, §10).
-- 2026-12-19 — **F4 owner check done**: results as wanted, default thresholds kept.
-- 2026-12-19 — **F4**: `pome --suggest-ignore [folder]` prints the big folders as `.pomeignore` lines (`--paths`, four threshold options), one walk with the finder's rules in `finder/ignore_suggest.rs`, no app started. A folder whose path holds a line break is never suggested (spec §5.2 edited).
-- 2026-12-19 — Gate 9, owner: step F4 (suggest big folders for `.pomeignore`) printed by `pome --suggest-ignore`, after an in-editor version was tried and dropped (kept on local branch `backup/f4-in-app`); spec Finder §5.2, brief written.
-- 2026-12-19 — Gate 9, owner: `.pomeignore` hides files from pome only, beside `.ignore` (found: `bench/tree.noindex/`, shown by `finder.showGitignored`, filled the 50 000 cap before `dev/`).
-- 2026-12-19 — **F3 owner check done** (some items trusted, untested); owner request: `Cmd+P` in the finder goes to the current file's folder, as `Ctrl+G` (`Cmd+P` twice to create beside the current file).
-- 2026-12-17 — **Phase 9 gate, owner request**: finder modes Browse / Search switched by `Mod+U`, never by typing a `/`; setting `finder.defaultMode`.
-- 2026-12-16 — **F3**: creation (`Mod+Enter`, create row, `Mod+Alt+K N`), `Ctrl+G`, past-query suggestions, guide; E2E `finder-create`, `finder-current`. Fixed an F2 freeze (three keys queued before an answer). Deviation: main bundle +1.1 KB over the phase (vs ≤ 1); E2E `layout-keys` skipped (needs the French layout).
-- 2026-12-16 — **F3, part 1** (owner's F2 notes): Dock launch / click opens the last folder used, home root indexed only on a search everywhere; E2E `dock-launch`. Remains: the rest of the brief.
-- 2026-12-16 — **F2**: finder popup in `app/src/finder/` takes over `Mod+P`, Quick Open removed; E2E `finder` + `finder-keys`. Screen checks pass, startup unchanged, the possible focus bug not reproduced (→ watch).
-- 2026-12-16 — **F1 owner check**: Quick Open E2E and the `finder.extraExtensions` checks pass; home folder measured: search balanced between threads (27 → ~9 ms), `~/Library` limits accepted by the owner.
-- 2026-12-16 — **F1**: finder backend in `src-tauri/src/finder/` (rules + three `finder.*` settings, index, watcher, per-root registry, listing, search, recent, preview, three commands); targets of §12 met, Quick Open untouched.
-- 2026-12-16 — **Plan**: finder adopted as Phase 9 (F1–F3, owner), Windows / Linux becomes Phase 10 (37–39 keep their numbers); briefs F1–F3 written, prototype copied to `dev/reference/finder/`.
+- 2026-12-19 — **Review gate 9**: owner used the finder daily, happy; phase compacted.
+- **Phase 9 — finder (steps F1–F4 + owner requests, 2026-12-16 → 19), owner checks done.** Rust finder backend (rules, index, watcher per root, search with `nucleo`, recent, preview); popup replacing Quick Open with Browse / Search modes (`Mod+U`, `finder.defaultMode`), columns, preview, creation (`Mod+Enter`, create row), `Ctrl+G` / `Cmd+P` to the current file's folder, past-query suggestions; Dock launch opens the last folder; `.pomeignore`, `pome --suggest-ignore`, `finder.showDotFiles`. Deviations: main bundle +1.1 KB (vs ≤ 1); in-editor F4 dropped for the CLI. Details: `dev/archive/progress-phase-9.md`.
 - 2026-12-12 — **Review gate 8.5 passed**; history rewritten one commit per step (PR #15, rebase-merged), CI's visual baselines identical to P3's; **`v0.3.0` released** (PR #16, universal `.dmg`).
 - 2026-12-12 — **Review gate 8.5**: owner used the app, happy, no notes; memory A/B vs `v0.2.0` (no leak); release notes links made absolute at the tag; phase compacted.
-- **Phase 8.5 — polish (steps P1–P3 + owner fixes, 2026-12-11 → 12), owner checks passed.** `Mod+1`/`Mod+2` previous / next tab, `Mod+3`/`Mod+4` previous / next window (views lose their digits), window bar as a segmented control (drag to reorder), `n chars, m lines`, `files.autoSaveDelay`; `theme` = `system` + GitHub / Solarized light / dark (breaking, old files migrated by Rust), `:` emoji popup; visual pages sized after drawing (flake explained). Deviations: main bundle +1.4 KB in P2 (vs ~1); theme item dropped from the status bar. Details: `dev/archive/progress-phase-8.5.md`.
+- **Phase 8.5 — polish (steps P1–P3 + owner fixes, 2026-12-11 → 12), owner checks passed.** `Mod+1`/`Mod+2` previous / next tab, `Mod+3`/`Mod+4` previous / next window (views lose their digits), window bar as a segmented control (drag to reorder), `n chars, m lines`, `files.autoSaveDelay`; `theme` = `system` + GitHub / Solarized light / dark (breaking, old files migrated by Rust), `:` emoji popup; visual pages sized after drawing (flake explained). Deviations: main bundle +1.4 KB in P2 (vs ~1); theme item dropped from the status bar. Details: `dev/archive/progress-phase-8.5.md`, `dev/archive/progress-phase-9.md`.
 - **Phase 8 — Rich view (steps 32–36 + gate G1–G4, 2026-12-07 → 11), owner checks passed.** Spike go (32); Rich = CodeMirror decorations / widgets over the source (inline reveal, line prefixes), complex blocks from the render (math, Mermaid, HTML, front matter, images), tables edited as a grid through the main caret, slash menu, fold chevrons, `rich.revealAll`, Rich visual harness; gate: views Editor | Rich | Split | Preview with Zen a toggle, compact switcher, `cycleViews`, `rich.enabled` on by default → **`v0.2.0`**. Deviations: main bundle +7 KB over the phase (vs ≤ 5), G3 selection clamp reverted. Details: `dev/archive/progress-phase-8.md`.
 - 2026-12-06 — **Review gate 0.1 passed** by the owner (daily use of rc.1, no notes); `v0.1.0` released; phase compacted.
 - **Phase 7 — macOS first release 0.1 (steps 28–31, 2026-12-05 → 06).** Public repo `pdgarden/pome` (one squashed commit), `AGENTS.md`, trunk-based PRs + Conventional Commits; CI (Linux checks, macOS `.app`, visual baselines, fuzz / bench on `main`, release checks); macOS E2E (8 scenarios), layout tests, memory check after WebKit reclaim; universal ad hoc signed `.dmg`, Open With, Help guide / shortcuts sheet, git-cliff changelog, release workflow. Deviations: version 0.1.0 (not 1.0.0), no Homebrew tap. Details: `dev/archive/progress-phase-7.md`.

@@ -15,7 +15,7 @@ The specs describe the target behavior; this file decides **the order** in which
 - Every step leaves the app building, tests green, and ends with a commit.
 - **The specs stay true**: a decision that changes behavior is made by editing the spec section; `dev/notes/DECISIONS.md` keeps one line on *why*. Which file owns what, and which wins on conflict: `dev/PROGRESS.md` → "Sources of truth".
 - **Review gates**: each phase ends with an owner review of the running app (listed in `dev/PROGRESS.md`); fixes from it come before the next phase.
-- **Briefs are written one phase ahead**: `dev/plan/01`–`36` exist (all frozen); Phase 8.5 briefs `P1`–`P3` too; Phase 9 briefs `F1`–`F3` are written. The briefs for a phase are written (from `dev/plan/_TEMPLATE.md`) when it starts, using `dev/notes/DECISIONS.md` (+ `dev/notes/decisions/`), `dev/notes/MEASUREMENTS.md`, `dev/notes/FEEDBACK.md` and the open follow-ups in `dev/PROGRESS.md`, so they don't go stale.
+- **Briefs are written one phase ahead**: `dev/plan/01`–`36` exist (all frozen); Phase 8.5 briefs `P1`–`P3` too; Phase 9 briefs `F1`–`F4` too. The briefs for a phase are written (from `dev/plan/_TEMPLATE.md`) when it starts, using `dev/notes/DECISIONS.md` (+ `dev/notes/decisions/`), `dev/notes/MEASUREMENTS.md`, `dev/notes/FEEDBACK.md` and the open follow-ups in `dev/PROGRESS.md`, so they don't go stale.
 
 ## Tech baseline (fixed in step 01)
 
@@ -31,9 +31,9 @@ The specs describe the target behavior; this file decides **the order** in which
 
 `→` = depends on. Size: S ≈ half a session, M ≈ one session, L ≈ may need two.
 
-### Phases 0–8.5 — done (steps 01–36, P1–P3)
+### Phases 0–9 — done (steps 01–36, P1–P3, F1–F4)
 
-Full step tables: `dev/archive/plan-phases-0-2.md`, `dev/archive/plan-phase-3.md`, `dev/archive/plan-phase-4.md`, `dev/archive/plan-phase-5.md`, `dev/archive/plan-phase-6.md`, `dev/archive/plan-phase-7.md`, `dev/archive/plan-phase-8.md`, `dev/archive/plan-phase-8.5.md`. What was built: `dev/PROGRESS.md` → Log.
+Full step tables: `dev/archive/plan-phases-0-2.md`, `dev/archive/plan-phase-3.md`, `dev/archive/plan-phase-4.md`, `dev/archive/plan-phase-5.md`, `dev/archive/plan-phase-6.md`, `dev/archive/plan-phase-7.md`, `dev/archive/plan-phase-8.md`, `dev/archive/plan-phase-8.5.md`, `dev/archive/plan-phase-9.md`. What was built: `dev/PROGRESS.md` → Log.
 
 | Phase | Steps | Result |
 |---|---|---|
@@ -47,16 +47,7 @@ Full step tables: `dev/archive/plan-phases-0-2.md`, `dev/archive/plan-phase-3.md
 | 7 — macOS first release (0.1) | 28–31 | public repo + conventions, CI, E2E / visual tests, universal `.dmg`, docs, release workflow → **✅ `v0.1.0`** |
 | 8 — Rich view (`RICH_SPEC.md`) | 32–36 | spike (go), inline rendering, complex blocks from the render, table grid, slash menu; gate: views Editor \| Rich \| Split \| Preview, Zen a toggle, Rich on by default → **✅ `v0.2.0`** |
 | 8.5 — Polish (owner's notes) | P1–P3 | tab / window keys `Mod+1`–`4`, window bar, selection info, auto save delay; one color theme list (breaking, migrated), emoji popup; visual flake fixed → **✅ `v0.3.0`** |
-
-### Phase 9 — Finder (`FINDER_SPEC.md`) → `0.4.0`
-
-One popup to find, browse, preview, open and create files; replaces Quick Open. The app works after each step. Spec sections below are `FINDER_SPEC.md`'s.
-
-| # | Step | Spec | Size |
-|---|---|---|---|
-| F1 | **Backend**: listing rules, index, watcher, per-root registry, search, recent, preview; the three `finder.*` settings. No UI, Quick Open untouched | §4–5, §8, §10, §12 | L |
-| F2 | → F1 **Popup**: four modes, columns, preview, keys before the dispatcher, opening, root change, All files. Takes over `file.quickOpen`; Quick Open removed | §3–4, §7–9, §11 | L |
-| F3 | → F2 **Create and finish**: creation, `file.newInFolder`, the current file's folder (`Ctrl+G`), past-query suggestions, E2E, measurements, docs | §4.4, §6, §9.2, §12–13 | M |
+| 9 — Finder (`FINDER_SPEC.md`) | F1–F4 | one popup to find, browse, preview, open and create files (replaces Quick Open), Browse / Search modes, `.pomeignore` + `pome --suggest-ignore` → `v0.4.0` |
 
 ### Phase 10 — Windows & Linux
 

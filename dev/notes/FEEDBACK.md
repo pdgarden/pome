@@ -81,3 +81,7 @@ One note per session, in order G2 → G3 → G4 → G1; each edits its spec sect
 - 2026-12-17 · `→` / `⌥→` on a suggestion didn't seem to work, maybe an overridden key; not used by the owner · cause unknown, not reproduced → won't fix unless it comes back
 - 2026-12-17 · not tested, trusted: `⌘↩` / `↩` while indexing, `Ctrl+G` with a file outside the root
 - 2026-12-17 · the gate stays open: more daily use first
+
+## Phase 9 gate (2026-12-19)
+
+- 2026-12-19 · daily use of the finder, happy; notes handled during the gate (modes, `Cmd+P`, `.pomeignore`, dot files, folder preview) · gate passed
