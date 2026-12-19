@@ -46,3 +46,4 @@
 - 2026-12-16 · F3 · A Dock launch opens the last folder used with its tabs, home only as the fallback · owner: it indexed all of home at each launch · E §3
 - 2026-12-16 · F3 · Home is skipped when picking that folder, and at quit the focused window's folder counts as last · a fallback to home would stick; windows close in any order · E §3
 - 2026-12-16 · F3 · A root holding the home folder is indexed and watched only from the first Fuzzy search · browsing and recent files read the disk; ~20 s CPU and a busy watcher otherwise · Finder §5.1
+- 2026-12-16 · F3 · `Ctrl+G` / `file.goToCurrentFolder`: the finder goes to the active file's folder, the root changes only if the file is outside it · owner request; a root per folder would narrow the search · Finder §4.4

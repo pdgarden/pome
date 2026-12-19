@@ -42,9 +42,10 @@ One keyboard-first popup to find, browse, preview, open and create files under t
 |---|---|---|---|
 | `file.quickOpen` (id kept, so `keybindings.json` files and menus keep working) | Go to File… | `Mod+P` | the query `/`: Path mode on the root |
 | `file.newInFolder` | File: New File in Folder… | `Mod+Alt+K N` | Path mode on the current file's folder (`notes/`); `/` when the file is at or outside the root, or untitled |
+| `file.goToCurrentFolder` | Go to Current File's Folder | — | the current file's folder, the root changed if needed (§4.4) |
 
 - `pome dir/` and `pome` with no tabs to restore show the finder (E §3), as Quick Open today.
-- With no window open (keep running, E §13.1), both commands open a window first, as `file.quickOpen` does today.
+- With no window open (keep running, E §13.1), `file.quickOpen` and `file.newInFolder` open a window first, as `file.quickOpen` does today; `file.goToCurrentFolder` needs a current file.
 - `Esc` or a click on the backdrop closes it; the focus and cursor return to where they were. Opening a file gives the focus to its tab.
 - The popup is centered over a dimmed backdrop, about 80 % of the window's width and 60 % of its height. It never overflows the window. Below about 700 px of width the preview column is hidden, then the parent column.
 - No opening animation.
@@ -91,10 +92,15 @@ The query is split at its **last `/`**: the left part is the **folder**, the rig
 - Up to 20 recent files under the root, most recent first, from pome's one recent list (E §11, shared with Open Recent). Missing files are skipped.
 - The **current file is left out**, so the first row is the previous file.
 
-### 4.4 Headings, root, open tabs
+### 4.4 Headings, root, current folder, open tabs
 
 - **Headings**: the current file's headings, as "Go to heading" (E §5.6); no preview column. A file whose path starts with `@` is reached with `/@…`.
 - **Root**: the header shows the root's path at the right. A click on it, or `Mod+O` in the finder, runs "Open Other Folder…" (native dialog); the finder then reopens on the new root.
+- **Current file's folder**: `Ctrl+G` in the finder, or `file.goToCurrentFolder` from anywhere, goes to the folder of the active tab's file.
+  - File inside the root: Path mode on its folder, the file selected. The root stays, so a search still covers all of it.
+  - File outside the root: the window's root becomes the file's git repository, else its folder (the rule of E §4.1), then as above. A repository that is the home folder, or above it, isn't taken: the file's folder is.
+  - A file the rules of §5 hide is named in full in the query, so that it shows (§4.1).
+  - Untitled tab: the folder it inherited, nothing selected. Without one, nothing happens.
 - **Open tabs**: files open in this window carry the tag `open`, in every mode.
 
 ## 5. What is listed
@@ -187,6 +193,7 @@ The field **always keeps the focus**; nothing needs the mouse.
 | `Ctrl+U` | clear the query (Recent mode) |
 | `Ctrl+.` | All files on / off |
 | `Mod+O` | Open Other Folder… |
+| `Ctrl+G` | go to the current file's folder (§4.4) |
 | `Cmd+P` (macOS) | select the whole query |
 | `Esc` | close |
 
@@ -268,13 +275,13 @@ Shape (a guide, not a contract):
 
 ## 13. Spec and doc edits when adopted
 
-Done with F2, except `Mod+Alt+K N`, the past queries and the guide (F3).
+Done with F2, except `Mod+Alt+K N`, the current file's folder, the past queries and the guide (F3).
 
 | File | Edit |
 |---|---|
 | E §1 | non-goals: "no file tree sidebar" stays; point to the finder |
 | E §3, §4.1 | "Quick Open" → the finder |
-| E §4.2 | `Mod+P` row; new row `Mod+Alt+K N` |
+| E §4.2 | `Mod+P` row; new row `Mod+Alt+K N`; `file.goToCurrentFolder` (no default key) |
 | E §4.3 | Quick Open's bullets → a short summary linking here; "Find in files" stays |
 | E §5.6 | `@` in the finder |
 | E §11 | `finder.*` settings; state: past queries per root |
@@ -293,7 +300,7 @@ Done with F2, except `Mod+Alt+K N`, the past queries and the guide (F3).
 |---|---|---|---|
 | F1 | **Backend**: rules, index, watcher, per-root registry, listing, search, recent, preview; the three settings. No UI; Quick Open untouched | §4–5, §8, §10, §12 | L |
 | F2 | **Popup**: the four modes, columns, preview, keys before the dispatcher, opening, line suffix, new window, root change, All files. Takes over `file.quickOpen`; Quick Open removed | §3–4, §7–9, §11 | L |
-| F3 | **Create and finish**: creation, `file.newInFolder`, past-query suggestions, E2E, measurements, docs | §6, §9.2, §12–13 | M |
+| F3 | **Create and finish**: creation, `file.newInFolder`, the current file's folder (`Ctrl+G`), past-query suggestions, E2E, measurements, docs | §4.4, §6, §9.2, §12–13 | M |
 | — | **Review gate**: daily use by the owner | | |
 
 ### Tests
@@ -319,6 +326,7 @@ With default settings, in a root holding `notes/projects/tauri-editor.md`, a git
 11. Two windows on different roots each list their own files.
 12. An existing `keybindings.json` entry for `file.quickOpen` opens the finder.
 13. The targets of §12 are met, and startup is unchanged.
+14. `Ctrl+G` shows the current file selected in its folder, the root unchanged. With a file outside the root, the root becomes its repository, or its folder without one.
 
 ## 15. Prototype
 
@@ -353,6 +361,7 @@ A standalone Tauri app (commit `cd0978d`, 2026-12-16), used by the owner, who is
 9. A path hidden by the rules still opens when typed in full (§4.1): without it, typing the name of a gitignored file would offer neither the file nor its creation.
 10. The preview shows the source. A rendered preview (through `pome-render`) is left for later.
 11. Typing a name right after `Mod+P` filters the root folder only; a search through all folders takes `Ctrl+U` first. Alternative not taken: opening with the `/` selected, so that typing a name replaces it and searches everywhere.
+12. `Ctrl+G` goes to the current file's folder and changes the root only when the file is outside it (§4.4). Alternative not taken: always making that folder the root, which would narrow the search to it.
 
 ## 17. Risks
 

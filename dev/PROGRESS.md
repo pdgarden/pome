@@ -6,7 +6,7 @@ Living state of the implementation. Start every session with:
 
 ## Next step
 
-**Step F3**, create and finish (`dev/plan/F3-finder-create.md`); the owner's notes on F2 are done, the create row is next. On `feat/finder`, the owner's Phase 9 feature branch (`AGENTS.md` → Git conventions).
+**Step F3**, create and finish (`dev/plan/F3-finder-create.md`); the owner's notes on F2 are done, the create row is next; `Ctrl+G` (current file's folder) was added to the brief. On `feat/finder`, the owner's Phase 9 feature branch (`AGENTS.md` → Git conventions).
 
 ## Sources of truth
 
