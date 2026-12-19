@@ -6,7 +6,7 @@ Living state of the implementation. Start every session with:
 
 ## Next step
 
-**Review gate Phase 9, finish**: owner use passed (2026-12-19). Left: recreate `feat/finder` on a new branch with new commit times, push it (owner's approval), PR, rebase-merge; then release `v0.4.0` (`dev/RELEASE.md`), mark the gate done, then write the Phase 10 briefs.
+**Write Phase 10 briefs** (Windows & Linux, steps 37–39): no brief exists yet, so follow step 2 of the procedure below (briefs from `dev/plan/_TEMPLATE.md`, show them to the owner, stop).
 
 ## Sources of truth
 
@@ -72,7 +72,7 @@ Status: `todo` · `in progress` · `done` · `blocked` · `skipped`. Rows of fin
 | P1–P3 | **Phase 8.5**: tab / window keys, window bar, one theme list, emoji popup, visual flake, owner checks passed | `dev/plan/P1`–`P3` | done | 2026-12-12 | `fix(editor): keep an emoji ending a rich grid cell inside its box` |
 | — | **Review gate Phase 8.5**: owner use, gate PR with CI baselines, `v0.3.0` | | done | 2026-12-12 | `chore(release): v0.3.0` (#16) |
 | F1–F4 | **Phase 9**: finder (backend, popup replacing Quick Open, creation, Browse / Search modes, `.pomeignore` + `pome --suggest-ignore`, dot files), owner checks done | `dev/plan/F1`–`F4` | done | 2026-12-19 | `fix(files): folder preview follows all files` |
-| — | **Review gate Phase 9**: daily use by the owner (passed), PR from `feat/finder`, `v0.4.0` | | in progress | 2026-12-19 | `docs(dev): phase 9 review gate` |
+| — | **Review gate Phase 9**: daily use by the owner, `v0.4.0` | | done | 2026-12-19 | `chore(release): v0.4.0` (#21) |
 | 37–39 | **Phase 10**: Windows & Linux hardening, CI / E2E, packaging | — | todo | | |
 
 Backlog items pulled into a release get a row here (e.g. `B1`) placed where they'll be done.
@@ -112,6 +112,7 @@ One line each, with the step that should handle it (or `?`). Removed when done.
 
 Newest first. Full logs (with each step's manual checks and numbers): `dev/archive/progress-phases-0-2.md`, `dev/archive/progress-phase-3.md`, `dev/archive/progress-phase-4.md`, `dev/archive/progress-phase-5.md`, `dev/archive/progress-phase-6.md`, `dev/archive/progress-phase-7.md`, `dev/archive/progress-phase-8.md`, `dev/archive/progress-phase-8.5.md`, `dev/archive/progress-phase-9.md`.
 
+- 2026-12-19 — **Review gate 9 passed**; history rewritten one commit per step (PR #20, rebase-merged); **`v0.4.0` released** (PR #21, universal `.dmg`; owner skipped the smoke test, checksum / archs / version checked by Claude).
 - 2026-12-19 — **Review gate 9**: owner used the finder daily, happy; phase compacted.
 - **Phase 9 — finder (steps F1–F4 + owner requests, 2026-12-16 → 19), owner checks done.** Rust finder backend (rules, index, watcher per root, search with `nucleo`, recent, preview); popup replacing Quick Open with Browse / Search modes (`Mod+U`, `finder.defaultMode`), columns, preview, creation (`Mod+Enter`, create row), `Ctrl+G` / `Cmd+P` to the current file's folder, past-query suggestions; Dock launch opens the last folder; `.pomeignore`, `pome --suggest-ignore`, `finder.showDotFiles`. Deviations: main bundle +1.1 KB (vs ≤ 1); in-editor F4 dropped for the CLI. Details: `dev/archive/progress-phase-9.md`.
 - 2026-12-12 — **Review gate 8.5 passed**; history rewritten one commit per step (PR #15, rebase-merged), CI's visual baselines identical to P3's; **`v0.3.0` released** (PR #16, universal `.dmg`).
