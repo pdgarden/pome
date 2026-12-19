@@ -61,12 +61,12 @@ Use it for a few days before F3 if you can: muscle memory is the main risk (spec
 
 Checked by Claude in the real app: the keys against a `keybindings.json` that rebinds them, `open` tags through a symlink, hidden folders typed in full, live refresh and settings, an executable revealed, `@`, `Mod+O`, the menu, no window open, GitHub and Solarized (light, dark), windows 600 and 480 px wide.
 
-Left for Claude (each takes over the keyboard and the front window, so only when the owner agrees):
+Screen checks by Claude (2026-12-16, Mac left alone):
 
-- [ ] `npm run e2e`, all scenarios (`finder` passed; `finder-keys` got a 500 ms wait before its last check, `Ctrl+H` closing the window once the finder is closed, and wasn't run since).
-- [ ] Startup A/B against the commit before F2.
-- [ ] Opening from the palette; a chord pending when the finder opens.
-- [ ] Possible focus bug: Split, about 1 s after launch, `F6`, `Cmd+P`, `a`, `Esc`, `d`: the theme didn't change in 3 of 5 runs, then 1 of 8 (another script of the same keys: never in 24). The Mac was in use during some of them. Next: the same keys without probes between them, with and without the finder.
+- [x] `npm run e2e`: 11 scenarios pass, `finder-keys` included; `layout-keys` skipped (needs the French layout, the Mac is on ABC-AZERTY).
+- [x] Startup A/B against the commit before F2: no regression (689 / 678 / 705 ms vs 721 / 699 / 689 before).
+- [x] Opening from the palette (editor and preview): focus in the field, `Esc` gives it back. A chord pending: the letter goes into the field (opened from the menu; `Cmd+P` is taken as the chord's second key). 3 rounds each.
+- [x] Possible focus bug: not reproduced, same keys without probes, 24 launches each with the finder, Open Recent and no popup: 0 failures → watch (`dev/PROGRESS.md`).
 
 ## Notes and pitfalls
 
