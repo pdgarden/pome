@@ -2,6 +2,23 @@
 
 All notable changes to pome. Versions follow [SemVer](https://semver.org); release candidates are tagged `vX.Y.Z-rc.N`. Sections after the first are generated from the commit log by `npm run release:prepare` (git-cliff), then edited.
 
+## 0.4.0 — 2026-12-19
+
+The finder: one popup to find, browse, preview, open and create files, in place of Quick Open. macOS only (12+, universal). Not notarized: see [First open](docs/guide.md#first-open).
+
+### Features
+
+- **Finder** (`⌘P`): the files and folders under the window's folder with a preview, in two modes: **browse**, one folder at a time, and **search**, in every folder (`⌘U` switches, `finder.defaultMode`). `plan:42` opens at a line, `@intro` lists the headings. See [Finder](docs/guide.md#finder).
+- **Create files** from the finder: type a path and `⌘Return` (missing folders created, `.md` added); `⌘P` twice, or `⌥⌘K` `N`, starts in the current file's folder.
+- **Current file**: `⌃G`, or `⌘P` again, selects it in its folder; paths opened before are suggested in grey (`→` accepts).
+- **`.pomeignore`**: hides files from pome only, same format as `.gitignore`. `pome --suggest-ignore [folder]` prints the big folders worth hiding (`--paths >> .pomeignore` adds them).
+- **Settings**: `finder.showGitignored`, `finder.showTrackedDotFolders`, `finder.showDotFiles`, `finder.extraExtensions` list more files.
+
+### Changed
+
+- Quick Open is replaced by the finder (same `⌘P`).
+- Opening pome from the Dock opens the last folder used, with its tabs.
+
 ## 0.3.0 — 2026-12-12
 
 Polish: tab and window keys, a window bar, one list of color themes, an emoji popup. macOS only (12+, universal). Not notarized: see [First open](docs/guide.md#first-open).
