@@ -53,3 +53,4 @@
 - 2026-12-16 · F3 · A queued key is replayed past the queue check (F2 bug: three keys or more typed before an answer went round forever and froze the window) · Finder §9
 - 2026-12-17 · gate 9 · The finder's mode is chosen (`Mod+U`, `finder.defaultMode`), not read from the query · owner: a `/` typed in a search turned it into browsing, a part of a path couldn't be searched · Finder §4, §16
 - 2026-12-17 · gate 9 · No suggestion on a folder reached by browsing · the root is now an empty query, so past paths match every folder: `→` would accept one instead of going on · Finder §9.2
+- 2026-12-19 · gate 9 · `Cmd+P` in the finder goes to the current file's folder, as `Ctrl+G` (was: select the query, which `Cmd+A` does) · owner: `Cmd+P` twice to create a file beside the current one · Finder §4.4, §9

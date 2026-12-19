@@ -255,7 +255,6 @@ export type Action =
   /** The suggestion (§9.2), whole or up to its next `/`. */
   | 'lineEnd'
   | 'acceptSegment'
-  | 'selectAll'
   | 'close'
   /** Taken from everyone else, does nothing. */
   | 'nothing';
@@ -310,5 +309,6 @@ export function keyAction(e: KeyEventLike, mac: boolean): Action | null {
   if (s.kind !== 'letter') return null;
   if (s.key === 'o') return 'openFolder';
   if (s.key === 'u') return 'switchMode';
-  return mac && s.key === 'p' ? 'selectAll' : null;
+  // `Mod+P` again: the current file's folder (`Ctrl+P` is `previous` off macOS).
+  return mac && s.key === 'p' ? 'currentFolder' : null;
 }

@@ -100,7 +100,7 @@ The query is split at its **last `/`**: the left part is the **folder**, the rig
 
 - **Headings**: the current file's headings, as "Go to heading" (E §5.6); no preview column. A file whose path starts with `@` is reached with `/@…`, in both modes.
 - **Root**: the header shows the root's path at the right. A click on it, or `Mod+O` in the finder, runs "Open Other Folder…" (native dialog); the finder then reopens on the new root.
-- **Current file's folder**: `Ctrl+G` in the finder, or `file.goToCurrentFolder` from anywhere, goes to the folder of the active tab's file.
+- **Current file's folder**: `Ctrl+G` (or `Cmd+P` on macOS) in the finder, or `file.goToCurrentFolder` from anywhere, goes to the folder of the active tab's file.
   - File inside the root: Path mode on its folder, the file selected. The root stays, so a search still covers all of it.
   - File outside the root: the window's root becomes the file's git repository, else its folder (the rule of E §4.1), then as above. A repository that is the home folder, or above it, isn't taken: the file's folder is.
   - A file the rules of §5 hide is named in full in the query, so that it shows (§4.1).
@@ -197,8 +197,7 @@ The field **always keeps the focus**; nothing needs the mouse.
 | `Mod+U`, `Ctrl+U` | Browse ↔ Search (§4) |
 | `Ctrl+.` | All files on / off |
 | `Mod+O` | Open Other Folder… |
-| `Ctrl+G` | go to the current file's folder (§4.4) |
-| `Cmd+P` (macOS) | select the whole query |
+| `Ctrl+G`, `Cmd+P` (macOS) | go to the current file's folder (§4.4): `Cmd+P` twice from a file starts there, to create a file beside it |
 | `Esc` | close |
 
 - **These keys win over pome's own while the finder is open.** Today the dispatcher runs before an overlay's handler, so `Ctrl+W` (Switch Window), `Mod+P`, `Mod+O`, and on Windows / Linux `Ctrl+N`, `Ctrl+H` and `Ctrl+W` (Close Tab) would fire first. The finder MUST get its keys before the dispatcher, including `keybindings.json` entries and menu accelerators. Other app shortcuts keep working as over a quick pick.

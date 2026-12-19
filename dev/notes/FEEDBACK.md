@@ -73,3 +73,11 @@ One note per session, in order G2 → G3 → G4 → G1; each edits its spec sect
 - 2026-12-12 · `n chars, m lines` belongs on the right, next to `Ln, Col` · → moved before the position
 - 2026-12-12 · reorder the window bar by drag and drop, like tabs · → drag reorders it in every window (`Mod+3` / `Mod+4` follow)
 - 2026-12-12 · the window bar may take ~40–50% of the status bar · → 45%
+
+## Owner check F3 (2026-12-17)
+
+- 2026-12-17 · creation, refusals, create row, `Mod+Alt+K N`, `Ctrl+G` inside the root, grey text, guide, French layout: fine · owner checked
+- 2026-12-17 · `Mod+Alt+K N`: another shortcut, or the current file's folder as the default of `Mod+P`? · → owner (2026-12-19): `Cmd+P` twice; done, `Cmd+P` in the finder = `Ctrl+G`
+- 2026-12-17 · `→` / `⌥→` on a suggestion didn't seem to work, maybe an overridden key; not used by the owner · cause unknown, not reproduced → won't fix unless it comes back
+- 2026-12-17 · not tested, trusted: `⌘↩` / `↩` while indexing, `Ctrl+G` with a file outside the root
+- 2026-12-17 · the gate stays open: more daily use first
