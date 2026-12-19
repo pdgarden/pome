@@ -115,7 +115,8 @@ The query is split at its **last `/`**: the left part is the **folder**, the rig
 |---|---|---|
 | Types | `md markdown mdown mkd` | `finder.extraExtensions`, e.g. `["txt", "mdx"]` |
 | Ignored files (`.gitignore`, global excludes, `.git/info/exclude`; also outside a repository) | hidden | `finder.showGitignored` |
-| Files matched by a `.ignore` file | hidden | — (the way to hide something from the finder only) |
+| Files matched by a `.ignore` file (also read by ripgrep, fd…) | hidden | — |
+| Files matched by a `.pomeignore` file (read by pome alone; wins over `.ignore` and `.gitignore`, so `!dir/` shows a folder they hide) | hidden | — (the way to hide something from pome only) |
 | Dot files | hidden | — |
 | Dot folders | hidden | `finder.showTrackedDotFolders`: folders holding a git-tracked file (`.github/`, `.claude/`) are shown. `.git` never is |
 | `node_modules` | hidden | — |
@@ -131,7 +132,7 @@ The query is split at its **last `/`**: the left part is the **folder**, the rig
 - It holds every file the rules let through, flagged as listed type or not, and the number of listed files below each folder.
 - **Two caps**: 50 000 files of listed types (E §4.3; the walk stops there) and 150 000 others (the walk goes on without adding more of them), so a huge root such as the home folder can't push markdown files out. Reaching one shows `index truncated` in the footer.
 - The finder is usable while indexing: Path mode reads the disk, Fuzzy searches what is indexed so far and refreshes; the footer says `Indexing…`.
-- A recursive watcher on the root applies changes to the index within about a second. A changed `.gitignore` or `.ignore`, or a very large burst, rebuilds it. Changing a `finder.*` setting rebuilds it too.
+- A recursive watcher on the root applies changes to the index within about a second. A changed `.gitignore`, `.ignore` or `.pomeignore`, or a very large burst, rebuilds it. Changing a `finder.*` setting rebuilds it too.
 - After a change the open finder runs its query again and keeps the selection on the same path.
 
 ## 6. Creating files and folders

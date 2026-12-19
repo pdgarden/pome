@@ -113,6 +113,7 @@ One line each, with the step that should handle it (or `?`). Removed when done.
 
 Newest first. Full logs (with each step's manual checks and numbers): `dev/archive/progress-phases-0-2.md`, `dev/archive/progress-phase-3.md`, `dev/archive/progress-phase-4.md`, `dev/archive/progress-phase-5.md`, `dev/archive/progress-phase-6.md`, `dev/archive/progress-phase-7.md`, `dev/archive/progress-phase-8.md`, `dev/archive/progress-phase-8.5.md`.
 
+- 2026-12-19 — Gate 9, owner: `.pomeignore` hides files from pome only, beside `.ignore` (found: `bench/tree.noindex/`, shown by `finder.showGitignored`, filled the 50 000 cap before `dev/`).
 - 2026-12-19 — **F3 owner check done** (some items trusted, untested); owner request: `Cmd+P` in the finder goes to the current file's folder, as `Ctrl+G` (`Cmd+P` twice to create beside the current file).
 - 2026-12-17 — **Phase 9 gate, owner request**: finder modes Browse / Search switched by `Mod+U`, never by typing a `/`; setting `finder.defaultMode`.
 - 2026-12-16 — **F3**: creation (`Mod+Enter`, create row, `Mod+Alt+K N`), `Ctrl+G`, past-query suggestions, guide; E2E `finder-create`, `finder-current`. Fixed an F2 freeze (three keys queued before an answer). Deviation: main bundle +1.1 KB over the phase (vs ≤ 1); E2E `layout-keys` skipped (needs the French layout).

@@ -4,7 +4,7 @@
 //! path is checked against the rules; an ignore file, or very many changes,
 //! rebuilds the index instead.
 
-use super::filter::{below, is_dir};
+use super::filter::{POME_IGNORE, below, is_dir};
 use super::index::{Added, Index, walk};
 use super::paths::{ancestors, join, name_of, parent_of, to_abs, to_rel};
 use super::{Filter, Shared, read, write};
@@ -85,7 +85,7 @@ fn kind_of(filter: &Filter, rel: &str) -> Kind {
         at += seg.len() + 1;
     }
     match name_of(rel) {
-        ".ignore" => Kind::Rules(parent_of(rel).to_owned()),
+        ".ignore" | POME_IGNORE => Kind::Rules(parent_of(rel).to_owned()),
         ".gitignore" if git => Kind::Rules(parent_of(rel).to_owned()),
         _ => Kind::Other,
     }
@@ -583,6 +583,7 @@ tmp/
         for p in [
             ".gitignore",
             ".ignore",
+            ".pomeignore",
             "sub/.gitignore",
             ".git/info/exclude",
             "",
@@ -594,6 +595,7 @@ tmp/
             ".git/index",
             ".git/HEAD",
             "node_modules/.ignore",
+            "node_modules/.pomeignore",
         ] {
             assert_eq!(changed(&s, &[p]), Outcome::Unchanged, "{p}");
         }
