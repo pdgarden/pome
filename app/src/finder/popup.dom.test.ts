@@ -698,6 +698,17 @@ it('a file name is text everywhere', async () => {
   expect(document.querySelector('img')).toBeNull();
 });
 
+it('All files asks the preview again, with the toggle', async () => {
+  await open();
+  ctrl('j');
+  await vi.advanceTimersByTimeAsync(60);
+  expect(vi.mocked(api.preview).mock.lastCall?.[1]).toBe(false);
+  ctrl('.');
+  await vi.advanceTimersByTimeAsync(60);
+  expect(api.preview).toHaveBeenCalledTimes(2);
+  expect(vi.mocked(api.preview).mock.lastCall?.[1]).toBe(true);
+});
+
 it('previews settle for 50 ms, then are kept until something changes', async () => {
   await open();
   ctrl('j');

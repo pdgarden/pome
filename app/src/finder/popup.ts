@@ -417,6 +417,7 @@ export class Finder {
         return this.host.openFolder();
       case 'toggleAll':
         this.showAll = !this.showAll;
+        this.previews.clear();
         return this.ask(this.selectedPath());
       case 'create':
         return this.create();
@@ -1011,7 +1012,7 @@ export class Finder {
     }
     this.previewTimer = setTimeout(() => {
       const t0 = performance.now();
-      this.api.preview(entry.path).then(
+      this.api.preview(entry.path, this.showAll).then(
         (p) => {
           if (seq !== this.previewing) return;
           this.previews.set(entry.path, p);
