@@ -248,22 +248,6 @@ mod tests {
     use super::testutil::{indexed, paths};
     use super::*;
     use std::fs;
-    use std::sync::atomic::AtomicBool;
-
-    fn quick_open(root: &Path) -> Vec<String> {
-        let mut v = Vec::new();
-        crate::quick_open::walk(
-            root,
-            crate::quick_open::MAX_FILES,
-            &AtomicBool::new(false),
-            |b| {
-                v.extend(b);
-                true
-            },
-        );
-        v.sort();
-        v
-    }
 
     fn files(root: &Path, rules: Rules) -> Vec<String> {
         paths(&indexed(root, &Filter::new(rules)), false)
@@ -302,7 +286,7 @@ mod tests {
     }
 
     #[test]
-    fn default_rules_are_quick_opens() {
+    fn default_rules() {
         let (_d, r) = fixture();
         let got = files(&r, Rules::default());
         assert_eq!(
@@ -316,13 +300,6 @@ mod tests {
                 "venv/z.md"
             ]
         );
-        assert_eq!(got, quick_open(&r));
-        // And on this repository.
-        let repo = Path::new(env!("CARGO_MANIFEST_DIR")).parent().unwrap();
-        let repo = repo.canonicalize().unwrap();
-        let got = files(&repo, Rules::default());
-        assert!(got.contains(&"README.md".to_owned()));
-        assert_eq!(got, quick_open(&repo));
     }
 
     #[test]
@@ -413,7 +390,6 @@ mod tests {
         let f = Filter::default();
         let i = indexed(&r, &f);
         assert_eq!(paths(&i, true), ["a/x.md", "alias.md", "out/ext.md"]);
-        assert_eq!(paths(&i, false), quick_open(&r));
         assert_eq!(i.links, [("out".to_owned(), outside)]);
         // A partial walk sees the same loop.
         let mut below_a = Vec::new();

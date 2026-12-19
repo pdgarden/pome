@@ -3,6 +3,7 @@
 
 use super::index::{Index, IndexedFile};
 use super::paths::name_of;
+use nucleo_matcher::chars::normalize;
 use nucleo_matcher::pattern::{Atom, AtomKind, CaseMatching, Normalization};
 use nucleo_matcher::{Config, Matcher, Utf32Str};
 use std::cmp::Ordering;
@@ -21,7 +22,31 @@ pub type Span = [u32; 2];
 
 /// The query: its words must all match, in any order. Nothing but spaces has
 /// a meaning (`!todo`, `^a` and `'b` are plain text).
-pub struct Query(Vec<Atom>);
+pub struct Query(Vec<Word>);
+
+struct Word {
+    atom: Atom,
+    /// Without accents, for a word that has some. File names may hold `é` as
+    /// `e` and a combining mark (macOS), which the atom can't match.
+    bare: Option<Atom>,
+    /// The word itself was typed in that form.
+    marks: bool,
+}
+
+/// A combining accent of Latin, Greek or Cyrillic.
+fn is_mark(c: char) -> bool {
+    ('\u{300}'..='\u{36f}').contains(&c)
+}
+
+impl Word {
+    /// The atom to match `hay` with.
+    fn atom(&self, hay: Utf32Str) -> &Atom {
+        match &self.bare {
+            Some(bare) if self.marks || hay.chars().any(is_mark) => bare,
+            _ => &self.atom,
+        }
+    }
+}
 
 impl Query {
     pub fn new(text: &str) -> Self {
@@ -30,8 +55,16 @@ impl Query {
         } else {
             CaseMatching::Ignore
         };
-        let atom = |word| Atom::new(word, case, Normalization::Smart, AtomKind::Fuzzy, false);
-        Query(text.split_whitespace().map(atom).collect())
+        let atom = |w: &str| Atom::new(w, case, Normalization::Smart, AtomKind::Fuzzy, false);
+        let word = |w: &str| Word {
+            atom: atom(w),
+            bare: (!w.is_ascii()).then(|| {
+                let bare: String = w.chars().filter(|c| !is_mark(*c)).map(normalize).collect();
+                atom(&bare)
+            }),
+            marks: w.chars().any(is_mark),
+        };
+        Query(text.split_whitespace().map(word).collect())
     }
 
     /// The score of `text`; `None` when a word doesn't match.
@@ -39,14 +72,14 @@ impl Query {
         let hay = Utf32Str::new(text, &mut m.chars);
         let mut total = 0;
         for a in &self.0 {
-            total += u32::from(a.score(hay, &mut m.matcher)?);
+            total += u32::from(a.atom(hay).score(hay, &mut m.matcher)?);
         }
         // §4.2: a word the file name matches on its own counts twice, so
         // `tauri-editor.md` beats `tau/editorial.md` for `tauedit`.
         if let Some(name) = name {
             let hay = Utf32Str::new(name, &mut m.chars);
             for a in &self.0 {
-                total += a.score(hay, &mut m.matcher).map_or(0, u32::from);
+                total += a.atom(hay).score(hay, &mut m.matcher).map_or(0, u32::from);
             }
         }
         Some(total)
@@ -61,7 +94,7 @@ impl Query {
         let mut chars = Vec::new();
         let hay = Utf32Str::new(text, &mut m.chars);
         for a in &self.0 {
-            a.indices(hay, &mut m.matcher, &mut chars);
+            a.atom(hay).indices(hay, &mut m.matcher, &mut chars);
         }
         chars.sort_unstable();
         chars.dedup();

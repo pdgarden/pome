@@ -1,13 +1,13 @@
 /**
  * Text keys in fields outside the editor (EDITOR_SPEC §4.3, §12): the
- * palette, quick picks, Quick Open, go to line, the editor's find panel, the
+ * palette, quick picks, the finder, go to line, the editor's find panel, the
  * preview's find. Editing commands that reach the app while such a field
  * has the focus act on the field, never on the document.
  *
  * Why here and not in the dispatcher: the dispatcher already leaves editing
  * keys alone outside the editor, but on macOS a key the page leaves alone
  * goes on to the native menus, whose items (Undo, Redo, Select All, Select
- * Line…) run the editor's commands (`menu.rs`): `Cmd+A` in Quick Open
+ * Line…) run the editor's commands (`menu.rs`): `Cmd+A` in the finder
  * selected the document. The same holds for a menu item clicked while a
  * field has the focus.
  */

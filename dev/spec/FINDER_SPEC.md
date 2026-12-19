@@ -61,7 +61,7 @@ One keyboard-first popup to find, browse, preview, open and create files under t
 
 A small label left of the field names the mode (`recent`, `headings`, `path`, `fuzzy`).
 
-**Line suffix.** In every mode but Headings, a trailing `:42` or `:42:7` is cut off before the query is read, and the chosen file opens at that line and column. `:42` alone offers one row: the current file at that line.
+**Line suffix.** In every mode but Headings, a trailing `:42` or `:42:7` is cut off before the query is read, and the chosen file opens at that line and column. `:42` alone offers one row: the current file at that line, without a preview. Browsing (into a folder, up, completion, reveal) writes a new query, so the suffix is dropped.
 
 ### 4.1 Path mode
 
@@ -70,6 +70,7 @@ The query is split at its **last `/`**: the left part is the **folder**, the rig
 - A leading `/` or `./` means the root. `..` works while it stays inside the root; above it, the list shows "That path is outside the workspace".
 - Three columns: **parent** (the folder's siblings, the folder highlighted; empty at the root), **current** (the folder's entries, filtered; it holds the selection), **preview** (§8).
 - Entries are read from the disk, not from the index, so they are always current.
+- Where the disk ignores case or the form of accents, a folder typed another way (`Notes/` for `notes/`) is the folder as spelled on disk.
 - No filter: folders first, then files, each in case-insensitive alphabetical order. With a filter: fuzzy on the entry's name, best score first, then that same order.
 - A folder shows a trailing `/` and, right-aligned, the number of listed files below it.
 - A folder is shown only if it has a listed file somewhere below it, unless All files is on. While the index is being built every folder is shown, without a count; so is, once the walk stopped at its cap (§5.1), a folder where nothing was found.
@@ -80,6 +81,7 @@ The query is split at its **last `/`**: the left part is the **folder**, the rig
 
 - Matches the path of every indexed file (files only, never folders), and shows the 50 best, matched characters highlighted.
 - Spaces split the query; every part must match. Case-insensitive unless the query has an uppercase letter.
+- A letter without an accent matches the accented one, not the reverse. Exception: a file name whose accents are stored as separate characters (common on macOS) is matched without accents.
 - A match in the **file name** ranks above a match in its folders.
 - Ties: most recently opened first, then the shorter path, then alphabetical.
 - Row: the file name in bold, then its folder, muted.
@@ -97,7 +99,7 @@ The query is split at its **last `/`**: the left part is the **folder**, the rig
 
 ## 5. What is listed
 
-**By default, exactly what Quick Open lists today**; settings (§10) widen it. One set of rules serves the index, the folder listings and the watcher, so they can't disagree.
+**By default, exactly what Quick Open listed**; settings (§10) widen it. One set of rules serves the index, the folder listings and the watcher, so they can't disagree.
 
 | Rule | Default | Changed by |
 |---|---|---|
@@ -114,7 +116,7 @@ The query is split at its **last `/`**: the left part is the **folder**, the rig
 
 ### 5.1 Index
 
-- **Per root**, shared by the windows on it, built on a thread at the first finder opening there and dropped with the last window using the root (as `quick_open.rs` today). Nothing is indexed at startup.
+- **Per root**, shared by the windows on it, built on a thread at the first finder opening there and dropped with the last window using the root. Nothing is indexed at startup.
 - It holds every file the rules let through, flagged as listed type or not, and the number of listed files below each folder.
 - **Two caps**: 50 000 files of listed types (E §4.3; the walk stops there) and 150 000 others (the walk goes on without adding more of them), so a huge root such as the home folder can't push markdown files out. Reaching one shows `index truncated` in the footer.
 - The finder is usable while indexing: Path mode reads the disk, Fuzzy searches what is indexed so far and refreshes; the footer says `Indexing…`.
@@ -150,7 +152,7 @@ In Fuzzy and Path modes, when the query names nothing that exists, the last row 
 
 - Opening goes through the existing open flow (`openTargets`, `open_in_new_window`): tabs, unsaved changes, encodings, large files and the recent list behave as everywhere else.
 - **All files**: `Ctrl+.` toggles it, for the window, not remembered. It lists files of every type and folders without markdown. The other rules of §5 still apply.
-- Other files carry a `↗` mark. **A file the OS would run is revealed in the file manager instead of opened**: any execute permission on macOS / Linux, or an executable type (`.command`, `.exe`, `.bat`, `.ps1`, `.desktop`…). Links in documents keep their stricter rule (E §7: never opened).
+- Other files carry a `↗` mark. **A file the OS would run is revealed in the file manager instead of opened**: any execute permission on macOS / Linux, or an executable type on any OS: programs, installers and launchers (`.command`, `.pkg`, `.exe`, `.bat`, `.ps1`, `.desktop`…), links to other places (`.url`, `.inetloc`, `.lnk`) and scripts an interpreter may open (`.sh`, `.py`, `.jar`; `.js` on Windows). A symlink is judged by its own name and by its target. A message says the file was only revealed. Links in documents keep their stricter rule (E §7: never opened).
 - A file gone since it was listed: an error under the field, and the list refreshes.
 
 ## 8. Preview column
@@ -189,6 +191,7 @@ The field **always keeps the focus**; nothing needs the mouse.
 
 - **These keys win over pome's own while the finder is open.** Today the dispatcher runs before an overlay's handler, so `Ctrl+W` (Switch Window), `Mod+P`, `Mod+O`, and on Windows / Linux `Ctrl+N`, `Ctrl+H` and `Ctrl+W` (Close Tab) would fire first. The finder MUST get its keys before the dispatcher, including `keybindings.json` entries and menu accelerators. Other app shortcuts keep working as over a quick pick.
 - Every key above calls `preventDefault()` (WebKit binds `Ctrl+H`, `Ctrl+K`, `Ctrl+N`, `Ctrl+P` to text editing on macOS). Nothing acts during IME composition.
+- **No key is lost or acts on old rows**: keys typed while the finder's code loads, or while a key that needs the rows (`Enter`, moving, completing) waits for the answer to the current query, are kept and played in order.
 - `Ctrl+.` is matched on the character produced, with or without `Shift` (E §12: `.` needs `Shift` on AZERTY).
 - **Mouse**: click selects, double-click = `Enter`; a click in the parent column goes there. A click never takes the focus from the field.
 
@@ -229,7 +232,7 @@ An extension added here is a text type (§2) unless it is in a short built-in li
 - pome's theme tokens (`shell.css`), all color themes; no new color unless a token is missing. Minimalist: no gradients, no decoration.
 - Rows 28 px high; the selected row has a solid background and is always scrolled into view; matched characters in the accent color, bold, underlined.
 - 16 px line icons in `currentColor`: folder, markdown, text, code, image, other. By extension, and constant markup only (a file name never goes into it).
-- A long folder path is cut in the middle with `…`; a file name is never cut that way.
+- A long folder path is cut with `…` before its last folder, which stays whole; a file name is never cut that way.
 - Footer, one muted line: the mode's main keys at the left; at the right `1,204 md · 3,310 files`, or `Indexing…`, then `md only` / `all files`, then `index truncated`.
 - Errors: one line under the field, cleared by the next keystroke.
 - Empty lists say why: `No recent files`, `No markdown files`, `No matching files`, `Nothing matches`, `Empty folder`.
@@ -248,7 +251,7 @@ An extension added here is a text type (§2) unless it is in a short built-in li
 
 - **No keystroke waits**: each request carries a sequence number, and an answer older than the last request is dropped.
 - Commands that touch the disk run off the main thread. No startup cost: no walk, watcher or chunk before the first use.
-- **Matching moves to Rust** (`nucleo-matcher`), beside the index: one round trip returns everything the popup shows for a query. `path-fuzzy.ts` and the streamed list go away. New dependency: `nucleo-matcher` only. Its license (MPL-2.0) is to be confirmed as fine for pome when it is added.
+- **Matching moves to Rust** (`nucleo-matcher`), beside the index: one round trip returns everything the popup shows for a query. `path-fuzzy.ts` and the streamed list are gone. New dependency: `nucleo-matcher` only. Its license (MPL-2.0) is to be confirmed as fine for pome when it is added.
 - **Paths from the frontend are checked in Rust**: relative, no `..` above the root. The root is the window's own (`Windows::root(label)`), never sent by the frontend. Reading follows symlinks as Quick Open does; creating resolves them and refuses to leave the root (§6).
 - Change events go only to the windows on that root.
 - The root deleted or unmounted: a message in the list, nothing crashes.
@@ -258,11 +261,13 @@ Shape (a guide, not a contract):
 | Where | What |
 |---|---|
 | `src-tauri/src/finder/` | `filter` (rules of §5), `index`, `watch`, `tracked`, `list`, `search`, `create`, `preview`, `paths`; per-root registry from `quick_open.rs` |
-| commands | `finder_query(query, showAll, current)` → the mode's rows, parent column, create plan · `finder_preview(path)` · `finder_create(query)` · `finder_status()` · `finder_open_external(path)` |
+| commands | `finder_query(query, showAll, current, open)` → the mode's rows (`open` tags included), parent column, create plan · `finder_preview(path)` · `finder_create(query)` · `finder_status()` · `finder_path(path, open)` → the absolute path to open, the open tab's own spelling if there is one · `finder_open_external(path)` |
 | `app/src/finder/` | `popup.ts` (DOM, keys), `logic.ts` (pure, tested), `icons.ts`, `finder.css` |
 | removed | `quick-open.ts`, `path-fuzzy.ts`, `quick_open.rs`. Open Recent (`Mod+R`) keeps the quick pick: `recentPick` moves out first |
 
 ## 13. Spec and doc edits when adopted
+
+Done with F2, except `Mod+Alt+K N`, the past queries and the guide (F3).
 
 | File | Edit |
 |---|---|

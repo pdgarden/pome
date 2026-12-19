@@ -23,7 +23,7 @@ Conventions: same as `RENDERING_SPEC.md` (**MUST** / **SHOULD** / **MAY**). `Mod
 
 **Non-goals (first release)**
 
-- No project / IDE features: no file tree sidebar, no terminal, no build tasks, no extensions marketplace.
+- No project / IDE features: no file tree sidebar (the finder, §4.3, is summoned and dismissed), no terminal, no build tasks, no extensions marketplace.
 - No git integration (rendered diff, gutter markers): planned later, §14.
 - No WYSIWYG editing in the preview (the preview is read-only). Rendered editing is the **Rich view**: the source itself, displayed rendered (`RICH_SPEC.md`).
 - No sync / cloud / collaboration.
@@ -61,7 +61,7 @@ pome [options] [path[:line[:col]]]...
 | `pome file.md` | Opens the file in a tab (window chosen per the rules below). If it doesn't exist, opens an empty buffer that creates the file on first save. |
 | `pome file.md:42` / `file.md:42:7` | Opens with the cursor at line 42 (column 7), scrolled into view. |
 | `pome a.md b.md` | One tab per file, same window. |
-| `pome dir/` | Focuses the window rooted at `dir/` if there is one (unless `-n` / `-r`); else opens a window rooted at `dir/` with the tabs a window rooted there had when it last closed (order, active tab; each with its remembered view and cursor, §11; files gone are skipped), or, with none, empty with Quick Open (§4.3) shown. Setting `app.restoreFolderTabs` (default on). |
+| `pome dir/` | Focuses the window rooted at `dir/` if there is one (unless `-n` / `-r`); else opens a window rooted at `dir/` with the tabs a window rooted there had when it last closed (order, active tab; each with its remembered view and cursor, §11; files gone are skipped), or, with none, empty with the finder (§4.3) shown. Setting `app.restoreFolderTabs` (default on). |
 | `pome` | Same as `pome .` (the current directory). |
 | `pome -` | Reads stdin into an untitled buffer. |
 
@@ -108,7 +108,7 @@ pome [options] [path[:line[:col]]]...
 
   `Ctrl+Shift+[` / `]` stays free on Windows / Linux for folding (§5.4), as in VS Code.
 
-- Each window has a **root folder** used by Quick Open and file search: the git repository root containing the first file opened in it, else that file's folder, else the cwd at launch. Shown in the status bar's window bar; changeable (§4.3).
+- Each window has a **root folder** used by the finder and file search: the git repository root containing the first file opened in it, else that file's folder, else the cwd at launch. Shown in the status bar's window bar; changeable (§4.3).
 - **Window bar** (status bar, bottom left, P1): one item per window of the process, in the order the windows were opened (a closed one leaves, a new one goes at the end; never reordered by focus; drag an item to reorder it, as tabs, and every window's bar follows), named by its root folder's name, disambiguated like tab labels when two roots share a name (`a/docs`, `b/docs`); a window without a root shows its active tab's file name (or `Untitled`). With several windows the bar is one segmented group (outlined, a divider between items, as the view switcher), the current window's segment shaded; a click on another focuses it, on the current one reveals its root; tooltip: root path and window title. Items shrink with an ellipsis down to ~8 characters; past that, the bar shows a run of items around the current one (always visible) with `‹ n` / `n ›` counts of the hidden ones, which open Switch Window…; the bar takes at most about 45% of the status bar. Every window's bar follows windows opening, closing, changing root or active file. `Mod+3` / `Mod+4` (Window menu: Previous / Next Window) walk it, wrapping.
 - **Switch Window…** (`Ctrl+W` on macOS, as VS Code; palette, Window menu): a quick pick of the windows (title, root), most recently focused first, the previous one highlighted (`Ctrl+W` `Enter` goes back); the window bar's `‹ n` / `n ›` counts open it too. macOS's own "Move focus to next window" shortcut (System Settings, default ``Cmd+` ``, `Shift` added goes back) cycles pome's windows in every pane (pome reads it at launch: the webview would swallow it otherwise). No Dock badge (badges mean "needs attention" on macOS; the Dock menu already lists the windows).
 - Window size, position and maximized state are remembered (the window used last: focused, moved or resized; Quit doesn't change them). A new window takes them, maximized if it was, else moved down-right off any window at the same place.
@@ -121,7 +121,7 @@ pome [options] [path[:line[:col]]]...
 | New untitled tab | `Mod+N` |
 | New window | `Mod+Shift+N` |
 | Open (native dialog, filters `.md .markdown .mdown .mkd .txt`, all files allowed) | `Mod+O` |
-| Quick Open (§4.3) | `Mod+P` |
+| Go to File… (the finder, §4.3) | `Mod+P` |
 | Open recent (list in palette and menu, last 30) | `Mod+R` / menu |
 | Save | `Mod+S` |
 | Save as | `Mod+Shift+S` |
@@ -145,13 +145,13 @@ pome [options] [path[:line[:col]]]...
 - **Hot exit** (SHOULD, default on): on quit, unsaved buffers (including untitled) are stored in the app data folder and restored on next launch, like Sublime. Unsaved content MUST survive a crash: backup written ≤ 2 s after the last change.
 - **Auto save** (setting, default off): `off`, `on focus change`, `after delay` (setting `files.autoSaveDelay`, milliseconds, default `1000`, 200–60000; it waits while a suggestion popup is open, so the on-save edits can't close it).
 
-### 4.3 Quick Open and file search
+### 4.3 Finder and file search
 
-- **Quick Open** (`Mod+P`): palette listing markdown files (`.md .markdown .mdown .mkd`; not `.txt`) under the window's root folder, fuzzy matched on the relative path (Sublime/VS Code-style scoring, matched characters highlighted). Recently opened files first when the query is empty.
-  - Walk done on the Rust side, respecting `.gitignore`, skipping hidden folders and `node_modules`, capped at 50 000 files, results streaming in. The walk is per root (typing filters in the frontend, never restarts it); it stops when the window closes or the root changes.
-  - `Enter` opens in a tab (rules of §4.2), `Mod+Enter` in a new window. Open tabs are listed first, marked.
-  - Typing `:42` (or `:42:7`) after a file name opens at that line (and column); a query starting with `@` jumps to a heading of the current file (§5.6).
-  - A footer entry "Open other folder…" changes the root (native folder dialog).
+- **Finder** (`Mod+P`, "Go to File…"): one popup to browse, search, preview and open the files under the window's root folder. **`FINDER_SPEC.md` is its reference**; in short:
+  - it opens on the root's folders and files, in columns with a preview; typing filters them, a path browses, a name without `/` (after `Ctrl+U`) searches every folder, an empty query lists the recent files;
+  - it lists markdown files (`.md .markdown .mdown .mkd`), without those git ignores, hidden files and `node_modules`; the `finder.*` settings (§11) widen that, `Ctrl+.` shows every type;
+  - `Enter` opens in a tab (rules of §4.2), `Mod+Shift+Enter` in a new window; `:42` (or `:42:7`) after a name opens at that line (and column); `@` lists the current file's headings (§5.6);
+  - `Mod+O` in it, or a click on the root it shows, is "Open Other Folder…": the window's root changes (native folder dialog).
 - **Find in files** (`Mod+Shift+F`, SHOULD): search text / regex across the root's markdown files, results grouped by file with line previews; `Enter` opens at the match. Done with the ripgrep library (`grep` / `ignore` crates).
 
 ### 4.4 External changes
@@ -277,7 +277,7 @@ Note: VS Code's `Alt+Shift+I` is used for "cursor at each line end" on all platf
 ### 5.6 Navigation
 
 - **Go to line** `Ctrl+G` (`line[:col]`, out-of-range values clamped): the cursor moves while typing, `Esc` puts it back.
-- **Go to heading** `Mod+Shift+O` (also `@` in Quick Open): fuzzy list of headings (read from the source, front matter and code skipped), indented by level; the editor and the preview follow the highlighted one, `Esc` puts both back.
+- **Go to heading** `Mod+Shift+O` (also `@` in the finder, which doesn't move the panes while choosing): fuzzy list of headings (read from the source, front matter and code skipped), indented by level; the editor and the preview follow the highlighted one, `Esc` puts both back.
 - Next / previous heading in the editor: `Mod+Alt+↓/↑` conflicts with add cursor → use `Ctrl+Alt+↓/↑` on macOS, `Alt+PageDown/PageUp` elsewhere (customizable).
 - **Follow link** `Mod+Click` (or `F12` on it; the pointer is a hand over links while `Mod` is held): inline, reference-style (through its definition), autolinks and bare URLs, with the preview's rules (§7): `#anchor` → jump to the heading (the renderer's ids); relative `.md` → open it (§4.2) at its anchor; URL → system browser; image → the preview's zoom viewer (Editor view switches to Split); other local file → revealed.
 - **Back / forward** in cursor history `Ctrl+-` / `Ctrl+Shift+-` (macOS), `Alt+←/→` elsewhere; covers jumps across files (once a document has no stop left, back returns to the tab a link left from, reopening its file if the tab was closed). A stop is left by go to line / heading, next / previous heading, follow anchor, jump to source (§9), the find panel's first jump, and any cursor move of more than 10 lines; 50 stops, following edits.
@@ -321,7 +321,7 @@ The preview MUST implement `RENDERING_SPEC.md` fully, with the adaptations of it
   - the iframe is its own viewport, so the breakpoints (`700` / `1000` / `1300px`), `position: fixed` elements (TOC sidebar, minimap, toolbar, progress bar, find panel), overlays (zoom, help) and wide-block widths of `mdv.css` / `mdv.js` are automatically relative to the pane, with almost no change to the `mdv` code;
   - full style isolation both ways (the editor's CSS can't leak in, `mdv.css` can't leak out);
   - same-origin: the app reaches the iframe's DOM directly (no `postMessage` protocol) to patch blocks (§8), sync scroll (§9) and read find state;
-  - printing prints only the preview's document (`RENDERING_SPEC.md` §18): command "Preview: Print…", menu **File → Print…** on macOS, no default key (`Mod+P` is Quick Open); from Editor view it asks to switch to Split or Preview.
+  - printing prints only the preview's document (`RENDERING_SPEC.md` §18): command "Preview: Print…", menu **File → Print…** on macOS, no default key (`Mod+P` is the finder); from Editor view it asks to switch to Split or Preview.
   - Cost: keyboard events inside the iframe don't reach the app → the iframe forwards every key event that is not a preview shortcut to the app's keybinding dispatcher (so `Mod+P`, `Mod+1`, chords… work with the preview focused). Zoom viewer and help overlay stay inside the pane.
 - **Shortcuts scope**: the single-letter shortcuts of `RENDERING_SPEC.md` §16 work **only when the preview has keyboard focus** (always the case in Preview view; in Split, after clicking the preview or `F6`). They never fire while typing in the editor. Setting `preview.singleKeyShortcuts` (default on): when off (e.g. for screen-reader browse mode, which uses the same keys), they are available only through the palette, the preview toolbar and the help overlay (clicking a row of the help runs its command). `Mod+F` opens the find of the focused pane (editor find or preview find). The `Esc` priority list adds: … zoom, help, find, then "focus back to editor" (in Split).
 - **Focus and views**: a hidden pane never has keyboard focus. Opening a window in Preview view, or switching to it, gives the focus to the preview (as soon as its first render is shown); keys typed before that act as preview shortcuts and never edit the hidden document.
@@ -398,7 +398,7 @@ Tested with HTML snapshot tests on a corpus of documents (GFM spec examples, rea
 - `files.autoSave` (`off` / `onFocusChange` / `afterDelay`, default `off`) and `files.autoSaveDelay` (milliseconds, default `1000`, 200–60000, out of range → warning and the default; live), §4.2.
 - `rich.enabled` (default `true` since the Rich review gate, `RICH_SPEC.md` §3 "Rollout"): the Rich view (§6); turning it off moves tabs in Rich to Editor (Zen kept).
 - `rich.slashMenu` (default `true`): in Rich, `/` at the start of an empty block opens the insert picker (`RICH_SPEC.md` §7). `rich.revealAll` (default `false`): Rich shows every markdown marker, not only at the cursor; drawn images, math, diagrams and tables stay (`RICH_SPEC.md` §10).
-- `finder.showGitignored` (default `false`), `finder.showTrackedDotFolders` (default `false`), `finder.extraExtensions` (default `[]`: extensions without the dot, e.g. `["txt", "mdx"]`): what the finder lists besides Quick Open's files (`FINDER_SPEC.md` §5, §10); live, the indexes in use are rebuilt.
+- `finder.showGitignored` (default `false`), `finder.showTrackedDotFolders` (default `false`), `finder.extraExtensions` (default `[]`: extensions without the dot, e.g. `["txt", "mdx"]`): what the finder lists besides markdown files (`FINDER_SPEC.md` §5, §10); live, the indexes in use are rebuilt.
 - **Defaults** MUST make the app good with no settings file.
 - **Session** (SHOULD, setting `restoreSession`, default on when launched without a file): windows, their tabs, order and active tab are restored on the next launch (with hot-exit buffers, §4.2). `pome file.md` with no running instance opens just that file (plus restored windows only if the setting is `always`).
 - **State** (not user-edited, app data folder): recent files, recently closed tabs, window geometry, split ratio, **per root folder** (LRU of 50) the file tabs of the last window closed with that root (§3; untitled buffers excluded), and **per file** (keyed by absolute path, LRU of 500 files): view and Zen (§6, §4.1; a `zen` stored before gate G1 as the view Zen was entered from reads as on), cursor / selections, scroll, folds, preview scroll. Reopening a file restores them (`:line` in the CLI wins for the cursor).
@@ -434,6 +434,7 @@ Tested with HTML snapshot tests on a corpus of documents (GFM spec examples, rea
 | Preview update after debounce, 2 000-line doc | < 50 ms (excluding Mermaid) |
 | Open a 10 MB / 200 000-line file | editable < 1 s, and stays responsive: above 5 MB the preview is paused, with a banner "Preview paused (large file) — Render anyway" |
 | Memory, one window, all its processes (app + webview + GPU) | macOS: Editor view < 250 MiB, Split on a typical 2 000-line doc < 320 MiB, rich doc (math + Mermaid) < 450 MiB (the WKWebView floor alone is ≈ 180 MiB), the Rich view ≤ Split on the same doc; Windows / Linux: set in step 26 from measurements; + < 10 MB per extra background tab; **no growth** over a long editing session (leak check) |
+| Finder (`FINDER_SPEC.md` §12) | open < 50 ms, first rows on a new root < 200 ms, keystroke to results < 16 ms at 50 000 files |
 | Installed size | < 20 MB (excluding OS webview) |
 
 ### 13.1 Performance techniques
@@ -441,7 +442,7 @@ Tested with HTML snapshot tests on a corpus of documents (GFM spec examples, rea
 **Startup**
 
 - The window is created hidden and shown on the first paint of the editor (no white flash, theme applied before paint). The editor is shown first; the preview iframe loads right after, without delaying typing.
-- Frontend: no UI framework (or a very small one); the code is split so the first screen loads only the shell + CodeMirror + markdown mode. Palette, settings UI, Quick Open, find in files, Vim mode, diagnostics, the Rich view (its decorations and stylesheet) are loaded on first use.
+- Frontend: no UI framework (or a very small one); the code is split so the first screen loads only the shell + CodeMirror + markdown mode. Palette, settings UI, the finder, find in files, Vim mode, diagnostics, the Rich view (its decorations and stylesheet) are loaded on first use.
 - Highlight.js: core + only the languages used by the document's fences, loaded on demand (and the editor's embedded language grammars likewise). Temml only if the document has math; Mermaid only if it has a diagram.
 - Settings, state and session are read in parallel with webview startup (Rust side), and passed with the first page.
 - **Keep running** (setting, default on for macOS where it's the platform norm, off elsewhere): closing the last window keeps the process alive (menu bar on macOS, no tray icon elsewhere unless enabled), so the next `pome file.md` is a warm start. With the app running, one hidden window MAY be **pre-warmed** (webview and editor loaded, no document) so a new window appears instantly; it costs one webview's memory, so it's a setting (default on with keep running).
@@ -466,7 +467,7 @@ Tested with HTML snapshot tests on a corpus of documents (GFM spec examples, rea
 **IPC and Rust side**
 
 - Render results sent as raw bytes (§8.1); text sent only after the debounce, as change sets above 1 MB.
-- File walks (Quick Open, find in files) stream results and are cancelled when they're no longer needed (find in files: the query changes; Quick Open: its window closes or the root changes); the Quick Open file list is cached per root and refreshed by the file watcher.
+- File walks run on a Rust thread and stop when they're no longer needed (find in files: the query changes; finder: no window is left on its root). The finder's index stays in Rust, one per root, kept current by a file watcher; matching runs beside it and only the rows shown reach the frontend (`FINDER_SPEC.md` §5.1, §12). Find in files streams its results.
 - Release builds with LTO, `opt-level = 3` for the render crate.
 
 **Measurement**

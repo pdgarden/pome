@@ -3,6 +3,7 @@
 //! between windows, `commands` is what the frontend calls.
 
 pub mod commands;
+mod external;
 pub mod filter;
 mod index;
 mod list;
@@ -20,11 +21,11 @@ use crate::logs;
 use filter::{Filter, Rules};
 use index::Index;
 use list::{Folder, sort_and_filter};
-use paths::{name_of, normalize, parent_of, split_query, to_abs, to_rel};
+use paths::{as_on_disk, name_of, normalize, parent_of, split_query, to_abs, to_rel};
 use preview::Preview;
 use search::{Query, Scratch, Span};
 use serde::Serialize;
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, AtomicU64, AtomicUsize, Ordering};
 use std::sync::mpsc::{self, Sender};
@@ -62,6 +63,8 @@ pub struct Entry {
     pub count: Option<u32>,
     /// Reached only because its path was typed (§4.1).
     pub hidden: bool,
+    /// Open in a tab of the window (§4.4).
+    pub open: bool,
     /// What the query matched: in `path` (Fuzzy) or in `name` (Path).
     pub spans: Vec<Span>,
 }
@@ -76,6 +79,7 @@ impl Entry {
             is_dir: false,
             count: None,
             hidden: false,
+            open: false,
             spans: Vec::new(),
         }
     }
@@ -243,6 +247,34 @@ impl Finder {
         }
     }
 
+    /// Tags the files open in the window (`open`: its tabs, absolute). Compared
+    /// resolved: the root is canonical, a tab keeps the path it was opened with.
+    pub fn tag_open(&self, rows: &mut Rows, open: &[String]) {
+        let open: HashSet<PathBuf> = open
+            .iter()
+            .filter_map(|p| Path::new(p).canonicalize().ok())
+            .collect();
+        if open.is_empty() {
+            return;
+        }
+        let (Rows::Recent { entries } | Rows::Fuzzy { entries } | Rows::Path { entries, .. }) =
+            rows;
+        let mut folders: HashMap<String, Option<PathBuf>> = HashMap::new();
+        for e in entries.iter_mut().filter(|e| !e.is_dir) {
+            let abs = to_abs(&self.shared.root, &e.path);
+            let real = if abs.is_symlink() {
+                abs.canonicalize().ok()
+            } else {
+                folders
+                    .entry(parent_of(&e.path).to_owned())
+                    .or_insert_with(|| abs.parent()?.canonicalize().ok())
+                    .as_ref()
+                    .map(|d| d.join(&e.name))
+            };
+            e.open = real.is_some_and(|r| open.contains(&r));
+        }
+    }
+
     /// `path` relative to the root, if it is below it.
     fn rel(&self, path: &str) -> Option<String> {
         let root = &self.shared.root;
@@ -300,7 +332,9 @@ impl Finder {
         let (root, rules) = (&self.shared.root, &filter.rules);
         let (dir, name) = split_query(query);
         let dir = match normalize(dir) {
-            Ok(d) => d,
+            // The index and the lists know the disk's spelling only.
+            Ok(d) if read(&self.shared.index).has_dir(&d) => d,
+            Ok(d) => as_on_disk(root, &d),
             Err(e) => {
                 return Rows::Path {
                     dir: None,
@@ -518,6 +552,69 @@ mod tests {
         );
         let (dir, .., message) = go("../x");
         assert_eq!((dir, message.as_deref()), (None, Some(paths::OUTSIDE)));
+    }
+
+    /// A disk that ignores case (macOS, Windows) or accent forms (macOS).
+    #[test]
+    fn folders_typed_another_way() {
+        let (_d, r) = root(&["notes/sub/b.md", "re\u{301}unions/a.md", "NFD e\u{301}.md"]);
+        let f = ready(&r, Rules::default());
+        for (typed, dir, file) in [
+            ("Notes/SUB/", "notes/sub", "notes/sub/b.md"),
+            ("r\u{e9}unions/", "re\u{301}unions", "re\u{301}unions/a.md"),
+        ] {
+            if !r.join(typed).exists() {
+                continue; // this disk tells them apart
+            }
+            let Rows::Path {
+                dir: got, entries, ..
+            } = f.query(typed, false, &[], None).rows
+            else {
+                panic!()
+            };
+            assert_eq!((got.as_deref(), paths(&entries)), (Some(dir), vec![file]));
+        }
+        if r.join("NFD \u{e9}.md").exists() {
+            for q in ["/NFD \u{e9}.md", "/NFD \u{e9}", "NFD \u{e9}"] {
+                assert_eq!(paths(&entries(&f, q)), ["NFD e\u{301}.md"], "{q}");
+            }
+        }
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn open_tabs_are_tagged() {
+        use std::os::unix::fs::symlink;
+        let (_o, outside) = root(&["ext.md"]);
+        let (_d, r) = root(&["a/x.md", "a/y.md", "z.md"]);
+        symlink(&outside, r.join("out")).unwrap();
+        symlink(r.join("a/x.md"), r.join("alias.md")).unwrap();
+        // The root seen through a link, as `/tmp` on macOS.
+        let (_l, links) = root(&[]);
+        symlink(&r, links.join("root")).unwrap();
+        let f = ready(&r, Rules::default());
+        let abs = |p: PathBuf| p.to_string_lossy().into_owned();
+        let open = [
+            abs(links.join("root/a/x.md")),
+            abs(outside.join("ext.md")),
+            abs(links.join("gone.md")),
+        ];
+        let tagged = |q: &str| {
+            let mut rows = f.query(q, false, &[], None).rows;
+            f.tag_open(&mut rows, &open);
+            let (Rows::Recent { entries } | Rows::Fuzzy { entries } | Rows::Path { entries, .. }) =
+                rows;
+            let mut v: Vec<_> = entries
+                .into_iter()
+                .filter(|e| e.open)
+                .map(|e| e.path)
+                .collect();
+            v.sort();
+            v
+        };
+        assert_eq!(tagged("md"), ["a/x.md", "alias.md", "out/ext.md"]);
+        assert_eq!(tagged("a/"), ["a/x.md"]);
+        assert_eq!(tagged("/"), ["alias.md"]);
     }
 
     #[test]

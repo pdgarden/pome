@@ -905,12 +905,12 @@ body.dragging .pane {
   white-space: nowrap;
 }
 
-/* Quick Open (§4.3): the file name, then its folder, muted, cut at the end. */
-.quick-open .label {
+/* Open Recent (§4.2): the file name, then its folder, muted, cut at the end. */
+.recent-pick .label {
   flex: 0 1 auto;
 }
 
-.quick-open .description {
+.recent-pick .description {
   flex: 1;
   min-width: 0;
   overflow: hidden;

@@ -1,6 +1,6 @@
 //! Finder paths (FINDER_SPEC §4.1, §12): relative to the root, `/`-separated
 //! on every OS. The check here is **lexical** (no `..` above the root):
-//! reading follows symlinks, as Quick Open does. Creating will need the
+//! reading follows symlinks. Creating will need the
 //! resolved check too (§6).
 
 use std::path::{Component, Path, PathBuf};
@@ -49,6 +49,27 @@ pub fn normalize(rel: &str) -> Result<String, String> {
         }
     }
     Ok(out.join("/"))
+}
+
+/// `rel` as its folders are spelled on disk: where case or the form of accents
+/// doesn't count, `Notes/` opens `notes/`. Unchanged where it doesn't exist.
+pub fn as_on_disk(root: &Path, rel: &str) -> String {
+    let mut out = String::new();
+    for seg in rel.split('/').filter(|s| !s.is_empty()) {
+        let abs = to_abs(root, &join(&out, seg));
+        // A link resolves to its target's name: it stays as typed.
+        let real = if abs.is_symlink() {
+            None
+        } else {
+            abs.canonicalize().ok()
+        };
+        let name = real
+            .as_deref()
+            .and_then(|p| p.file_name()?.to_str())
+            .unwrap_or(seg);
+        out = join(&out, name);
+    }
+    out
 }
 
 /// Splits a Path-mode query at its last `/` (§4.1): (folder, filter), the

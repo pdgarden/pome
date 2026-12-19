@@ -22,7 +22,6 @@ mod open;
 mod os_open;
 mod perf;
 mod preview;
-mod quick_open;
 mod quit;
 mod requests;
 mod resources;
@@ -270,7 +269,6 @@ fn run_app(request: Option<Request>, listener: Option<instance::Listener>) {
         .manage(Waits::default())
         .manage(quit::DirtyDocs::default())
         .manage(menu::MenuKeys::default())
-        .manage(quick_open::FileIndex::default())
         .manage(finder::registry::Registry::default())
         .register_asynchronous_uri_scheme_protocol(resources::SCHEME, |ctx, request, responder| {
             let app = ctx.app_handle().clone();
@@ -378,12 +376,12 @@ fn run_app(request: Option<Request>, listener: Option<instance::Listener>) {
             quit::quit_cancelled,
             menu::set_menu_keys,
             menu::set_menu_checks,
-            quick_open::quick_open_files,
-            quick_open::quick_open_stop,
-            quick_open::set_window_root,
+            finder::commands::set_window_root,
             finder::commands::finder_query,
             finder::commands::finder_preview,
             finder::commands::finder_status,
+            finder::commands::finder_path,
+            finder::commands::finder_open_external,
             requests::open_in_new_window,
             keybindings::open_keybindings,
             diagnostics::copy_diagnostics,
@@ -489,7 +487,6 @@ fn window_destroyed(window: &tauri::Window) {
         .state::<resources::ResourceRoots>()
         .remove_window(label);
     window.state::<Initial>().remove(label);
-    window.state::<quick_open::FileIndex>().release(label);
     window.state::<quit::DirtyDocs>().remove(label);
     let ids = window.state::<Windows>().remove(label);
     // After the window is forgotten: a query still running can't bring its root back.

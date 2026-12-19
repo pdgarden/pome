@@ -21,9 +21,6 @@ export interface QuickPickItem<T> {
   indent?: number;
   /** Small right-aligned tag (`open`, `recent`). */
   tag?: string;
-  /** Matched characters of the label / description (items computed from the query). */
-  highlights?: readonly number[];
-  descriptionHighlights?: readonly number[];
   value: T;
 }
 
@@ -43,15 +40,11 @@ export interface QuickPickOptions<T> {
   active?: T;
   /** Gives the focus back; the element focused before by default. */
   restoreFocus?: () => void;
-  /** `Mod+Enter` chooses `modEnter(value)` (Quick Open: a new window). */
+  /** `Mod+Enter` chooses `modEnter(value)` (Open Recent: a new window). */
   modEnter?: (value: T) => T;
-  /** The pick is shown: `refresh` filters again (items streamed in). */
-  onShow?: (control: { refresh: () => void }) => void;
   /** `true` on macOS (`Mod` = `Cmd`). */
   mac?: boolean;
-  /** Text typed in the field at first. */
-  initialQuery?: string;
-  /** Extra class on the dialog (`quick-open`: name, then its folder). */
+  /** Extra class on the dialog (`recent-pick`: name, then its folder). */
   className?: string;
 }
 
@@ -89,10 +82,9 @@ export function quickPick<T>(
       typeof source === 'function'
         ? source(query).map((item) => ({
             item,
-            match: { score: 0, positions: [...(item.highlights ?? [])] },
+            match: { score: 0, positions: [] },
           }))
         : rank(source, query, label);
-    input.value = o.initialQuery ?? '';
     let shown: Ranked<QuickPickItem<T>>[] = filter(input.value);
     let active = Math.max(
       0,
@@ -106,8 +98,7 @@ export function quickPick<T>(
       li.setAttribute('aria-selected', String(i === active));
       if (item.indent) li.style.paddingLeft = `${8 + item.indent * 16}px`;
       li.append(marked('label', item.label, match.positions));
-      if (item.description)
-        li.append(marked('description', item.description, item.descriptionHighlights ?? []));
+      if (item.description) li.append(marked('description', item.description, []));
       if (item.tag)
         li.append(
           Object.assign(document.createElement('span'), {
@@ -215,16 +206,6 @@ export function quickPick<T>(
     document.addEventListener('mousedown', outside, true);
     draw();
     input.focus();
-    o.onShow?.({
-      refresh: () => {
-        if (closed) return;
-        const keep = shown[active]?.item.value;
-        shown = filter(input.value);
-        const at = shown.findIndex(({ item }) => item.value === keep);
-        active = Math.max(0, at);
-        draw();
-      },
-    });
   });
 }
 
