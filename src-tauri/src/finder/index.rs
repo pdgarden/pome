@@ -109,6 +109,19 @@ impl Index {
         (n > 0 || !self.listed_full).then_some(n)
     }
 
+    /// The walk stopped at the cap of listed files.
+    pub fn listed_full(&self) -> bool {
+        self.listed_full
+    }
+
+    /// Every folder holding listed files, with their number (§5.2).
+    pub fn listed_dirs(&self) -> impl Iterator<Item = (&str, u32)> {
+        self.dirs
+            .iter()
+            .filter(|(_, c)| c.listed > 0)
+            .map(|(d, c)| (&**d, c.listed))
+    }
+
     pub fn add(&mut self, path: &str, listed: bool) -> Added {
         if self.pos.contains_key(path) {
             return Added::Known;

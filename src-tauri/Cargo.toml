@@ -31,6 +31,8 @@ notify = "8.2.2"
 arboard = { version = "3", default-features = false }
 ec4rs = "1.2.0"
 ignore = "0.4.35"
+# The config folder Tauri uses, for `pome --suggest-ignore` (no app started).
+dirs = "7"
 nucleo-matcher = { version = "0.3.1", default-features = false, features = ["unicode-normalization", "unicode-casefold"] }
 
 [dev-dependencies]

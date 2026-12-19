@@ -6,6 +6,7 @@ pub mod commands;
 mod create;
 mod external;
 pub mod filter;
+pub mod ignore_suggest;
 mod index;
 mod list;
 mod paths;

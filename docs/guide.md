@@ -42,6 +42,7 @@ pome [options] [path[:line[:col]] | folder | -] ...
 | `-r`, `--reuse-window` | open in the last focused window |
 | `--view editor\|rich\|preview\|split` | initial view (`rich`: with Rich turned on) |
 | `--readonly` | open read-only |
+| `--suggest-ignore [folder]` | print the big folders to hide in a `.pomeignore`, and exit (see Finder below) |
 | `--version`, `--help` | |
 
 The command returns at once; files open in the running pome. From Finder: right-click a `.md` file → **Open With → pome**.
@@ -116,7 +117,7 @@ Only markdown files are listed, without hidden files, `node_modules` and what gi
 }
 ```
 
-A `.pomeignore` file (same format as `.gitignore`) hides files from pome only, and wins over `.gitignore`. A `.ignore` file does the same for pome and for other tools that read it (ripgrep, fd).
+A `.pomeignore` file (same format as `.gitignore`) hides files from pome only, and wins over `.gitignore`. A `.ignore` file does the same for pome and for other tools that read it (ripgrep, fd). To see what is worth hiding, `pome --suggest-ignore` prints the folders holding the most markdown files, each as the line that hides it; `pome --suggest-ignore --paths >> .pomeignore` adds them all (options in `pome --help`: `--min-files`, `--min-percent`, `--narrow`, `--limit`).
 
 ## Rich
 

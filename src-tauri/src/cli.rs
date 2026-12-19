@@ -6,7 +6,9 @@
 //! The command returns at once: it forwards its request to the running app
 //! (`instance.rs`), or starts the app in the background and forwards to it;
 //! `--wait` keeps it until the tabs it opened are closed.
+//! `--suggest-ignore` prints a report and exits (FINDER_SPEC §5.2).
 
+use crate::finder::ignore_suggest::Thresholds;
 use std::io::IsTerminal;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
@@ -31,6 +33,17 @@ Options:
   --readonly                    open read-only
   --version                     print the version
   --help                        print this help
+
+  --suggest-ignore [folder]     print the big folders to hide in a
+                                .pomeignore (current folder by default),
+                                one line each, and exit; opens nothing
+    --paths                     the .pomeignore lines alone, to pipe:
+                                pome --suggest-ignore --paths >> .pomeignore
+    --min-files N               big from N listed files (default 20)
+    --min-percent P             and P % of the folder's (default 5)
+    --narrow P                  a subfolder holding P % of a big folder's
+                                files is shown in its place (default 75)
+    --limit N                   N folders at most (default 10)
 ";
 
 /// A file to open, with an optional 1-based cursor position.
@@ -76,9 +89,31 @@ pub struct Cli {
 /// Internal flag of the app started by a `pome` command (`Cli::background`).
 pub const BACKGROUND: &str = "--background";
 
+/// `pome --suggest-ignore [folder]` (FINDER_SPEC §5.2).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct SuggestIgnore {
+    /// Absolute, not checked yet.
+    pub folder: PathBuf,
+    /// `--paths`: the patterns alone.
+    pub paths_only: bool,
+    pub thresholds: Thresholds,
+}
+
+pub const SUGGEST_IGNORE: &str = "--suggest-ignore";
+
+/// Options of `--suggest-ignore` alone.
+const SUGGEST_OPTIONS: [&str; 5] = [
+    "--paths",
+    "--min-files",
+    "--min-percent",
+    "--narrow",
+    "--limit",
+];
+
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Action {
     Open(Cli),
+    SuggestIgnore(SuggestIgnore),
     Help,
     Version,
 }
@@ -106,6 +141,11 @@ pub fn parse<I>(args: I, cwd: &Path, kind: impl Fn(&Path) -> Kind) -> Result<Act
 where
     I: IntoIterator<Item = String>,
 {
+    let args: Vec<String> = args.into_iter().collect();
+    let options_end = args.iter().position(|a| a == "--").unwrap_or(args.len());
+    if args[..options_end].iter().any(|a| a == SUGGEST_IGNORE) {
+        return parse_suggest_ignore(args, cwd);
+    }
     let mut cli = Cli::default();
     let mut args = args.into_iter();
     let mut options = true;
@@ -145,6 +185,9 @@ where
                         }
                     });
                 }
+                _ if SUGGEST_OPTIONS.contains(&name) => {
+                    return Err(format!("{name} goes with {SUGGEST_IGNORE}"));
+                }
                 // macOS adds a process serial number when launched by the Finder (old systems).
                 _ if name.starts_with("-psn_") => {}
                 // Combined short flags (`-nw`), as in `code`.
@@ -178,6 +221,55 @@ where
         return Err("-n and -r can't be used together".into());
     }
     Ok(Action::Open(cli))
+}
+
+/// `pome --suggest-ignore [options] [folder]`: one folder at most, the
+/// current one by default.
+fn parse_suggest_ignore(args: Vec<String>, cwd: &Path) -> Result<Action, String> {
+    let mut t = Thresholds::default();
+    let mut paths_only = false;
+    let mut folder: Option<PathBuf> = None;
+    let mut options = true;
+    let mut args = args.into_iter();
+    while let Some(arg) = args.next() {
+        if options && arg.starts_with('-') && arg != "-" {
+            let (name, inline) = match arg.split_once('=') {
+                Some((n, v)) => (n, Some(v.to_owned())),
+                None => (arg.as_str(), None),
+            };
+            let mut value = |min: u32, max: u32| -> Result<u32, String> {
+                let v = inline
+                    .clone()
+                    .or_else(|| args.next())
+                    .ok_or(format!("{name} needs a number"))?;
+                v.parse::<u32>()
+                    .ok()
+                    .filter(|n| (min..=max).contains(n))
+                    .ok_or(format!("{name} {v}: expected a number from {min} to {max}"))
+            };
+            match name {
+                "--" => options = false,
+                "-h" | "--help" => return Ok(Action::Help),
+                SUGGEST_IGNORE => {}
+                "--paths" => paths_only = true,
+                "--min-files" => t.min_files = value(1, u32::MAX)?,
+                "--min-percent" => t.min_percent = value(0, 100)?,
+                "--narrow" => t.narrow = value(1, 100)?,
+                "--limit" => t.limit = value(1, u32::MAX)? as usize,
+                _ => return Err(format!("{name} can't be used with {SUGGEST_IGNORE}")),
+            }
+            continue;
+        }
+        if folder.is_some() {
+            return Err(format!("{SUGGEST_IGNORE} takes one folder"));
+        }
+        folder = Some(absolute(&cwd.join(&arg)));
+    }
+    Ok(Action::SuggestIgnore(SuggestIgnore {
+        folder: folder.unwrap_or_else(|| absolute(cwd)),
+        paths_only,
+        thresholds: t,
+    }))
 }
 
 /// `-nw`: single dash, only flag letters.
@@ -403,6 +495,64 @@ mod tests {
         assert!(p(&["--frobnicate"]).unwrap_err().contains("unknown option"));
         assert!(p(&["-nx"]).unwrap_err().contains("unknown option"));
         assert!(p(&["-n", "-r"]).is_err());
+    }
+
+    #[test]
+    fn suggest_ignore_and_its_options() {
+        let p = |a: &[&str]| parse(args(a), Path::new("/w"), |_| Kind::Missing);
+        let s = |a: &[&str]| match p(a) {
+            Ok(Action::SuggestIgnore(s)) => s,
+            other => panic!("{other:?}"),
+        };
+        assert_eq!(
+            s(&["--suggest-ignore"]),
+            SuggestIgnore {
+                folder: PathBuf::from("/w"),
+                paths_only: false,
+                thresholds: Thresholds::default(),
+            }
+        );
+        // Anywhere among the arguments, a folder relative to the cwd.
+        let got = s(&["docs/", "--paths", "--suggest-ignore", "--min-files=5"]);
+        assert_eq!(got.folder, PathBuf::from("/w/docs"));
+        assert!(got.paths_only);
+        assert_eq!(got.thresholds.min_files, 5);
+        let got = s(&[
+            "--suggest-ignore",
+            "--min-percent",
+            "0",
+            "--narrow",
+            "100",
+            "--limit",
+            "3",
+        ]);
+        assert_eq!(
+            got.thresholds,
+            Thresholds {
+                min_files: 20,
+                min_percent: 0,
+                narrow: 100,
+                limit: 3
+            }
+        );
+        assert_eq!(
+            s(&["--suggest-ignore", "--", "-x"]).folder,
+            PathBuf::from("/w/-x")
+        );
+        assert_eq!(p(&["--suggest-ignore", "--help"]), Ok(Action::Help));
+        let err = |a: &[&str]| p(a).unwrap_err();
+        assert!(err(&["--suggest-ignore", "a", "b"]).contains("one folder"));
+        assert!(err(&["--suggest-ignore", "--wait"]).contains("can't be used"));
+        assert!(err(&["--suggest-ignore", "--limit"]).contains("needs a number"));
+        assert!(err(&["--suggest-ignore", "--limit", "0"]).contains("from 1"));
+        assert!(err(&["--suggest-ignore", "--min-percent", "101"]).contains("to 100"));
+        assert!(err(&["--suggest-ignore", "--narrow=x"]).contains("expected a number"));
+        // Its options alone, or after `--`: not a report.
+        assert!(err(&["--paths"]).contains("goes with --suggest-ignore"));
+        assert!(matches!(
+            p(&["--", "--suggest-ignore"]),
+            Ok(Action::Open(_))
+        ));
     }
 
     #[test]

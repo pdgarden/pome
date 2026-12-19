@@ -6,7 +6,7 @@ Living state of the implementation. Start every session with:
 
 ## Next step
 
-**F4** — `.pomeignore` suggestions on the command line (owner request at gate 9): `dev/plan/F4-pomeignore-suggestions.md`. Then back to the **review gate Phase 9**: the owner uses the finder daily, notes in `dev/notes/FEEDBACK.md`, and says when the gate is passed; then the phase is compacted, one PR from `feat/finder`, `v0.4.0`.
+**Review gate Phase 9** (resumed): the owner tries F4 (`dev/plan/F4-pomeignore-suggestions.md` → Owner check), uses the finder daily, notes in `dev/notes/FEEDBACK.md`, and says when the gate is passed; then the phase is compacted, one PR from `feat/finder`, `v0.4.0`.
 
 ## Sources of truth
 
@@ -74,7 +74,7 @@ Status: `todo` · `in progress` · `done` · `blocked` · `skipped`. Rows of fin
 | F1 | **Phase 9**: finder backend (no UI); owner checks done | `dev/plan/F1` | done | 2026-12-16 | `feat(files): finder backend (step F1)` |
 | F2 | **Phase 9**: finder popup, replaces Quick Open | `dev/plan/F2` | done | 2026-12-16 | `feat(app): finder popup replaces quick open (step F2)` |
 | F3 | **Phase 9**: create files from the finder, finish; owner checks done | `dev/plan/F3` | done | 2026-12-16 | `feat(app): create files from the finder (step F3)` |
-| F4 | **Phase 9** (owner, gate): `.pomeignore` suggestions, `pome --suggest-ignore` | `dev/plan/F4` | todo | | |
+| F4 | **Phase 9** (owner, gate): `.pomeignore` suggestions, `pome --suggest-ignore` | `dev/plan/F4` | done | 2026-12-19 | `feat(cli): .pomeignore suggestions (step F4)` |
 | — | **Review gate Phase 9**: daily use by the owner, `v0.4.0` | | todo | | |
 | 37–39 | **Phase 10**: Windows & Linux hardening, CI / E2E, packaging | — | todo | | |
 
@@ -88,6 +88,7 @@ Nothing.
 
 One line each, with the step that should handle it (or `?`). Removed when done.
 
+- `pome --suggest-ignore` prints nothing on Windows release builds (no console, `windows_subsystem`) → 37.
 - Finder opened on the home folder: `~/Library` fills the index (`~/work` not found by Fuzzy) and keeps the watcher busy (3–69 % CPU) → accepted by the owner, don't fix unless asked.
 - Finder: a hidden file named in full in Fuzzy mode (`ideas.txt`, no `/`) shows nothing, and no create row either; only Browse finds it (§4.1) → `?`.
 - Finder: changes inside a linked folder that leads outside the root aren't watched (as Quick Open) → `?`.
@@ -114,6 +115,7 @@ One line each, with the step that should handle it (or `?`). Removed when done.
 
 Newest first. Full logs (with each step's manual checks and numbers): `dev/archive/progress-phases-0-2.md`, `dev/archive/progress-phase-3.md`, `dev/archive/progress-phase-4.md`, `dev/archive/progress-phase-5.md`, `dev/archive/progress-phase-6.md`, `dev/archive/progress-phase-7.md`, `dev/archive/progress-phase-8.md`, `dev/archive/progress-phase-8.5.md`.
 
+- 2026-12-19 — **F4**: `pome --suggest-ignore [folder]` prints the big folders as `.pomeignore` lines (`--paths`, four threshold options), one walk with the finder's rules in `finder/ignore_suggest.rs`, no app started. A folder whose path holds a line break is never suggested (spec §5.2 edited).
 - 2026-12-19 — Gate 9, owner: step F4 (suggest big folders for `.pomeignore`) printed by `pome --suggest-ignore`, after an in-editor version was tried and dropped (kept on local branch `backup/f4-in-app`); spec Finder §5.2, brief written.
 - 2026-12-19 — Gate 9, owner: `.pomeignore` hides files from pome only, beside `.ignore` (found: `bench/tree.noindex/`, shown by `finder.showGitignored`, filled the 50 000 cap before `dev/`).
 - 2026-12-19 — **F3 owner check done** (some items trusted, untested); owner request: `Cmd+P` in the finder goes to the current file's folder, as `Ctrl+G` (`Cmd+P` twice to create beside the current file).
