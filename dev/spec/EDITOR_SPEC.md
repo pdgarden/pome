@@ -73,9 +73,10 @@ pome [options] [path[:line[:col]]]...
 | `-n`, `--new-window` | Open in a new window instead of a tab. |
 | `-r`, `--reuse-window` | Open in the last focused window, whatever its root. |
 | `--readonly` | Open read-only (editor shows a lock, no save). |
+| `--suggest-ignore [folder]` | Print the big folders to hide in a `.pomeignore` and exit; opens nothing (Finder §5.2). Options: `--paths`, `--min-files N`, `--min-percent P`, `--narrow P`, `--limit N`. |
 | `--version`, `--help` | |
 
-- The command MUST return immediately (detach from the terminal) unless `--wait` is given; no output on the terminal in normal use.
+- The command MUST return immediately (detach from the terminal) unless `--wait` is given; no output on the terminal in normal use (`--suggest-ignore`, `--help` and `--version` print and exit).
 - `--wait` exit code: `0` when all waited tabs were closed (saved or not: like `code --wait`, the caller, e.g. git, decides from the file content); `1` on error (file can't be opened); `2` if the app quit while tabs were still open (hot exit keeps the buffers, but the caller is released). `pome - --wait` waits on the untitled stdin buffer.
 - **Single instance**: if the app is already running, the command forwards its arguments to it and exits, so the file opens in ≈ 100 ms. Relative paths are resolved against the caller's cwd.
 - **Which window**: the last focused window whose root folder (§4.1) contains the file; if none, a new window. `-n` / `-r` override.

@@ -55,3 +55,4 @@
 - 2026-12-17 · gate 9 · No suggestion on a folder reached by browsing · the root is now an empty query, so past paths match every folder: `→` would accept one instead of going on · Finder §9.2
 - 2026-12-19 · gate 9 · `Cmd+P` in the finder goes to the current file's folder, as `Ctrl+G` (was: select the query, which `Cmd+A` does) · owner: `Cmd+P` twice to create a file beside the current one · Finder §4.4, §9
 - 2026-12-19 · gate 9 · `.pomeignore` read beside `.ignore` (`ignore` crate custom ignore file, wins over `.ignore` / `.gitignore`) · owner: hide a folder from pome only; `.ignore` also hides it from ripgrep, fd · Finder §5, §5.1
+- 2026-12-19 · gate 9 · Step F4: `.pomeignore` suggestions printed by `pome --suggest-ignore` (stdout, thresholds as options), nothing in the UI; an in-editor version was built, then dropped by the owner (branch `backup/f4-in-app`) · owner: plain text to use as they want · Finder §5.2, §16, E §3

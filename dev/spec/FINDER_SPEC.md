@@ -1,6 +1,6 @@
 # Finder specification
 
-Status: **adopted** (2026-12-16) as Phase 9 (steps F1–F3, `dev/PLAN.md`), before Windows / Linux (Phase 10). From the owner's backlog item "File browser in the spirit of yazi" (gate 5), tried first as a standalone prototype (§15). The edits listed in §13 go into `EDITOR_SPEC.md` with the step that builds each behavior. This file is the reference for the finder; it **replaces Quick Open** (`EDITOR_SPEC.md` §4.3).
+Status: **adopted** (2026-12-16) as Phase 9 (steps F1–F4, `dev/PLAN.md`), before Windows / Linux (Phase 10). From the owner's backlog item "File browser in the spirit of yazi" (gate 5), tried first as a standalone prototype (§15). The edits listed in §13 go into `EDITOR_SPEC.md` with the step that builds each behavior. This file is the reference for the finder; it **replaces Quick Open** (`EDITOR_SPEC.md` §4.3).
 
 Conventions: as `EDITOR_SPEC.md` (**MUST** / **SHOULD** / **MAY**, `Mod`). "E §n" = `EDITOR_SPEC.md`. "Root" = the window's root folder (E §4.1). Paths in the finder are relative to the root, `/`-separated on every OS.
 
@@ -134,6 +134,31 @@ The query is split at its **last `/`**: the left part is the **folder**, the rig
 - The finder is usable while indexing: Path mode reads the disk, Fuzzy searches what is indexed so far and refreshes; the footer says `Indexing…`.
 - A recursive watcher on the root applies changes to the index within about a second. A changed `.gitignore`, `.ignore` or `.pomeignore`, or a very large burst, rebuilds it. Changing a `finder.*` setting rebuilds it too.
 - After a change the open finder runs its query again and keeps the selection on the same path.
+
+### 5.2 Writing a `.pomeignore`
+
+`pome --suggest-ignore [folder]` (E §3) prints the **folders holding the most listed files** below the folder (default: the current one), each as the `.pomeignore` line that hides it, and exits. It never writes a file, opens no window and doesn't talk to the running app: the user does what they want with the text.
+
+```
+$ pome --suggest-ignore
+/dev/                               86 files  71%
+/dev/plan/                          45 files  37%
+/crates/pome-render/tests/corpus/   20 files  17%
+121 listed files in /Users/me/pome; 3 big folders (at least 20 files and 5 %)
+```
+
+- **stdout**: one folder per line, biggest first in a depth-first order (a child right after its parent): the pattern, its listed files, its share of the root's. `--paths`: the patterns alone (`pome --suggest-ignore --paths >> .pomeignore`).
+- **stderr**: the summary line; when the walk stopped at its cap (§5.1), a warning that the counts are partial. Nothing big: `No big folders` there, stdout empty.
+- **A pattern MUST hide exactly that folder**: anchored (`/…/`), special characters (`*`, `?`, `[`, `]`, `{`, `}`, `!`, `#`, `\`, spaces) escaped with `\`. A folder whose name holds a line break is never suggested (no pattern names it); its big subfolders are.
+- **Same rules as the finder** (§5): one walk with the user's `finder.*` settings and every ignore file, `.pomeignore` included, so a folder already hidden is never suggested. Same caps as the index (§5.1).
+- Exit code `0`; `1` when the folder doesn't exist or isn't a folder; `2` on a bad option.
+
+**Which folders.** From the number of listed files below each folder, at any depth. `total` = listed files in the folder.
+
+1. A folder is **big** when it holds at least `max(N, P % of total)` listed files (`--min-files N`, default 20; `--min-percent P`, default 5).
+2. **Narrowed**: while one subfolder of a big folder holds at least 75 % of its files (`--narrow`) and is big itself, that subfolder is suggested in its place (`crates/` → `crates/pome-render/tests/corpus/`).
+3. **Nested**: inside each suggestion, its big subfolders are suggested in turn, so the user picks the parent or a child.
+4. **At most 10** (`--limit`): the biggest (a parent before its child on a tie), then listed depth-first, siblings biggest first by their count once narrowed.
 
 ## 6. Creating files and folders
 
@@ -306,6 +331,7 @@ Done (F2, F3).
 | F1 | **Backend**: rules, index, watcher, per-root registry, listing, search, recent, preview; the three settings. No UI; Quick Open untouched | §4–5, §8, §10, §12 | L |
 | F2 | **Popup**: the four modes, columns, preview, keys before the dispatcher, opening, line suffix, new window, root change, All files. Takes over `file.quickOpen`; Quick Open removed | §3–4, §7–9, §11 | L |
 | F3 | **Create and finish**: creation, `file.newInFolder`, the current file's folder (`Ctrl+G`), past-query suggestions, E2E, measurements, docs | §4.4, §6, §9.2, §12–13 | M |
+| F4 | **`.pomeignore` suggestions** (owner, gate 9): `pome --suggest-ignore`, big-folder detection | §5.2, E §3 | S |
 | — | **Review gate**: daily use by the owner | | |
 
 ### Tests
@@ -368,6 +394,7 @@ A standalone Tauri app (commit `cd0978d`, 2026-12-16), used by the owner, who is
 11. Typing a name right after `Mod+P` filters the root folder only; a search through all folders takes `Mod+U`, before or after typing. Alternative not taken: opening with the `/` selected, so that typing a name replaces it and searches everywhere.
 12. `Ctrl+G` goes to the current file's folder and changes the root only when the file is outside it (§4.4). Alternative not taken: always making that folder the root, which would narrow the search to it.
 13. (2026-12-17) The mode is chosen (`Mod+U`, `finder.defaultMode`), no longer read from the text: a `/` typed in a search turned it into browsing, so a part of a path couldn't be searched.
+14. (2026-12-19) Help writing a `.pomeignore`: a command-line report (§5.2), biggest folders at any depth, narrowed to the folder that holds the files; the user does what they want with the text. Alternatives not taken: suggestions in the editor buffer with two commands and a toast (built, then dropped by the owner: they want plain text, no UI), a fixed depth (misses deep folders, lists parent and child for one cause), new default hides.
 
 ## 17. Risks
 
