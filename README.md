@@ -10,7 +10,7 @@ A fast, offline desktop markdown editor: a CodeMirror 6 source editor next to a 
 
 - Editor, Split, Preview and Zen views; scroll and cursor sync between source and preview.
 - GitHub-flavored markdown: tables, task lists, alerts, footnotes, math (Temml), Mermaid, highlighted code.
-- Tabs, windows, Quick Open, a command palette for every action, a `pome` command line tool.
+- Tabs, windows, a file finder with preview, a command palette for every action, a `pome` command line tool.
 - No network at runtime: every library is bundled.
 
 ## Install

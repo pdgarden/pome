@@ -59,6 +59,15 @@ Use it for a few days before F3 if you can: muscle memory is the main risk (spec
 - `Mod+Shift+Enter`, `@`, `Mod+O`, the root in the header.
 - Your own `keybindings.json` and Karabiner rules with the finder open.
 
+Checked by Claude in the real app: the keys against a `keybindings.json` that rebinds them, `open` tags through a symlink, hidden folders typed in full, live refresh and settings, an executable revealed, `@`, `Mod+O`, the menu, no window open, GitHub and Solarized (light, dark), windows 600 and 480 px wide.
+
+Left for Claude (each takes over the keyboard and the front window, so only when the owner agrees):
+
+- [ ] `npm run e2e`, all scenarios (`finder` passed; `finder-keys` got a 500 ms wait before its last check, `Ctrl+H` closing the window once the finder is closed, and wasn't run since).
+- [ ] Startup A/B against the commit before F2.
+- [ ] Opening from the palette; a chord pending when the finder opens.
+- [ ] Possible focus bug: Split, about 1 s after launch, `F6`, `Cmd+P`, `a`, `Esc`, `d`: the theme didn't change in 3 of 5 runs, then 1 of 8 (another script of the same keys: never in 24). The Mac was in use during some of them. Next: the same keys without probes between them, with and without the finder.
+
 ## Notes and pitfalls
 
 - The dispatcher also receives keys from the preview iframe (`pomeApp.previewKey`). The finder takes the focus, but a key pressed while it loads can still arrive there.

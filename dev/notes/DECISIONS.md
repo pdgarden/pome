@@ -35,3 +35,11 @@
 - 2026-12-16 · F1 · `finder-changed` is also sent when a listed file is only written · the popup's previews would be stale · F2 listens on its own window (a global listener hears every window's)
 - 2026-12-16 · F1 · Search threads take blocks of 1 000 files instead of one equal share each · the walk leaves long runs of listed files (home folder: half of them in the last share), one thread did most of the work
 - 2026-12-16 · F1 · `~/Library` stays indexed from the home folder, and the watcher keeps checking a change by listing its folder · owner declined both fixes; §5 stays "what Quick Open lists", one set of rules for index and watcher · Finder §5, §17
+- 2026-12-16 · F2 · Finder keys go to its handler first in the window's capture listener (and `previewKey`), then the dispatcher; a pending chord is cancelled at opening · one place covers `keybindings.json` and the menus · Finder §9
+- 2026-12-16 · F2 · Keys typed while the code loads, or while an action waits for the current query's rows, are queued and replayed · none reaches the document or acts on old rows · Finder §9
+- 2026-12-16 · F2 · "The OS would run it" (`external.rs`): execute bit, or a list of types for every OS, incl. `.url` / `.lnk`, `.sh`, `.py`, `.jar`; a link by its name and its target; unknown permissions = reveal · Finder §7
+- 2026-12-16 · F2 · Names with decomposed accents match through an accent-less copy of the word, only for them · nucleo matches one character at a time; no normalization crate added · Finder §4.2
+- 2026-12-16 · F2 · A typed folder takes its on-disk spelling (`Notes/` → `notes/`) · index counts and the selected parent row compare paths as strings · Finder §4.1
+- 2026-12-16 · F2 · New command `finder_path`: the path to open a row with is the open tab's own spelling · the root is canonical, a file opened through a symlink would get a second tab · Finder §12
+- 2026-12-16 · F2 · Browsing drops the line suffix; `:42` alone has no preview · the suffix belongs to the file typed; the preview starts at the top of the file anyway · Finder §4
+- 2026-12-16 · F2 · Long folder paths are cut before their last folder, in CSS · no text measuring per row; the last folder tells files apart best · Finder §11

@@ -1,0 +1,76 @@
+/** The finder's commands (`src-tauri/src/finder/commands.rs`). */
+import { invoke } from '@tauri-apps/api/core';
+import { getCurrentWebviewWindow } from '@tauri-apps/api/webviewWindow';
+import type { Span } from './logic';
+
+export interface Entry {
+  /** Relative to the root, `/`-separated. */
+  path: string;
+  name: string;
+  isDir: boolean;
+  /** Opens in pome; other files go to their default app. */
+  text: boolean;
+  /** Folders: listed files below, `null` when not known. */
+  count: number | null;
+  /** Reached only because its path was typed. */
+  hidden: boolean;
+  /** Open in a tab of this window. */
+  open: boolean;
+  /** What matched, in `path` (Fuzzy) or `name` (Path). */
+  spans: Span[];
+}
+
+export interface Status {
+  indexing: boolean;
+  /** Files of listed types. */
+  listed: number;
+  files: number;
+  truncated: boolean;
+}
+
+export type Rows =
+  | { mode: 'recent'; entries: Entry[] }
+  | { mode: 'fuzzy'; entries: Entry[] }
+  | {
+      mode: 'path';
+      /** The folder shown; `null` when the query leaves the root. */
+      dir: string | null;
+      filter: string;
+      parent: string | null;
+      parentEntries: Entry[];
+      entries: Entry[];
+      message: string | null;
+    };
+
+export type Reply = Rows & { status: Status };
+
+export type Preview =
+  | { kind: 'text'; text: string; truncated: boolean }
+  | { kind: 'file'; size: number; modified: number | null }
+  | { kind: 'folder'; entries: Entry[]; total: number; count: number | null };
+
+export interface FinderApi {
+  query: (
+    query: string,
+    showAll: boolean,
+    current: string | null,
+    open: string[],
+  ) => Promise<Reply>;
+  preview: (path: string) => Promise<Preview>;
+  /** The absolute path to open a row with; rejects when the file is gone. */
+  path: (path: string, open: string[]) => Promise<string>;
+  /** `false`: the OS would run it, so it was shown in the file manager. */
+  openExternal: (path: string) => Promise<boolean>;
+  /** The root's files or the index changed. */
+  onChange: (f: () => void) => void;
+}
+
+export const api: FinderApi = {
+  query: (query, showAll, current, open) =>
+    invoke('finder_query', { query, showAll, current, open }),
+  preview: (path) => invoke('finder_preview', { path }),
+  path: (path, open) => invoke('finder_path', { path, open }),
+  openExternal: (path) => invoke('finder_open_external', { path }),
+  // On the window: a global listener hears the events of every window.
+  onChange: (f) => void getCurrentWebviewWindow().listen('finder-changed', f),
+};

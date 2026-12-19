@@ -109,7 +109,7 @@ pub fn model() -> Vec<(&'static str, Vec<Entry>)> {
                 Cmd("window.new", "New Window"),
                 Sep,
                 Cmd("file.open", "Open…"),
-                Cmd("file.quickOpen", "Quick Open…"),
+                Cmd("file.quickOpen", "Go to File…"),
                 Recent,
                 Cmd("tab.reopenClosed", "Reopen Closed Tab"),
                 Cmd("window.openFolder", "Open Other Folder…"),

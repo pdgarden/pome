@@ -12,7 +12,7 @@ use std::sync::{Mutex, MutexGuard, PoisonError};
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct WindowInfo {
     pub label: String,
-    /// Root folder (§4.1): Quick Open, untitled documents' images, relative paths.
+    /// Root folder (§4.1): the finder, untitled documents' images, relative paths.
     pub root: PathBuf,
 }
 

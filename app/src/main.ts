@@ -1,4 +1,4 @@
-import { Channel, invoke } from '@tauri-apps/api/core';
+import { invoke } from '@tauri-apps/api/core';
 import { listen } from '@tauri-apps/api/event';
 import { getCurrentWebview } from '@tauri-apps/api/webview';
 import { getCurrentWebviewWindow } from '@tauri-apps/api/webviewWindow';
@@ -63,7 +63,7 @@ import { defaultKeymapFor } from './keymap';
 import { EDIT_COMMANDS } from './edit-commands';
 import { editInField } from './field-edit';
 import { jumpTo, sourceHeadings } from './headings';
-import type { StreamMsg } from './quick-open';
+import type { Finder } from './finder/popup';
 import { pushQuery, type FindHistoryStore } from './find-history';
 import type { FindHost } from './find-panel';
 import type * as FindPanel from './find-panel';
@@ -272,6 +272,16 @@ function richActive(): boolean {
   return views?.state.view === 'rich' && richExt !== null;
 }
 let switcherModule: typeof TabSwitcher | null = null;
+/** The finder, once loaded, and what gets the window's keys while it is open. */
+let finder: Finder | null = null;
+let finderKeys: ((e: KeyboardEvent) => boolean) | null = null;
+
+/** The finder's own keys win over every shortcut (FINDER_SPEC §9). */
+function finderTook(e: KeyboardEvent): boolean {
+  if (!finderKeys?.(e)) return false;
+  dispatcher.cancelChord();
+  return true;
+}
 
 /** The active tab (`undefined` only before the first one). */
 function cur(): Tab | undefined {
@@ -360,8 +370,10 @@ window.addEventListener(
   'keydown',
   (e) => {
     ctrlHeld = e.ctrlKey;
-    zenKey(e);
-    if (!dispatcher.dispatch(e)) return;
+    if (!finderTook(e)) {
+      zenKey(e);
+      if (!dispatcher.dispatch(e)) return;
+    }
     e.preventDefault();
     e.stopPropagation();
   },
@@ -400,6 +412,7 @@ function prefsFor(s: Settings): ReturnType<typeof previewPrefs> {
 
 window.pomeApp = {
   previewKey(e, state) {
+    if (finderTook(e)) return true; // pressed while the finder loads
     // A key from the iframe: the preview has focus, whatever was marked.
     views?.markFocused('preview');
     ctrlHeld = e.ctrlKey;
@@ -711,7 +724,7 @@ function registerCommands(): void {
     await openTargets([{ dir: activeDir() }]);
   });
   r('file.open', 'File: Open…', openFiles);
-  r('file.quickOpen', 'Go to File… (Quick Open)', () => openQuickOpen());
+  r('file.quickOpen', 'Go to File…', openFinder);
   r('file.openRecent', 'File: Open Recent…', openRecent);
   r('file.clearRecent', 'File: Clear Recently Opened', clearRecent);
   r('window.openFolder', 'File: Open Other Folder… (Window Root)', openOtherFolder);
@@ -2047,62 +2060,99 @@ async function copyDiagnostics(): Promise<void> {
   }
 }
 
-/** `root` + `rel` (`/`-separated). */
-const joinPath = (root: string, rel: string): string =>
-  root.endsWith('/') ? `${root}${rel}` : `${root}/${rel}`;
-
-/**
- * Quick Open (`Mod+P`, §4.3): a file under the window's root in a tab, or
- * a new window (`Mod+Enter`); `:line`; `@heading`; "Open Other Folder…".
- */
-async function openQuickOpen(initial = ''): Promise<void> {
-  if (overlayFocused()) return;
+/** The finder (`Mod+P`, FINDER_SPEC), on the root folder. */
+async function openFinder(): Promise<void> {
+  if (finder?.isOpen) {
+    finder.open('/'); // another root, or the menu
+    return;
+  }
+  if (finderKeys || overlayFocused()) return;
+  const since = performance.now();
   const restoreFocus = focusRestorer();
-  const t0 = performance.now();
-  const m = await import('./quick-open');
-  let first = true;
-  const { choice, root } = await m.quickOpen(
-    {
-      mac,
-      list: (onMsg) => {
-        const channel = new Channel<StreamMsg>();
-        channel.onmessage = (msg) => {
-          if (first && msg.kind !== 'reset') {
-            first = false;
-            perfLog(`quick open · first files ${(performance.now() - t0).toFixed(0)} ms`);
-          }
-          if (msg.kind === 'done')
-            perfLog(`quick open · ${msg.count} files ${(performance.now() - t0).toFixed(0)} ms`);
-          onMsg(msg);
-        };
-        return invoke<string>('quick_open_files', { channel });
-      },
-      stop: () => void invoke('quick_open_stop').catch(() => undefined),
-      openPaths: () => tabs.tabs.flatMap((t) => t.session.doc.path ?? []),
-      recent: () => invoke<string[]>('recent_files').catch(() => []),
-      headings: () => (view && views?.state.view !== 'preview' ? sourceHeadings(view.state) : null),
-      restoreFocus,
-    },
-    initial,
-  );
-  if (choice.kind === 'file') {
-    const path = joinPath(root, choice.rel);
-    const at = {
-      ...(choice.line !== null ? { line: choice.line } : {}),
-      ...(choice.col !== null ? { col: choice.col } : {}),
-    };
-    if (choice.newWindow)
-      await invoke('open_in_new_window', { target: { path, ...at } }).catch((e: unknown) =>
-        toasts.show(`Couldn’t open a window: ${String(e)}`, { kind: 'error' }),
-      );
-    else await openTargets([{ path, ...at }]);
-  } else if (choice.kind === 'heading' && view) {
-    views?.focus('editor');
-    view.dispatch(jumpTo(view.state, choice.heading.from, 'start'));
-  } else if (choice.kind === 'folder') await openOtherFolder();
+  dispatcher.cancelChord();
+  // Keys typed before the field is there are for it, not the document.
+  const early: KeyboardEvent[] = [];
+  finderKeys = (e) => early.push(e) > 0;
+  try {
+    finder ??= await loadFinder();
+  } catch (e) {
+    finderKeys = null;
+    toasts.show(`Couldn’t open the finder: ${String(e)}`, { kind: 'error' });
+    return;
+  }
+  const f = finder;
+  finderKeys = (e) => f.key(e);
+  f.open('/', { restoreFocus, early, since });
 }
 
-/** "Open Other Folder…" (§4.3): the window's root changes; Quick Open shows it. */
+async function loadFinder(): Promise<Finder> {
+  const [m, { api }, home] = await Promise.all([
+    import('./finder/popup'),
+    import('./finder/api'),
+    homeFolder(),
+  ]);
+  const at = (p: { line: number | null; col: number | null }): { line?: number; col?: number } => ({
+    ...(p.line !== null ? { line: p.line } : {}),
+    ...(p.col !== null ? { col: p.col } : {}),
+  });
+  return new m.Finder(
+    {
+      mac,
+      home,
+      root: () => windowRoot,
+      current: () => {
+        const tab = cur();
+        return tab
+          ? { path: tab.session.doc.path, name: labels().get(tab.id) ?? 'Untitled' }
+          : null;
+      },
+      openPaths,
+      headings: () => (view && views?.state.view !== 'preview' ? sourceHeadings(view.state) : null),
+      openFile: (path, pos, newWindow) =>
+        void (newWindow
+          ? openInNewWindow({ path, ...at(pos) })
+          : openTargets([{ path, ...at(pos) }])),
+      goToLine: (pos) => {
+        const tab = cur();
+        if (tab && pos.line !== null) moveCursor(tab, pos.line, pos.col ?? undefined);
+      },
+      goToHeading: (h) => {
+        if (!view) return;
+        views?.focus('editor');
+        view.dispatch(jumpTo(view.state, h.from, 'start'));
+      },
+      revealed: (name) =>
+        toasts.show(
+          `${name} is a program: shown in ${mac ? 'Finder' : 'the file manager'}, not opened`,
+          { durationMs: 4000 },
+        ),
+      openFolder: () => void openOtherFolder(),
+      closed: () => {
+        finderKeys = null;
+      },
+      perfLog: (line) => perfLog(line),
+    },
+    api,
+  );
+}
+
+/** The files of the window's tabs. */
+const openPaths = (): string[] => tabs.tabs.flatMap((t) => t.session.doc.path ?? []);
+
+const homeFolder = (): Promise<string> =>
+  import('@tauri-apps/api/path').then((p) => p.homeDir()).catch(() => '');
+
+async function openInNewWindow(target: {
+  path: string;
+  line?: number;
+  col?: number;
+}): Promise<void> {
+  await invoke('open_in_new_window', { target }).catch((e: unknown) =>
+    toasts.show(`Couldn’t open a window: ${String(e)}`, { kind: 'error' }),
+  );
+}
+
+/** "Open Other Folder…": the window's root changes; the finder shows it. */
 async function openOtherFolder(): Promise<void> {
   const picked = await openDialog({
     directory: true,
@@ -2118,7 +2168,7 @@ async function openOtherFolder(): Promise<void> {
     return;
   }
   refreshStatus();
-  await openQuickOpen();
+  await openFinder();
 }
 
 /** `Mod+R` (§4.2): the last 30 files, most recent first; `Mod+Enter` = new window. */
@@ -2126,21 +2176,18 @@ async function openRecent(): Promise<void> {
   if (overlayFocused()) return;
   const restoreFocus = focusRestorer();
   const [m, files, home] = await Promise.all([
-    import('./quick-open'),
+    import('./recent-pick'),
     invoke<string[]>('recent_files').catch(() => [] as string[]),
-    import('@tauri-apps/api/path').then((p) => p.homeDir()).catch(() => ''),
+    homeFolder(),
   ]);
   if (!files.length) {
     toasts.show('No recently opened files', { durationMs: 2500 });
     return;
   }
-  const open = new Set(tabs.tabs.flatMap((t) => t.session.doc.path ?? []));
+  const open = new Set(openPaths());
   const picked = await m.recentPick(files, { home, open, mac, restoreFocus });
   if (!picked) return;
-  if (picked.newWindow)
-    await invoke('open_in_new_window', { target: { path: picked.path } }).catch((e: unknown) =>
-      toasts.show(`Couldn’t open a window: ${String(e)}`, { kind: 'error' }),
-    );
+  if (picked.newWindow) await openInNewWindow({ path: picked.path });
   else await openTargets([{ path: picked.path }]);
 }
 
@@ -2742,7 +2789,7 @@ async function start(): Promise<void> {
   const active = cur();
   if (linked?.anchor && active) await goToAnchor(active, linked.anchor, true);
   for (const r of earlyRequests.splice(0)) await serveRequest(r);
-  // `pome dir/` (Quick Open, §3), or a menu command chosen with no window.
+  // `pome dir/` (the finder, §3), or a menu command chosen with no window.
   if (req.command) commands.execute(req.command);
   // An invalid encoding has its banner; other problems (unreadable file) a dialog.
   for (const o of req.documents) {

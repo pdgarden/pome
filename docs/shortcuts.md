@@ -26,7 +26,7 @@ release, then the second.
 | `⌘N` | File: New Untitled File |
 | `⇧⌘N` | New Window |
 | `⌘O` | File: Open… |
-| `⌘P` | Go to File… (Quick Open) |
+| `⌘P` | Go to File… |
 | `⌘R` | File: Open Recent… |
 | `⌘W` | File: Close Tab |
 | `⇧⌘W` | Close Window |

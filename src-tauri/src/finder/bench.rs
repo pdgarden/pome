@@ -162,25 +162,3 @@ fn a_real_root() {
         events.load(Ordering::Relaxed) - e
     );
 }
-
-/// Today's walk on the same root, to compare.
-#[test]
-#[ignore = "measurement"]
-fn quick_open_walk() {
-    let Ok(root) = std::env::var("FINDER_BENCH_ROOT") else {
-        return;
-    };
-    let t0 = Instant::now();
-    let stop = std::sync::atomic::AtomicBool::new(false);
-    let mut n = 0;
-    let mut at = 0.0;
-    let got = crate::quick_open::walk(Path::new(&root), MAX_LISTED, &stop, |b| {
-        n += b.len();
-        if ms(t0) > at + 10_000.0 {
-            at = ms(t0);
-            println!("  quick open {:.0} s: {n}", at / 1000.0);
-        }
-        at < 110_000.0
-    });
-    println!("quick open: {got:?} in {:.0} ms", ms(t0));
-}

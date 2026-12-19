@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// A large folder for Quick Open (EDITOR_SPEC §4.3, step 24): `bench/tree.noindex/` (`.noindex`: Spotlight skips it)
+// A large folder for the finder (FINDER_SPEC §12): `bench/tree.noindex/` (`.noindex`: Spotlight skips it)
 // with 60 000 markdown files (over the 50 000 cap) in nested folders, plus
 // other files and an ignored `node_modules`. Usage: node bench/gen-tree.mjs [count]
 import { mkdirSync, rmSync, writeFileSync } from 'node:fs';

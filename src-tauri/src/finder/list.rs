@@ -94,6 +94,7 @@ impl Folder {
                     is_dir: *is_dir,
                     count,
                     hidden: self.hidden,
+                    open: false,
                     spans: Vec::new(),
                 });
             }

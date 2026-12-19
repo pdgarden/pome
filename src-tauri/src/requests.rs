@@ -646,7 +646,7 @@ pub fn new_window(window: tauri::WebviewWindow) -> Result<(), String> {
         .map_err(|e| e.to_string())
 }
 
-/// Quick Open / Open Recent with `Mod+Enter` (§4.3): the file in a new
+/// The finder (`Mod+Shift+Enter`), Open Recent (`Mod+Enter`): the file in a new
 /// window rooted at its git repository or folder (or focused where it is
 /// already open).
 #[tauri::command]

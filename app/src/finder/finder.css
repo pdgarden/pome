@@ -1,0 +1,318 @@
+/* The finder (FINDER_SPEC §3, §11), in the shell's theme tokens. */
+.finder-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(0, 0, 0, 0.3);
+}
+
+.finder {
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  width: min(max(80vw, 640px), 100vw - 24px);
+  height: min(max(60vh, 360px), 100vh - 24px);
+  overflow: hidden;
+  border: 1px solid var(--divider);
+  border-radius: 8px;
+  background: var(--bg);
+  color: var(--fg);
+  box-shadow: var(--popup-shadow);
+  font-size: 13px;
+  line-height: 20px;
+}
+
+.finder-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--divider);
+}
+
+.finder-mode {
+  flex: none;
+  min-width: 56px;
+  color: var(--muted-fg);
+}
+
+.finder-input {
+  flex: 1;
+  min-width: 0;
+  padding: 2px 0;
+  border: none;
+  outline: none;
+  background: none;
+  color: var(--fg);
+  font:
+    14px / 20px ui-monospace,
+    SFMono-Regular,
+    Menlo,
+    monospace;
+}
+
+.finder-input::placeholder {
+  color: var(--muted);
+}
+
+.finder-root {
+  display: flex;
+  flex: 0 1 auto;
+  max-width: 35%;
+  padding: 2px 6px;
+  border: none;
+  border-radius: 4px;
+  background: none;
+  color: var(--muted-fg);
+  font: inherit;
+  font-size: 12px;
+}
+
+.finder-root:hover {
+  background: var(--ui-hover);
+}
+
+.finder-error {
+  padding: 4px 12px;
+  border-bottom: 1px solid var(--divider);
+  color: var(--alert-caution);
+  overflow-wrap: anywhere;
+}
+
+.finder-error[hidden] {
+  display: none;
+}
+
+.finder-body {
+  display: grid;
+  flex: 1;
+  grid-template-columns: minmax(0, 55fr) minmax(0, 45fr);
+  min-height: 0;
+}
+
+.finder-body[data-mode='path'] {
+  grid-template-columns: minmax(0, 20fr) minmax(0, 35fr) minmax(0, 45fr);
+}
+
+.finder-body[data-mode='headings'] {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.finder-body:not([data-mode='path']) .finder-parent,
+.finder-body[data-mode='headings'] .finder-preview {
+  display: none;
+}
+
+.finder-column {
+  box-sizing: border-box;
+  min-width: 0;
+  overflow: hidden auto;
+}
+
+.finder-parent,
+.finder-list {
+  padding: 4px 0;
+}
+
+.finder-column + .finder-column {
+  border-left: 1px solid var(--divider);
+}
+
+.finder-body:not([data-mode='path']) .finder-list {
+  border-left: none;
+}
+
+.finder-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  box-sizing: border-box;
+  height: 28px;
+  padding: 0 12px;
+  cursor: default;
+  white-space: nowrap;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.finder-row:hover {
+  background: var(--active-line);
+}
+
+.finder-list .finder-row[aria-selected='true'] {
+  background: var(--selection);
+}
+
+.finder-parent .finder-row[aria-selected='true'] {
+  background: var(--ui-active);
+}
+
+.finder-name {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.finder-strong {
+  font-weight: 600;
+}
+
+/* The folder gives way before the file name. */
+.finder-row > .finder-strong {
+  flex: none;
+  max-width: 75%;
+}
+
+.finder-folder {
+  display: flex;
+  flex: 0 1 auto;
+  min-width: 0;
+}
+
+/* A path cut in its middle: the last folder stays. */
+.finder-path-head,
+.finder-path-tail {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: pre;
+}
+
+.finder-path-head {
+  flex: 0 1 auto;
+  min-width: 0;
+}
+
+.finder-path-tail {
+  flex: none;
+  max-width: 70%;
+}
+
+.finder-muted {
+  color: var(--muted-fg);
+}
+
+.finder-end {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+.finder-tag {
+  padding: 0 5px;
+  border-radius: 4px;
+  background: var(--active-line);
+  font-size: 11px;
+}
+
+.finder mark {
+  background: none;
+  color: var(--accent);
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.finder-icon {
+  flex: none;
+  color: var(--muted-fg);
+}
+
+.finder-icon svg {
+  display: block;
+}
+
+.finder-message {
+  padding: 4px 12px;
+  color: var(--muted-fg);
+}
+
+.finder-preview {
+  padding: 8px 12px;
+  overflow-wrap: anywhere;
+}
+
+.finder-preview .finder-message {
+  padding: 4px 0;
+}
+
+.finder-preview-head {
+  margin-bottom: 8px;
+  padding-bottom: 6px;
+  border-bottom: 1px solid var(--divider);
+}
+
+.finder-preview pre {
+  margin: 0;
+  white-space: pre-wrap;
+  font:
+    12px / 18px ui-monospace,
+    SFMono-Regular,
+    Menlo,
+    monospace;
+}
+
+.finder-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 24px;
+}
+
+.finder-footer {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 4px 12px;
+  border-top: 1px solid var(--divider);
+  color: var(--muted-fg);
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.finder-hints {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: pre;
+}
+
+.finder-status {
+  flex: none;
+  white-space: pre;
+}
+
+@media (max-width: 700px) {
+  .finder-body {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .finder-body[data-mode='path'] {
+    grid-template-columns: minmax(0, 35fr) minmax(0, 65fr);
+  }
+
+  .finder-preview {
+    display: none;
+  }
+}
+
+@media (max-width: 520px) {
+  .finder-body[data-mode='path'] {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .finder-parent {
+    display: none;
+  }
+
+  .finder-body .finder-list {
+    border-left: none;
+  }
+}

@@ -12,9 +12,9 @@
 //   node bench/measure-macos.mjs forward [<file.md>] [--runs 10]
 //     (`pome other.md` with the app running: the command's exit and the
 //      forwarded tab's "request served" line, timed from the command's spawn)
-//   node bench/measure-macos.mjs quickopen [<dir>] [--runs 5]
-//     (`pome dir/` shows Quick Open on that root: the walk's first batch and
-//      end, then a second window on the same root served from the cache)
+//   node bench/measure-macos.mjs finder [<dir>] [--runs 5]
+//     (`pome dir/` shows the finder on that root, then `Cmd+P`, typing and
+//      previews; temp HOME, needs the Accessibility permission like `typing`)
 //   node bench/measure-macos.mjs warm [<file.md>] [--runs 5]
 //     (keep running: close the last window through the File menu, then
 //      `pome file.md`; needs the Accessibility permission like `typing`)
@@ -38,6 +38,10 @@ import {
   BIN,
   configDir,
   footprints,
+  frontmost,
+  KEY,
+  keyCode,
+  keystroke,
   median,
   ms,
   now,
@@ -319,36 +323,74 @@ end tell`);
     console.log(`  ${l.what}`);
 }
 
-async function quickopen(args) {
+async function finder(args) {
   const first = args[0]?.startsWith('--') ? undefined : args[0];
   const dir = resolve(first ?? join(ROOT, 'bench/tree.noindex'));
   const runs = Number(opt(args, 'runs', 5));
-  const rows = [];
+  const home = mkdtempSync(join(tmpdir(), 'pome-finder-'));
+  mkdirSync(configDir(home), { recursive: true });
+  writeFileSync(join(configDir(home), 'settings.json'), '{ "defaultView": "editor" }\n');
+  const perf = new PerfLog(home);
+  const times = {};
+  const add = (what, from, pattern) => {
+    for (const l of perf.lines(from)) {
+      const m = pattern.exec(l.what);
+      if (m) (times[what] ??= []).push(Number(m[1]));
+    }
+  };
+  const rows = / rows (\d+) ms/;
+  const keys = async (text) => {
+    for (const c of text) {
+      keystroke(c);
+      await sleep(80);
+    }
+  };
   for (let r = 0; r < runs; r++) {
-    const run = await launch(dir);
-    const walk = await waitFor(run.from, /^quick open walk ·/, 60_000);
-    const firstFiles = await waitFor(run.from, /^quick open · first files/, 10_000);
-    const all = await waitFor(run.from, /^quick open · \d+ files/, 60_000);
-    // A second window on the same root: the list comes from the cache.
-    const from2 = logSize();
-    const cmd = spawn(BIN, [dir], { env: ENV, stdio: 'ignore' });
-    await new Promise((res) => cmd.on('exit', res));
-    const cached = await waitFor(from2, /^quick open · \d+ files/, 60_000);
-    const row = {
-      walk: walk.what,
-      first: Number(/(\d+) ms/.exec(firstFiles.what)?.[1]),
-      all: Number(/files (\d+) ms/.exec(all.what)?.[1]),
-      cached: Number(/files (\d+) ms/.exec(cached.what)?.[1]),
-    };
-    rows.push(row);
-    console.log(
-      `run ${r + 1}: ${row.walk} | window: first files ${ms(row.first)}, all ${ms(row.all)} | cached window: all ${ms(row.cached)}`,
-    );
+    const run = await launch(dir, [], home);
+    await perf.waitFor(run.from, /^finder · \d+ listed/, 120_000);
+    await perf.waitFor(run.from, /^editor first paint/, 10_000);
+    add('cold: command → field', run.from, /^finder · field (\d+) ms/);
+    add('cold: command → first rows', run.from, /^finder · first rows (\d+) ms/);
+    await sleep(500);
+    frontmost(run.child.pid);
+    await sleep(300);
+    keyCode(KEY.escape);
+    const from = perf.size();
+    for (let i = 0; i < 5; i++) {
+      keystroke('p', ['command']);
+      await sleep(250);
+      keyCode(KEY.down); // a preview each time
+      await sleep(250);
+      keyCode(KEY.escape);
+      await sleep(150);
+    }
+    add('Mod+P → field', from, /^finder · field (\d+) ms/);
+    add('Mod+P → first rows', from, /^finder · first rows (\d+) ms/);
+    keystroke('p', ['command']);
+    await sleep(250);
+    keystroke('u', ['control']);
+    await sleep(150);
+    let typing = perf.size();
+    await keys('note guide 12');
+    await sleep(200);
+    add('key → rows', typing, rows);
+    keystroke('.', ['control']);
+    await sleep(200);
+    keystroke('u', ['control']);
+    await sleep(150);
+    typing = perf.size();
+    await keys('note guide 12');
+    await sleep(200);
+    add('key → rows, all files', typing, rows);
+    add('preview', from, /^finder · preview (\d+) ms/);
     run.child.kill('SIGKILL');
   }
-  console.log(`\nQuick Open on ${dir} (medians, ms from the Quick Open command in the window)`);
-  for (const k of ['first', 'all', 'cached'])
-    console.log(`  ${k.padEnd(7)} median ${ms(median(rows.map((x) => x[k]))).padStart(7)}`);
+  rmSync(home, { recursive: true, force: true });
+  console.log(`\nFinder on ${dir}, ${runs} runs (ms, in the page)`);
+  for (const [what, xs] of Object.entries(times))
+    console.log(
+      `  ${what.padEnd(28)} p50 ${median(xs)} · p95 ${percentile(xs, 95)} · max ${Math.max(...xs)} (${xs.length})`,
+    );
 }
 
 async function warm(args) {
@@ -406,10 +448,10 @@ if (['typing', 'scroll', 'warm'].includes(cmd) && screenLocked()) {
   console.error('The screen is locked: unlock it first (keys would go to the lock screen).');
   process.exit(1);
 }
-const commands = { size, startup, typing, scroll, forward, quickopen, warm };
+const commands = { size, startup, typing, scroll, forward, finder, warm };
 if (!commands[cmd]) {
   console.error(
-    'usage: node bench/measure-macos.mjs size | startup <file> [--runs N] | forward [<file>] [--runs N] | typing <file[:line]> [--keys N] | scroll <file> | quickopen [<dir>] | warm [<file>]',
+    'usage: node bench/measure-macos.mjs size | startup <file> [--runs N] | forward [<file>] [--runs N] | typing <file[:line]> [--keys N] | scroll <file> | finder [<dir>] | warm [<file>]',
   );
   process.exit(2);
 }
