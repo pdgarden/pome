@@ -59,6 +59,7 @@ export interface Settings {
   'finder.defaultMode': 'browse' | 'search';
   'finder.showGitignored': boolean;
   'finder.showTrackedDotFolders': boolean;
+  'finder.showDotFiles': boolean;
   'finder.extraExtensions': string[];
   'debug.perf': boolean;
 }

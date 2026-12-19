@@ -365,6 +365,12 @@ pub const DEFS: &[Def] = &[
                       (`.github`, `.claude`…). Needs `git`.",
     },
     Def {
+        key: "finder.showDotFiles",
+        kind: Kind::Bool(false),
+        description: "The finder also lists dot files (`.notes.md`). Dot folders stay hidden \
+                      unless `finder.showTrackedDotFolders` shows them.",
+    },
+    Def {
         key: "finder.extraExtensions",
         kind: Kind::Extensions,
         description: "More file extensions the finder lists besides markdown, without the dot, \
@@ -931,6 +937,7 @@ mod tests {
         assert_eq!(p["finder.defaultMode"], "browse");
         assert_eq!(p["finder.showGitignored"], false);
         assert_eq!(p["finder.showTrackedDotFolders"], false);
+        assert_eq!(p["finder.showDotFiles"], false);
         assert_eq!(p["finder.extraExtensions"], json!([]));
         let p = parse(r#"{"finder": {"showGitignored": true, "extraExtensions": ["txt", "MDX"]}}"#);
         assert!(p.warnings.is_empty(), "{:?}", p.warnings);

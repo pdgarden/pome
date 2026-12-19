@@ -54,6 +54,7 @@ fn among(list: &[&str], ext: &str) -> bool {
 pub struct Rules {
     pub show_gitignored: bool,
     pub tracked_dot_folders: bool,
+    pub show_dot_files: bool,
     /// Lower case, no duplicates.
     extra: Vec<String>,
 }
@@ -66,7 +67,16 @@ impl Rules {
         Rules {
             show_gitignored,
             tracked_dot_folders,
+            show_dot_files: false,
             extra,
+        }
+    }
+
+    /// The same rules, dot files listed or not (`finder.showDotFiles`).
+    pub fn with_dot_files(self, show_dot_files: bool) -> Self {
+        Rules {
+            show_dot_files,
+            ..self
         }
     }
 
@@ -76,6 +86,7 @@ impl Rules {
             s.bool("finder.showTrackedDotFolders"),
             &s.texts("finder.extraExtensions"),
         )
+        .with_dot_files(s.bool("finder.showDotFiles"))
     }
 
     fn is_extra(&self, ext: &str) -> bool {
@@ -133,9 +144,10 @@ impl Filter {
             .tracked_dot_folders
             .then(|| Arc::clone(&self.tracked));
         let rules = self.rules.clone();
+        // With tracked dot folders or dot files, the filter below decides.
+        let hidden = tracked.is_none() && !rules.show_dot_files;
         WalkBuilder::new(root)
-            // With tracked dot folders, the filter below decides.
-            .hidden(tracked.is_none())
+            .hidden(hidden)
             .git_ignore(git)
             .git_global(git)
             .git_exclude(git)
@@ -164,9 +176,13 @@ impl Filter {
                 if is_dir && rules.is_skipped_dir(name) {
                     return false;
                 }
-                match &tracked {
-                    Some(t) if name.starts_with('.') => is_dir && t.is_tracked_dot_dir(path),
-                    _ => true,
+                if hidden || !name.starts_with('.') {
+                    return true;
+                }
+                if is_dir {
+                    tracked.as_ref().is_some_and(|t| t.is_tracked_dot_dir(path))
+                } else {
+                    rules.show_dot_files
                 }
             })
             .build()
