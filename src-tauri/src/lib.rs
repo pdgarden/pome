@@ -10,6 +10,7 @@ mod document;
 mod file_commands;
 mod files;
 mod finder;
+mod fonts;
 #[cfg(target_os = "macos")]
 mod install;
 mod instance;
@@ -437,6 +438,7 @@ fn run_app(request: Option<Request>, listener: Option<instance::Listener>) {
             window::focus_window,
             app_commands::update_setting,
             app_commands::settings_schema,
+            fonts::list_fonts,
             app_commands::open_settings,
             app_commands::save_file_state,
             app_commands::save_layout,

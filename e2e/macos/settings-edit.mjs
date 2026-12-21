@@ -1,7 +1,8 @@
 // Editing `settings.json` (EDITOR_SPEC §4.2, §11) kept in a dotfiles folder
 // and symlinked: no auto save, applied on `Cmd+S`, a wrong value reported then
 // fixed, the link kept by the save and by a toggle; the error toast only for a
-// change made outside pome (`· toast` in the log).
+// change made outside pome (`· toast` in the log). Then a key and its value
+// picked in the completion popup, with the keyboard only.
 import { lstatSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { configDir } from '../lib/macos.mjs';
@@ -44,6 +45,24 @@ export default async function settingsEdit(t) {
       'the toggle did not reach the link target',
     );
     isLink();
+
+    from = t.mark();
+    writeFileSync(real, '{ "defaultView": "split",\n}\n');
+    await t.waitLog(from, /^settings applied · ok/);
+    await t.sleep(300); // the tab reloads
+    await t.toStart();
+    t.keyCode(t.KEY.right, ['command']);
+    for (const text of ['"fontFam', 'Menlo']) {
+      for (const c of text) t.keystroke(c);
+      await t.sleep(500);
+      t.keyCode(t.KEY.return);
+      await t.sleep(500);
+    }
+    from = t.mark();
+    const saved = await t.save('dot-settings.json', (s) => s.includes('Menlo'));
+    const expected = '{ "defaultView": "split","editor.fontFamily": "Menlo, monospace"\n}\n';
+    t.assert(saved === expected, `completion wrote ${JSON.stringify(saved)}`);
+    await t.waitLog(from, /^settings applied · ok/);
   } finally {
     rmSync(link);
     writeFileSync(link, before);

@@ -52,6 +52,9 @@ const prose = (text: string): (string | Node)[] =>
 const row = (label: string, ...content: (string | Node)[]): HTMLElement =>
   element('div', 'pome-hover-row', element('span', 'pome-hover-label', label), ' ', ...content);
 
+/** A setting's description beside the completion list, as in its tooltip. */
+export const describe = (text: string): HTMLElement => element('div', 'pome-hover', ...prose(text));
+
 /** A setting's tooltip; `current` = the value the app uses now. */
 export function settingTooltip(p: SchemaProperty, current: unknown, invalid: boolean): HTMLElement {
   const box = element('div', 'pome-hover');
