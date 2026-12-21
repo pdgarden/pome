@@ -46,6 +46,8 @@ pub struct Opened {
     pub file_state: Option<Value>,
     /// "Open disk version" (§4.4): the file this read-only copy was read from.
     pub disk_of: Option<String>,
+    /// Text made by pome ("Default Settings", §11): its tab's name.
+    pub title: Option<String>,
     /// `file.md#anchor` (a followed link, §7): the heading to go to.
     pub anchor: Option<String>,
     /// A toast once it is open (`pome -` with invalid UTF-8).
@@ -188,6 +190,7 @@ fn opened(
         editorconfig,
         file_state: None,
         disk_of: None,
+        title: None,
         anchor: None,
         notice: None,
         moved: false,
@@ -210,6 +213,17 @@ pub fn disk_version(path: &Path, forced: Option<&'static encoding_rs::Encoding>)
         EditorConfig::default(),
     );
     o.disk_of = Some(path.to_string_lossy().into_owned());
+    o
+}
+
+/// A read-only buffer named `title`, made by pome (never watched, saved or
+/// backed up).
+pub fn generated(title: &str, text: String) -> Opened {
+    let mut o = untitled();
+    o.document.text = text;
+    o.document.read_only = true;
+    o.document.writable = false;
+    o.title = Some(title.into());
     o
 }
 
@@ -436,6 +450,16 @@ mod tests {
         assert!(o.document.read_only && !o.document.writable);
         assert_eq!(o.disk_of.as_deref(), Some(a.to_string_lossy().as_ref()));
         assert!(o.restored.is_none());
+    }
+
+    #[test]
+    fn generated_is_a_read_only_named_buffer() {
+        let o = generated("Default Settings", "{}\n".into());
+        assert_eq!(o.document.text, "{}\n");
+        assert_eq!(o.document.path, None);
+        assert!(o.document.read_only && !o.document.writable);
+        assert_eq!(o.title.as_deref(), Some("Default Settings"));
+        assert!(o.config_file.is_none() && o.disk_of.is_none());
     }
 
     #[test]

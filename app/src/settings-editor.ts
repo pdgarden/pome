@@ -6,6 +6,7 @@
  */
 import { autocompletion, type CompletionContext } from '@codemirror/autocomplete';
 import { json } from '@codemirror/lang-json';
+import { foldService } from '@codemirror/language';
 import type { Extension } from '@codemirror/state';
 import { commandTooltip, configLint, settingTooltip } from './config-lint';
 import { commandAt, validateKeybindings, type KeybindingsRules } from './keybindings-lint';
@@ -75,7 +76,17 @@ export function settingsLanguage(
   schema: SettingsSchema,
   current: (key: string) => unknown,
 ): Extension {
-  const lint = configLint(
+  return [
+    json(),
+    autocompletion({ override: [settingsSource(schema, installedFonts())], icons: false }),
+    settingsPopupStyles,
+    settingsLint(schema, current),
+  ];
+}
+
+/** Squiggles and hover of settings. */
+function settingsLint(schema: SettingsSchema, current: (key: string) => unknown): Extension {
+  return configLint(
     (text) => validate(text, schema),
     (text, pos) => {
       const at = settingAt(text, pos, schema);
@@ -85,12 +96,30 @@ export function settingsLanguage(
         : null;
     },
   );
-  return [
-    json(),
-    autocompletion({ override: [settingsSource(schema, installedFonts())], icons: false }),
-    settingsPopupStyles,
-    lint,
-  ];
+}
+
+/** A section title in the default settings (`defaults_document` in `settings.rs`). */
+const SECTION = /^ *\/\/ ── .+ ──$/;
+
+/** Folds a section, from its title to the line before the next one. */
+const sectionFolds = foldService.of((state, from) => {
+  const title = state.doc.lineAt(from);
+  if (!SECTION.test(title.text)) return null;
+  let end = title.to;
+  for (let n = title.number + 1; n <= state.doc.lines; n++) {
+    const line = state.doc.line(n);
+    if (SECTION.test(line.text) || line.text === '}') break;
+    if (line.text.trim()) end = line.to;
+  }
+  return end > title.to ? { from: title.to, to: end } : null;
+});
+
+/** The read-only "Default Settings" tab: JSON, hover, sections that fold; no completion. */
+export function defaultSettingsLanguage(
+  schema: SettingsSchema,
+  current: (key: string) => unknown,
+): Extension {
+  return [json(), sectionFolds, settingsLint(schema, current)];
 }
 
 /** What `keybindings.json` completion offers (§11). */

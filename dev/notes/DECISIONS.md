@@ -59,3 +59,7 @@
 - 2026-12-21 · 41 · Rows show keys, not readable names; a flipped row stays even if it no longer matches the query · same words as the file; the row under the cursor must not jump
 - 2026-12-21 · 41 · `jsonc::set_key` follows dotted paths (nested objects, all occurrences), keeps a trailing comment on its line and fills a blank file; `update_setting` refuses a file with a syntax error · its defaults apply, the change wouldn't · E §11
 - 2026-12-21 · 41 · While the pick is open a view changed by a setting (`defaultView`, `rich.enabled`) doesn't take the focus · it would close the pick
+- 2026-12-21 · 42 · Default Settings is a tab after the `settings.json` one, not beside it · a window has one editor view (22), two documents side by side isn't cheap · E §11
+- 2026-12-21 · 42 · `Opened.title`: a named read-only buffer made by pome (`open::generated`), next to `disk_of` · without a path, nothing saves, watches or remembers it
+- 2026-12-21 · 42 · The text comes from Rust (`defaults_document`), its section folds from a `foldService` on the title lines · Lezer's JSON has no comments, it would fold the whole object only · E §11
+- 2026-12-21 · 42 · A new `settings.json` holds only `$schema` (with its comma, the next key follows) and three comment lines; `template()` is gone, the P2 clean-up of old files stays · it went stale at each release · E §11

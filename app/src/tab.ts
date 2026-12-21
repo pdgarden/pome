@@ -81,6 +81,8 @@ export class Tab {
   untitledDir: string | null = null;
   /** "Open disk version" (§4.4): the file this read-only copy shows. */
   diskOf: string | null = null;
+  /** Read-only text made by pome ("Default Settings", §11): its name. */
+  title: string | null = null;
   readonly host: DocHost;
   private held: EditorState;
   private readonly bannerBox: HTMLElement;

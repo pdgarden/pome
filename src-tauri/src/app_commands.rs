@@ -157,8 +157,8 @@ impl SettingsService {
         }
     }
 
-    /// Writes the schema next to the settings and creates `settings.json`
-    /// from the template if missing.
+    /// Writes the schema next to the settings and creates a short
+    /// `settings.json` if missing.
     fn prepare_files(&self) -> Result<(), String> {
         if let Some(m) = settings::dangling_message(&self.path) {
             return Err(m);
@@ -170,7 +170,7 @@ impl SettingsService {
             write_file(&schema_path, &schema).map_err(|e| e.to_string())?;
         }
         if !self.path.exists() {
-            write_file(&self.path, settings::template().as_bytes()).map_err(|e| e.to_string())?;
+            write_file(&self.path, settings::new_file().as_bytes()).map_err(|e| e.to_string())?;
         }
         Ok(())
     }
@@ -299,12 +299,19 @@ pub fn settings_schema() -> Value {
     settings::schema()
 }
 
-/// `settings.open` (`Mod+,`): the path of `settings.json`, created from the
-/// template the first time; the window opens it as a tab (§11).
+/// `settings.open` (`Mod+,`): the path of `settings.json`, created the
+/// first time; the window opens it as a tab (§11).
 #[tauri::command]
 pub fn open_settings(service: tauri::State<'_, SettingsService>) -> Result<String, String> {
     service.prepare_files()?;
     Ok(service.path.to_string_lossy().into_owned())
+}
+
+/// `settings.openDefaults`: every setting with its default, a read-only
+/// document (§11).
+#[tauri::command]
+pub fn open_default_settings() -> crate::open::Opened {
+    crate::open::generated("Default Settings", settings::defaults_document())
 }
 
 /// Per-file state (view, selections, scroll, folds, preview scroll), LRU 500.

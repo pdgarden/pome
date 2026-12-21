@@ -135,7 +135,7 @@ Rich settings: `rich.enabled` (on), `rich.slashMenu` (the `/` menu, on), `rich.r
 
 ## Settings
 
-**pome → Settings…** (`⌘,`) opens `settings.json` in a tab, with every setting listed, commented out, at its default. JSON with comments; uncomment a line and change it; it applies when saved. Wrong values are reported and replaced by their default.
+**pome → Settings…** (`⌘,`) opens `settings.json` in a tab: JSON with comments, applied when saved. **pome → Default Settings** lists every setting with its description and default, in a read-only tab. Wrong values are reported and replaced by their default.
 
 ```jsonc
 {

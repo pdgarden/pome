@@ -81,7 +81,7 @@ pub fn migrate(text: &str, os_dark: &dyn Fn() -> bool) -> Option<Migration> {
     })
 }
 
-/// The commented-out defaults of an old template (`settings::template`):
+/// The commented-out defaults of a `settings.json` created before 0.5:
 /// the palette lines go, `"theme": "auto"` becomes `"theme": "system"`.
 fn template_comments(text: &str) -> String {
     let mut out = String::with_capacity(text.len());
@@ -208,7 +208,7 @@ mod tests {
         assert_eq!(run(r#"{"theme": "solarized-dark"}"#, false), None);
         assert_eq!(run(r#"{"theme": "blue"}"#, false), None);
         assert_eq!(run("{ broken", false), None);
-        assert_eq!(run(&settings::template(), false), None);
+        assert_eq!(run(&settings::new_file(), false), None);
     }
 
     #[test]
