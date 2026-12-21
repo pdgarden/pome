@@ -3,7 +3,9 @@
  * window behind the command palette, "Reopen with Encoding…" and the
  * pickers of later steps (go to heading, completion…). Fuzzy filter with the
  * matched characters highlighted, `↑` / `↓` / `PageUp` / `PageDown` /
- * `Enter` / `Esc`, mouse. Loaded on first use.
+ * `Enter` / `Esc`, mouse. Rows can come under section titles, have a second
+ * line, and act in place, the pick staying open (`onEnter`: Change
+ * Setting…). Loaded on first use.
  *
  * The focus goes back (`restoreFocus`) **before** the promise resolves, so a
  * caller running a command afterwards finds the focus where it was.
@@ -21,12 +23,27 @@ export interface QuickPickItem<T> {
   indent?: number;
   /** Small right-aligned tag (`open`, `recent`). */
   tag?: string;
+  /** Second line (a setting's description). */
+  detail?: string;
+  /** Title row above the first item of each section, while the query is empty. */
+  section?: string;
+  /** What screen readers say instead of the row's texts. */
+  ariaLabel?: string;
+  /** A message, not a choice: `Enter` does nothing on it. */
+  disabled?: boolean;
   value: T;
 }
 
 /** Fixed items, fuzzy filtered, or items computed from the query (go to line). */
 export type QuickPickSource<T> =
   readonly QuickPickItem<T>[] | ((query: string) => readonly QuickPickItem<T>[]);
+
+/** The open pick, for `onEnter`. */
+export interface OpenPick<T> {
+  query: string;
+  /** New contents for the rows shown (same values), in place. */
+  update: (items: readonly QuickPickItem<T>[]) => void;
+}
 
 export interface QuickPickOptions<T> {
   placeholder: string;
@@ -38,8 +55,21 @@ export interface QuickPickOptions<T> {
   matchOn?: 'label' | 'all';
   /** Value highlighted first (the current encoding). */
   active?: T;
-  /** Gives the focus back; the element focused before by default. */
-  restoreFocus?: () => void;
+  /** Text in the field at first, selected. */
+  query?: string;
+  /** Replaces the fuzzy filter on the label. */
+  filter?: (
+    items: readonly QuickPickItem<T>[],
+    query: string,
+  ) => readonly Ranked<QuickPickItem<T>>[];
+  /** A row was chosen: `true` = done in place, the pick stays open. */
+  onEnter?: (value: T, pick: OpenPick<T>) => boolean;
+  /** The pick is drawn: `update` as in `OpenPick`, valid until it closes. */
+  onOpen?: (update: OpenPick<T>['update']) => void;
+  /** What `Esc` resolves to (a sub-pick: back to its list) instead of `undefined`. */
+  escape?: T;
+  /** Gives the focus back; the element focused before by default. `value` = the answer. */
+  restoreFocus?: (value: T | undefined) => void;
   /** `Mod+Enter` chooses `modEnter(value)` (Open Recent: a new window). */
   modEnter?: (value: T) => T;
   /** `true` on macOS (`Mod` = `Cmd`). */
@@ -74,18 +104,22 @@ export function quickPick<T>(
     list.setAttribute('role', 'listbox');
     list.id = 'quick-pick-list';
     input.setAttribute('aria-controls', list.id);
-    root.append(input, list);
+    // Says a row that changed in place: the active descendant didn't.
+    const status = document.createElement('div');
+    status.className = 'pick-status';
+    status.setAttribute('role', 'status');
+    root.append(input, list, status);
+    if (o.query) input.value = o.query;
 
     const label = (i: QuickPickItem<T>): string =>
       o.matchOn === 'all' && i.description ? `${i.label} ${i.description}` : i.label;
-    const filter = (query: string): Ranked<QuickPickItem<T>>[] =>
-      typeof source === 'function'
-        ? source(query).map((item) => ({
-            item,
-            match: { score: 0, positions: [] },
-          }))
-        : rank(source, query, label);
-    let shown: Ranked<QuickPickItem<T>>[] = filter(input.value);
+    let items = typeof source === 'function' ? [] : source;
+    const filter = (query: string): readonly Ranked<QuickPickItem<T>>[] => {
+      if (typeof source === 'function')
+        return source(query).map((item) => ({ item, match: { score: 0, positions: [] } }));
+      return o.filter ? o.filter(items, query) : rank(items, query, label);
+    };
+    let shown = filter(input.value);
     let active = Math.max(
       0,
       shown.findIndex(({ item }) => o.active !== undefined && item.value === o.active),
@@ -96,6 +130,8 @@ export function quickPick<T>(
       li.id = `quick-pick-${i}`;
       li.setAttribute('role', 'option');
       li.setAttribute('aria-selected', String(i === active));
+      if (item.ariaLabel) li.setAttribute('aria-label', item.ariaLabel);
+      if (item.disabled) li.setAttribute('aria-disabled', 'true');
       if (item.indent) li.style.paddingLeft = `${8 + item.indent * 16}px`;
       li.append(marked('label', item.label, match.positions));
       if (item.description) li.append(marked('description', item.description, []));
@@ -113,18 +149,35 @@ export function quickPick<T>(
           k.append(Object.assign(document.createElement('kbd'), { textContent: stroke }));
         li.append(k);
       }
+      if (item.detail)
+        li.append(
+          Object.assign(document.createElement('span'), {
+            className: 'detail',
+            textContent: item.detail,
+          }),
+        );
       li.addEventListener('mousedown', (e) => {
         e.preventDefault();
-        done(item.value);
+        active = i;
+        choose(item);
       });
       return li;
     };
 
     let lastActive: QuickPickItem<T> | undefined;
     const draw = (): void => {
-      list.replaceChildren(...shown.map(row));
-      const el = list.children[active];
-      el?.scrollIntoView({ block: 'nearest' });
+      const rows = shown.map(row);
+      const titled = !input.value.trim();
+      const { scrollTop } = list;
+      list.replaceChildren(
+        ...rows.flatMap((li, i) => {
+          const section = titled ? shown[i]?.item.section : undefined;
+          return section && section !== shown[i - 1]?.item.section ? [heading(section), li] : [li];
+        }),
+      );
+      list.scrollTop = active ? scrollTop : 0;
+      const el = rows[active];
+      if (active) el?.scrollIntoView({ block: 'nearest' });
       if (el) input.setAttribute('aria-activedescendant', el.id);
       else input.removeAttribute('aria-activedescendant');
       const item = shown[active]?.item;
@@ -132,6 +185,24 @@ export function quickPick<T>(
         lastActive = item;
         o.onActive?.(item);
       }
+    };
+
+    const announce = (): void => {
+      const item = shown[active]?.item;
+      status.textContent = item ? (item.ariaLabel ?? item.label) : '';
+    };
+    const update = (fresh: readonly QuickPickItem<T>[]): void => {
+      if (closed) return;
+      items = fresh;
+      // The rows stay where they are, even if they no longer match the query.
+      const byValue = new Map(fresh.map((i) => [i.value, i]));
+      shown = shown.map((r) => ({ ...r, item: byValue.get(r.item.value) ?? r.item }));
+      draw();
+      announce();
+    };
+    const choose = (item: QuickPickItem<T>, mod = false): void => {
+      if (item.disabled || o.onEnter?.(item.value, { query: input.value, update })) return;
+      done(mod && o.modEnter ? o.modEnter(item.value) : item.value);
     };
 
     let closed = false;
@@ -142,7 +213,7 @@ export function quickPick<T>(
       document.removeEventListener('mousedown', outside, true);
       open = null;
       if (restore) {
-        if (o.restoreFocus) o.restoreFocus();
+        if (o.restoreFocus) o.restoreFocus(value);
         else previous?.focus();
       }
       resolve(value);
@@ -167,12 +238,15 @@ export function quickPick<T>(
       shown = filter(input.value);
       active = 0;
       draw();
+      if (shown[0]?.item.disabled) announce();
     });
+    const rowHeight = (): number =>
+      list.querySelector<HTMLElement>('[role=option]')?.offsetHeight || 26;
     input.addEventListener('keydown', (e) => {
       // App shortcuts already ran (capture phase); these keys stay here.
       e.stopPropagation();
       const n = shown.length;
-      const page = Math.max(1, Math.floor(list.clientHeight / 26) - 1);
+      const page = Math.max(1, Math.floor(list.clientHeight / rowHeight()) - 1);
       const move = (to: number): void => {
         e.preventDefault();
         if (n) active = Math.min(n - 1, Math.max(0, to));
@@ -192,11 +266,10 @@ export function quickPick<T>(
       else if (e.key === 'Enter') {
         e.preventDefault();
         const item = shown[active]?.item;
-        const mod = o.mac ? e.metaKey : e.ctrlKey;
-        if (item) done(mod && o.modEnter ? o.modEnter(item.value) : item.value);
+        if (item) choose(item, o.mac ? e.metaKey : e.ctrlKey);
       } else if (e.key === 'Escape') {
         e.preventDefault();
-        close(undefined);
+        close(o.escape);
       } else if (e.key === 'Tab') {
         e.preventDefault(); // the focus stays in the dialog
       }
@@ -206,7 +279,19 @@ export function quickPick<T>(
     document.addEventListener('mousedown', outside, true);
     draw();
     input.focus();
+    if (o.query) input.select();
+    o.onOpen?.(update);
   });
+}
+
+/** A section's title: not an option, skipped by the arrows. */
+function heading(text: string): HTMLLIElement {
+  const li = document.createElement('li');
+  li.className = 'section';
+  li.setAttribute('role', 'presentation');
+  li.textContent = text;
+  li.addEventListener('mousedown', (e) => e.preventDefault());
+  return li;
 }
 
 /** `text` in a span of class `cls`, the characters at `positions` in `<mark>`s. */

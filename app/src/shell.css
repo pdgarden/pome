@@ -917,6 +917,64 @@ body.dragging .pane {
   text-overflow: ellipsis;
 }
 
+.quick-pick .pick-status {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+.quick-pick li.section,
+.quick-pick li.section:hover {
+  padding-top: 8px;
+  background: none;
+  color: var(--muted-fg);
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.quick-pick li[aria-disabled='true'] {
+  background: none;
+  color: var(--alert-caution);
+}
+
+.quick-pick li[aria-disabled='true'] .label {
+  white-space: normal;
+}
+
+/* Change Setting (§11): the key, its value at the right, its description
+   below, whole on the selected row. */
+.setting-pick li {
+  flex-wrap: wrap;
+  column-gap: 8px;
+  row-gap: 0;
+}
+
+.setting-pick .description {
+  order: 1;
+  max-width: 50%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: var(--fg);
+}
+
+.setting-pick .detail {
+  order: 2;
+  flex: 0 0 100%;
+  overflow: hidden;
+  color: var(--muted-fg);
+  font-size: 12px;
+  line-height: 17px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.setting-pick li[aria-selected='true'] .detail {
+  color: var(--fg);
+  white-space: normal;
+}
+
 .shortcuts .user,
 .shortcuts .removed,
 .shortcuts .overridden {

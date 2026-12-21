@@ -175,6 +175,8 @@ const keyProblems = new ProblemToast(toasts, [
     run: () => commands.execute('settings.openKeybindings'),
   },
 ]);
+/** Told when settings are applied while "Change Setting…" is open. */
+let settingsPick: (() => void) | undefined;
 /** `debug.perf` forced by the environment / command line, whatever the setting. */
 let perfForced = false;
 /** State of the preview when one of its keys is being dispatched (§7). */
@@ -698,6 +700,7 @@ function registerCommands(): void {
     'canEditAnyway',
   );
   r('settings.open', 'Preferences: Open Settings (JSON)', openSettings);
+  r('settings.change', 'Preferences: Change Setting…', changeSetting);
   r('settings.openKeybindings', 'Preferences: Open Keyboard Shortcuts (JSON)', openKeybindingsFile);
   r('app.copyDiagnostics', 'Developer: Copy Diagnostics', copyDiagnostics);
   r('app.installCli', 'Shell Command: Install ‘pome’ Command in PATH', installCli, 'canInstallCli');
@@ -1415,6 +1418,7 @@ function applySettings(p: SettingsPayload): void {
     void views.setView(resolveDefaultView(settings.defaultView, window.innerWidth, richEnabled()));
   const problems = problemsMessage(p);
   settingsProblems.set(problems, p.fromPome);
+  settingsPick?.();
   if (before) perfLog(`settings applied · ${problemsLog(problems, settingsProblems)}`);
 }
 
@@ -1484,6 +1488,7 @@ const layoutSaver = new Debouncer(() => {
 }, 500);
 
 function focusPane(pane: PaneId): void {
+  if (settingsPick) return; // a view changed by the pick: it keeps the focus
   if (pane === 'editor') view?.focus();
   else curPreview()?.focus();
 }
@@ -2264,6 +2269,32 @@ async function openSettings(): Promise<void> {
   } catch (e) {
     toasts.show(`Couldn’t open the settings: ${String(e)}`, { kind: 'error' });
   }
+}
+
+/** "Preferences: Change Setting…" (§11). */
+async function changeSetting(): Promise<void> {
+  if (overlayFocused()) return;
+  const m = await import('./change-setting');
+  const tab = tabs.tabs.find((t) => t.session.configFile === 'settings' && t.session.dirty);
+  const end = (): void => {
+    settingsPick = undefined;
+  };
+  await m.changeSetting({
+    schema: () => invoke('settings_schema'),
+    values: () => settings as unknown as Record<string, unknown>,
+    write: (key, value) => invoke('update_setting', { key, value }),
+    onError: (e) => toasts.show(`Couldn’t change the setting: ${String(e)}`, { kind: 'error' }),
+    unsaved: tab && {
+      save: () => tab.session.save(false),
+      show: () => activate(tab),
+    },
+    onOpen: (applied) => (settingsPick = applied),
+    restoreFocus: () => {
+      end();
+      views?.focus(views.focused); // a setting may have changed the view
+    },
+  });
+  end();
 }
 
 /** "Open disk version" (§4.4): a read-only tab `file.md (on disk)` after the active one. */

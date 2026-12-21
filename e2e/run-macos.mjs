@@ -37,6 +37,7 @@ const ORDER = [
   'layout-keys',
   'theme',
   'settings-edit',
+  'settings-change',
   'rich-views',
   'rich-edit',
 ];
