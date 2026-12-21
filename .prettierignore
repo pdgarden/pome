@@ -7,3 +7,4 @@ package-lock.json
 *.md
 app/preview/css
 crates/pome-render/tests/blocks/ranges.json
+src-tauri/tests/settings-schema.json

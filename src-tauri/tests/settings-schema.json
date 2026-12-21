@@ -1,0 +1,549 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "pome settings",
+  "type": "object",
+  "sections": [
+    {
+      "id": "general",
+      "title": "General"
+    },
+    {
+      "id": "editor",
+      "title": "Editor"
+    },
+    {
+      "id": "files",
+      "title": "Files"
+    },
+    {
+      "id": "preview",
+      "title": "Preview"
+    },
+    {
+      "id": "sync",
+      "title": "Scroll sync"
+    },
+    {
+      "id": "rich",
+      "title": "Rich view"
+    },
+    {
+      "id": "zen",
+      "title": "Zen mode"
+    },
+    {
+      "id": "finder",
+      "title": "Finder"
+    },
+    {
+      "id": "debug",
+      "title": "Debug"
+    }
+  ],
+  "properties": {
+    "$schema": {
+      "type": "string"
+    },
+    "theme": {
+      "type": "string",
+      "enum": [
+        "system",
+        "github-light",
+        "github-dark",
+        "solarized-light",
+        "solarized-dark"
+      ],
+      "enumDescriptions": [
+        "GitHub light or dark, following the OS",
+        "GitHub light",
+        "GitHub dark",
+        "Solarized light",
+        "Solarized dark"
+      ],
+      "default": "system",
+      "description": "Color theme of the window, the editor and the preview. `system`: GitHub light or dark, following the OS appearance.",
+      "section": "general",
+      "x-expected": "one of \"system\", \"github-light\", \"github-dark\", \"solarized-light\", \"solarized-dark\""
+    },
+    "defaultView": {
+      "type": "string",
+      "enum": [
+        "auto",
+        "editor",
+        "rich",
+        "split",
+        "preview"
+      ],
+      "enumDescriptions": [
+        "Split in a wide window, else Rich",
+        "The markdown source",
+        "Rendered as you write",
+        "Editor and preview side by side",
+        "The rendered document only"
+      ],
+      "default": "rich",
+      "description": "View of a file opened for the first time (`--view` and the view remembered for the file win). `auto`: Split if the window is at least 1100 px wide, else Rich. Rich needs `rich.enabled` (else Editor).",
+      "section": "general",
+      "x-expected": "one of \"auto\", \"editor\", \"rich\", \"split\", \"preview\""
+    },
+    "cycleViews": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "enum": [
+          "editor",
+          "rich",
+          "split",
+          "preview"
+        ],
+        "enumDescriptions": [
+          "The markdown source",
+          "Rendered as you write",
+          "Editor and preview side by side",
+          "The rendered document only"
+        ]
+      },
+      "minItems": 1,
+      "uniqueItems": true,
+      "default": [
+        "rich",
+        "preview"
+      ],
+      "description": "Views that View: Cycle Views (`Mod+;`) goes through, in order, e.g. `[\"rich\", \"split\", \"preview\"]`. From a view not in the list it goes to the first one. Rich needs `rich.enabled` (else Editor).",
+      "section": "general",
+      "x-expected": "a non-empty list of distinct views among \"editor\", \"rich\", \"split\", \"preview\""
+    },
+    "tabBar": {
+      "type": "string",
+      "enum": [
+        "auto",
+        "always",
+        "never"
+      ],
+      "enumDescriptions": [
+        "Hidden while the window has a single tab",
+        "Always shown",
+        "Never shown"
+      ],
+      "default": "auto",
+      "description": "Tab bar at the top of the window. `auto`: hidden while the window has a single tab.",
+      "section": "general",
+      "x-expected": "one of \"auto\", \"always\", \"never\""
+    },
+    "editor.fontFamily": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "\\S",
+      "default": "ui-monospace, SFMono-Regular, Menlo, Consolas, \"Liberation Mono\", monospace",
+      "description": "Editor font (CSS `font-family`). Any font works, proportional ones included, but tables and list indentation only line up with a monospace font. \"Duospace\" fonts (iA Writer Duo / Quattro) are a good middle ground.",
+      "section": "editor",
+      "x-expected": "a non-empty string"
+    },
+    "editor.fontSize": {
+      "type": "number",
+      "minimum": 6.0,
+      "maximum": 72.0,
+      "default": 14.0,
+      "description": "Editor font size, in px.",
+      "section": "editor",
+      "x-expected": "a number from 6 to 72"
+    },
+    "editor.lineHeight": {
+      "type": "number",
+      "minimum": 1.0,
+      "maximum": 3.0,
+      "default": 1.6,
+      "description": "Editor line height, relative to the font size.",
+      "section": "editor",
+      "x-expected": "a number from 1 to 3"
+    },
+    "editor.softWrap": {
+      "type": "boolean",
+      "default": true,
+      "description": "Wrap long lines at the window width, or at `editor.wrapColumn` if that is narrower. `Alt+Z` toggles it.",
+      "section": "editor",
+      "x-expected": "true or false"
+    },
+    "editor.wrapColumn": {
+      "type": "number",
+      "minimum": 0.0,
+      "maximum": 1000.0,
+      "default": 100.0,
+      "description": "With soft wrap, lines wrap at this column when the window is wider. `0`: at the window width only. Also the width of the text column in Zen mode.",
+      "section": "editor",
+      "x-expected": "a number from 0 to 1000"
+    },
+    "editor.headingSizes": {
+      "type": "boolean",
+      "default": false,
+      "description": "Show headings slightly larger in the editor. Off: every line in the same font size.",
+      "section": "editor",
+      "x-expected": "true or false"
+    },
+    "editor.lineNumbers": {
+      "type": "boolean",
+      "default": true,
+      "description": "Show line numbers in the editor's gutter.",
+      "section": "editor",
+      "x-expected": "true or false"
+    },
+    "editor.rulers": {
+      "type": "array",
+      "items": {
+        "type": "integer",
+        "minimum": 1,
+        "maximum": 1000
+      },
+      "default": [],
+      "description": "Vertical rulers at these columns, e.g. `[80, 100]`.",
+      "section": "editor",
+      "x-expected": "a list of columns from 1 to 1000, e.g. [80, 100]"
+    },
+    "editor.indentGuides": {
+      "type": "boolean",
+      "default": true,
+      "description": "Show thin vertical lines at each indentation level.",
+      "section": "editor",
+      "x-expected": "true or false"
+    },
+    "editor.renderWhitespace": {
+      "type": "string",
+      "enum": [
+        "none",
+        "boundary",
+        "trailing",
+        "all"
+      ],
+      "enumDescriptions": [
+        "Never",
+        "Except single spaces between words",
+        "Only at the end of lines",
+        "Everywhere"
+      ],
+      "default": "trailing",
+      "description": "Show spaces and tabs as faint marks: never, except single spaces between words (`boundary`), only at the end of lines (`trailing`: the two spaces of a hard line break), or everywhere.",
+      "section": "editor",
+      "x-expected": "one of \"none\", \"boundary\", \"trailing\", \"all\""
+    },
+    "editor.insertSpaces": {
+      "type": "boolean",
+      "default": true,
+      "description": "Indent with spaces (else tabs), unless the file's own indentation is detected (`editor.detectIndentation`) or an `.editorconfig` says otherwise.",
+      "section": "editor",
+      "x-expected": "true or false"
+    },
+    "editor.tabSize": {
+      "type": "number",
+      "minimum": 1.0,
+      "maximum": 16.0,
+      "default": 2.0,
+      "description": "Width of a tab and of one indentation step, in columns (same precedence as `editor.insertSpaces`).",
+      "section": "editor",
+      "x-expected": "a number from 1 to 16"
+    },
+    "editor.detectIndentation": {
+      "type": "boolean",
+      "default": true,
+      "description": "Use the indentation found in the file (tabs or spaces, and the step) over `editor.insertSpaces` / `editor.tabSize`. An `.editorconfig` wins over both.",
+      "section": "editor",
+      "x-expected": "true or false"
+    },
+    "editor.scrollPastEnd": {
+      "type": "boolean",
+      "default": true,
+      "description": "Let the editor scroll half a screen past the last line.",
+      "section": "editor",
+      "x-expected": "true or false"
+    },
+    "editor.cursorBlinking": {
+      "type": "string",
+      "enum": [
+        "blink",
+        "smooth",
+        "solid"
+      ],
+      "enumDescriptions": [
+        "Blinks",
+        "Fades in and out",
+        "Doesn't blink"
+      ],
+      "default": "blink",
+      "description": "Cursor animation. With the OS's reduced motion on, the cursor is solid.",
+      "section": "editor",
+      "x-expected": "one of \"blink\", \"smooth\", \"solid\""
+    },
+    "editor.cursorWidth": {
+      "type": "number",
+      "minimum": 1.0,
+      "maximum": 10.0,
+      "default": 2.0,
+      "description": "Cursor width, in px.",
+      "section": "editor",
+      "x-expected": "a number from 1 to 10"
+    },
+    "editor.imagesFolder": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "\\S",
+      "default": "images",
+      "description": "Folder where pasted and dropped images are saved, relative to the document (created when needed). An absolute path, or one leading out of the document's folder with `..`, is used as written.",
+      "section": "editor",
+      "x-expected": "a non-empty string"
+    },
+    "editor.suggest": {
+      "type": "boolean",
+      "default": true,
+      "description": "Suggestions while typing: heading anchors after `](#`, relative paths after `](`, footnote ids after `[^`, languages after a code fence. `Ctrl+Space` asks for them at any time.",
+      "section": "editor",
+      "x-expected": "true or false"
+    },
+    "editor.insertTrigger": {
+      "type": "string",
+      "pattern": "^(?:\\S{2,3})?$",
+      "default": ";;",
+      "description": "Characters that open the insert picker (link, table, code block, alert, footnote…) when typed outside code, math and front matter: 2 or 3 characters, `\"\"` turns it off. The palette's \"Insert…\" works either way.",
+      "section": "editor",
+      "x-expected": "2 or 3 characters without spaces, or \"\" (off)"
+    },
+    "editor.emojiSuggest": {
+      "type": "boolean",
+      "default": true,
+      "description": "Typing `:` and two letters of an emoji's name (`:tad`) lists the matching emoji; the chosen one is written as its shortcode (`:tada:`). Off with `editor.suggest` too.",
+      "section": "editor",
+      "x-expected": "true or false"
+    },
+    "files.ensureFinalNewline": {
+      "type": "boolean",
+      "default": true,
+      "description": "On save, end the file with a newline.",
+      "section": "files",
+      "x-expected": "true or false"
+    },
+    "files.trimTrailingWhitespace": {
+      "type": "boolean",
+      "default": false,
+      "description": "On save, trim trailing whitespace. Two or more spaces after text are kept (a markdown hard line break).",
+      "section": "files",
+      "x-expected": "true or false"
+    },
+    "files.autoSave": {
+      "type": "string",
+      "enum": [
+        "off",
+        "onFocusChange",
+        "afterDelay"
+      ],
+      "enumDescriptions": [
+        "Never",
+        "When the window loses focus",
+        "A delay after the last change"
+      ],
+      "default": "off",
+      "description": "Save automatically: never, when the window loses focus, or `files.autoSaveDelay` after the last change.",
+      "section": "files",
+      "x-expected": "one of \"off\", \"onFocusChange\", \"afterDelay\""
+    },
+    "files.autoSaveDelay": {
+      "type": "number",
+      "minimum": 200.0,
+      "maximum": 60000.0,
+      "default": 1000.0,
+      "description": "With `files.autoSave` `afterDelay`: milliseconds after the last change before saving.",
+      "section": "files",
+      "x-expected": "a number from 200 to 60000"
+    },
+    "preview.toc": {
+      "type": "boolean",
+      "default": true,
+      "description": "Show the table of contents in the preview: a sidebar when the preview is at least 1300 px wide, else at the top of the document (Preview view only). `t` in the preview toggles it.",
+      "section": "preview",
+      "x-expected": "true or false"
+    },
+    "preview.justify": {
+      "type": "boolean",
+      "default": true,
+      "description": "Justify paragraphs, list items, quotes and definitions in the preview.",
+      "section": "preview",
+      "x-expected": "true or false"
+    },
+    "preview.language": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "\\S",
+      "default": "en",
+      "description": "Language of the documents (BCP 47 tag, e.g. `en`, `fr`, `de-CH`), used for automatic hyphenation in the preview.",
+      "section": "preview",
+      "x-expected": "a non-empty string"
+    },
+    "preview.codeMode": {
+      "type": "string",
+      "enum": [
+        "scroll",
+        "wrap",
+        "wide"
+      ],
+      "enumDescriptions": [
+        "Long lines scroll inside the block",
+        "Long lines wrap",
+        "The block grows to the free width"
+      ],
+      "default": "scroll",
+      "description": "Code blocks in the preview: long lines scroll inside the block, wrap, or the block grows to the free width. `w` in the preview cycles it.",
+      "section": "preview",
+      "x-expected": "one of \"scroll\", \"wrap\", \"wide\""
+    },
+    "preview.lineNumbers": {
+      "type": "boolean",
+      "default": false,
+      "description": "Show line numbers in the preview's code blocks. `l` in the preview toggles it.",
+      "section": "preview",
+      "x-expected": "true or false"
+    },
+    "preview.tablesWide": {
+      "type": "boolean",
+      "default": false,
+      "description": "Tables in the preview grow to the free width when they don't fit the text. `e` in the preview toggles it.",
+      "section": "preview",
+      "x-expected": "true or false"
+    },
+    "preview.minimap": {
+      "type": "boolean",
+      "default": true,
+      "description": "Show the minimap on the right of the preview when it is at least 1000 px wide. `m` in the preview toggles it.",
+      "section": "preview",
+      "x-expected": "true or false"
+    },
+    "preview.cursorMarker": {
+      "type": "boolean",
+      "default": true,
+      "description": "In Split view, a faint bar in the preview beside the block (list item, table row…) holding the editor cursor.",
+      "section": "preview",
+      "x-expected": "true or false"
+    },
+    "preview.singleKeyShortcuts": {
+      "type": "boolean",
+      "default": true,
+      "description": "Single-key shortcuts in the preview (`j`, `t`, `/`…), active only while the preview has keyboard focus. Turn off for screen-reader browse mode: the commands stay in the preview toolbar and help.",
+      "section": "preview",
+      "x-expected": "true or false"
+    },
+    "preview.remoteImages": {
+      "type": "string",
+      "enum": [
+        "allow",
+        "block"
+      ],
+      "enumDescriptions": [
+        "Load them",
+        "Placeholders, and a banner to load them"
+      ],
+      "default": "allow",
+      "description": "Remote images in the preview (badges, screenshots): `allow` loads them, `block` shows placeholders and a banner to load them for this document. They are the only network requests pome makes.",
+      "section": "preview",
+      "x-expected": "one of \"allow\", \"block\""
+    },
+    "sync.scroll": {
+      "type": "boolean",
+      "default": true,
+      "description": "In Split view, scroll the editor and the preview together, and bring the cursor's block into view in the preview. Also toggled from the status bar.",
+      "section": "sync",
+      "x-expected": "true or false"
+    },
+    "zen.columnHint": {
+      "type": "boolean",
+      "default": true,
+      "description": "In Zen mode, a very faint background outside the text column, so its edges show.",
+      "section": "zen",
+      "x-expected": "true or false"
+    },
+    "rich.enabled": {
+      "type": "boolean",
+      "default": true,
+      "description": "The Rich view (`Mod+1`): the document rendered as you write, the markdown markers shown only where the cursor is. Off: no Rich view, files remembered in Rich open in Editor.",
+      "section": "rich",
+      "x-expected": "true or false"
+    },
+    "rich.slashMenu": {
+      "type": "boolean",
+      "default": true,
+      "description": "In Rich, `/` at the start of an empty line, list item or quote line opens the insert picker (headings, lists, table, code, callout…). `;;` works in every view.",
+      "section": "rich",
+      "x-expected": "true or false"
+    },
+    "rich.revealAll": {
+      "type": "boolean",
+      "default": false,
+      "description": "In Rich, show every markdown marker (`**`, `#`, `>`, link targets…), not only where the cursor is. Images, math, diagrams and tables stay drawn.",
+      "section": "rich",
+      "x-expected": "true or false"
+    },
+    "finder.defaultMode": {
+      "type": "string",
+      "enum": [
+        "browse",
+        "search"
+      ],
+      "enumDescriptions": [
+        "The folders, from the window's root",
+        "Recent files, then every matching file"
+      ],
+      "default": "browse",
+      "description": "What the finder (`Mod+P`) opens on: `browse`, the folders from the window's root, or `search`, the recent files, then every file whose path matches. `Mod+U` in the finder switches.",
+      "section": "finder",
+      "x-expected": "one of \"browse\", \"search\""
+    },
+    "finder.showGitignored": {
+      "type": "boolean",
+      "default": false,
+      "description": "The finder also lists files ignored by git. Files matched by a `.ignore` file stay hidden, and so do `node_modules`, `target`, `dist`, `build`, `venv`, `site-packages` and `__pycache__`.",
+      "section": "finder",
+      "x-expected": "true or false"
+    },
+    "finder.showTrackedDotFolders": {
+      "type": "boolean",
+      "default": false,
+      "description": "The finder also lists dot folders holding a file tracked by git (`.github`, `.claude`…). Needs `git`.",
+      "section": "finder",
+      "x-expected": "true or false"
+    },
+    "finder.showDotFiles": {
+      "type": "boolean",
+      "default": false,
+      "description": "The finder also lists dot files (`.notes.md`). Dot folders stay hidden unless `finder.showTrackedDotFolders` shows them.",
+      "section": "finder",
+      "x-expected": "true or false"
+    },
+    "finder.extraExtensions": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^[^./\\\\\\s]+$"
+      },
+      "default": [],
+      "description": "More file extensions the finder lists besides markdown, without the dot, e.g. `[\"txt\", \"mdx\"]`.",
+      "section": "finder",
+      "x-expected": "a list of file extensions without the dot, e.g. [\"txt\", \"mdx\"]"
+    },
+    "app.restoreFolderTabs": {
+      "type": "boolean",
+      "default": true,
+      "description": "`pome folder` (and `pome` alone, for the current folder) reopens the tabs its window had when it last closed, each with its view and cursor.",
+      "section": "general",
+      "x-expected": "true or false"
+    },
+    "app.keepRunning": {
+      "type": "boolean",
+      "default": true,
+      "description": "Keep pome running when its last window closes (the macOS norm): the next `pome file.md` opens at once, the Dock icon and the menu bar open a new window. Quit (`Cmd+Q`) ends it.",
+      "section": "general",
+      "x-expected": "true or false"
+    },
+    "debug.perf": {
+      "type": "boolean",
+      "default": false,
+      "description": "Write startup phases and render timings to the log (Open Log Folder).",
+      "section": "debug",
+      "x-expected": "true or false"
+    }
+  }
+}

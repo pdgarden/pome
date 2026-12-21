@@ -1,7 +1,10 @@
 //! Settings (EDITOR_SPEC §11): `settings.json` (JSON with comments) in the
 //! OS config folder. **The typed defaults live here, in `DEFS`**: the app is
 //! right with no file, the JSON schema is generated from them, and the
-//! frontend receives every key resolved (file value or default).
+//! frontend receives every key resolved (file value or default). The schema
+//! is the one description the frontend reads; its validator
+//! (`app/src/settings-validate.ts`) must answer as `parse` does: both run
+//! the cases of `src-tauri/tests/settings-cases.json`.
 //!
 //! Keys are flat and dotted, like VS Code (`"editor.fontSize": 14`); nested
 //! objects (`"editor": { "fontSize": 14 }`) are accepted too.
@@ -17,7 +20,12 @@ pub const SCHEMA_FILE_NAME: &str = "settings.schema.json";
 #[derive(Debug, Clone, Copy)]
 pub enum Kind {
     Bool(bool),
-    Enum(&'static [&'static str], &'static str),
+    /// The values, one short label for each, the default.
+    Enum(
+        &'static [&'static str],
+        &'static [&'static str],
+        &'static str,
+    ),
     Number {
         min: f64,
         max: f64,
@@ -44,14 +52,55 @@ pub const THEMES: &[&str] = &[
     "solarized-dark",
 ];
 
+const THEME_LABELS: &[&str] = &[
+    "GitHub light or dark, following the OS",
+    "GitHub light",
+    "GitHub dark",
+    "Solarized light",
+    "Solarized dark",
+];
+
 /// The four views (EDITOR_SPEC §6).
 const VIEWS: &[&str] = &["editor", "rich", "split", "preview"];
+
+const VIEW_LABELS: &[&str] = &[
+    "The markdown source",
+    "Rendered as you write",
+    "Editor and preview side by side",
+    "The rendered document only",
+];
+
+/// The sections settings are grouped by (id, title), in display order.
+pub const SECTIONS: &[(&str, &str)] = &[
+    (GENERAL, "General"),
+    ("editor", "Editor"),
+    ("files", "Files"),
+    ("preview", "Preview"),
+    ("sync", "Scroll sync"),
+    ("rich", "Rich view"),
+    ("zen", "Zen mode"),
+    ("finder", "Finder"),
+    ("debug", "Debug"),
+];
+
+/// Section of the keys without a prefix, and of `app.*`.
+const GENERAL: &str = "general";
 
 #[derive(Debug, Clone, Copy)]
 pub struct Def {
     pub key: &'static str,
     pub kind: Kind,
     pub description: &'static str,
+}
+
+impl Def {
+    /// Its section in `SECTIONS`: the key's prefix.
+    pub fn section(&self) -> &'static str {
+        match self.key.split_once('.') {
+            None | Some(("app", _)) => GENERAL,
+            Some((prefix, _)) => prefix,
+        }
+    }
 }
 
 const MONOSPACE: &str =
@@ -61,13 +110,23 @@ const MONOSPACE: &str =
 pub const DEFS: &[Def] = &[
     Def {
         key: "theme",
-        kind: Kind::Enum(THEMES, "system"),
+        kind: Kind::Enum(THEMES, THEME_LABELS, "system"),
         description: "Color theme of the window, the editor and the preview. `system`: GitHub \
                       light or dark, following the OS appearance.",
     },
     Def {
         key: "defaultView",
-        kind: Kind::Enum(&["auto", "editor", "rich", "split", "preview"], "rich"),
+        kind: Kind::Enum(
+            &["auto", "editor", "rich", "split", "preview"],
+            &[
+                "Split in a wide window, else Rich",
+                "The markdown source",
+                "Rendered as you write",
+                "Editor and preview side by side",
+                "The rendered document only",
+            ],
+            "rich",
+        ),
         description: "View of a file opened for the first time (`--view` and the view remembered \
                       for the file win). `auto`: Split if the window is at least 1100 px wide, \
                       else Rich. Rich needs `rich.enabled` (else Editor).",
@@ -81,7 +140,15 @@ pub const DEFS: &[Def] = &[
     },
     Def {
         key: "tabBar",
-        kind: Kind::Enum(&["auto", "always", "never"], "auto"),
+        kind: Kind::Enum(
+            &["auto", "always", "never"],
+            &[
+                "Hidden while the window has a single tab",
+                "Always shown",
+                "Never shown",
+            ],
+            "auto",
+        ),
         description: "Tab bar at the top of the window. `auto`: hidden while the window has a \
                       single tab.",
     },
@@ -149,7 +216,16 @@ pub const DEFS: &[Def] = &[
     },
     Def {
         key: "editor.renderWhitespace",
-        kind: Kind::Enum(&["none", "boundary", "trailing", "all"], "trailing"),
+        kind: Kind::Enum(
+            &["none", "boundary", "trailing", "all"],
+            &[
+                "Never",
+                "Except single spaces between words",
+                "Only at the end of lines",
+                "Everywhere",
+            ],
+            "trailing",
+        ),
         description: "Show spaces and tabs as faint marks: never, except single spaces between \
                       words (`boundary`), only at the end of lines (`trailing`: the two spaces of \
                       a hard line break), or everywhere.",
@@ -183,7 +259,11 @@ pub const DEFS: &[Def] = &[
     },
     Def {
         key: "editor.cursorBlinking",
-        kind: Kind::Enum(&["blink", "smooth", "solid"], "blink"),
+        kind: Kind::Enum(
+            &["blink", "smooth", "solid"],
+            &["Blinks", "Fades in and out", "Doesn't blink"],
+            "blink",
+        ),
         description: "Cursor animation. With the OS's reduced motion on, the cursor is solid.",
     },
     Def {
@@ -236,7 +316,15 @@ pub const DEFS: &[Def] = &[
     },
     Def {
         key: "files.autoSave",
-        kind: Kind::Enum(&["off", "onFocusChange", "afterDelay"], "off"),
+        kind: Kind::Enum(
+            &["off", "onFocusChange", "afterDelay"],
+            &[
+                "Never",
+                "When the window loses focus",
+                "A delay after the last change",
+            ],
+            "off",
+        ),
         description: "Save automatically: never, when the window loses focus, or \
                       `files.autoSaveDelay` after the last change.",
     },
@@ -270,7 +358,15 @@ pub const DEFS: &[Def] = &[
     },
     Def {
         key: "preview.codeMode",
-        kind: Kind::Enum(&["scroll", "wrap", "wide"], "scroll"),
+        kind: Kind::Enum(
+            &["scroll", "wrap", "wide"],
+            &[
+                "Long lines scroll inside the block",
+                "Long lines wrap",
+                "The block grows to the free width",
+            ],
+            "scroll",
+        ),
         description: "Code blocks in the preview: long lines scroll inside the block, wrap, or \
                       the block grows to the free width. `w` in the preview cycles it.",
     },
@@ -307,7 +403,11 @@ pub const DEFS: &[Def] = &[
     },
     Def {
         key: "preview.remoteImages",
-        kind: Kind::Enum(&["allow", "block"], "allow"),
+        kind: Kind::Enum(
+            &["allow", "block"],
+            &["Load them", "Placeholders, and a banner to load them"],
+            "allow",
+        ),
         description: "Remote images in the preview (badges, screenshots): `allow` loads them, \
                       `block` shows placeholders and a banner to load them for this document. \
                       They are the only network requests pome makes.",
@@ -346,7 +446,14 @@ pub const DEFS: &[Def] = &[
     },
     Def {
         key: "finder.defaultMode",
-        kind: Kind::Enum(&["browse", "search"], "browse"),
+        kind: Kind::Enum(
+            &["browse", "search"],
+            &[
+                "The folders, from the window's root",
+                "Recent files, then every matching file",
+            ],
+            "browse",
+        ),
         description: "What the finder (`Mod+P`) opens on: `browse`, the folders from the \
                       window's root, or `search`, the recent files, then every file whose \
                       path matches. `Mod+U` in the finder switches.",
@@ -404,7 +511,7 @@ impl Kind {
     pub fn default_value(&self) -> Value {
         match *self {
             Kind::Bool(b) => json!(b),
-            Kind::Enum(_, d) | Kind::Text(d) | Kind::Trigger(d) => json!(d),
+            Kind::Enum(_, _, d) | Kind::Text(d) | Kind::Trigger(d) => json!(d),
             Kind::Number { default, .. } => json!(default),
             Kind::Columns | Kind::Extensions => json!([]),
             Kind::Views(d) => json!(d),
@@ -414,7 +521,7 @@ impl Kind {
     fn accepts(&self, v: &Value) -> bool {
         match *self {
             Kind::Bool(_) => v.is_boolean(),
-            Kind::Enum(values, _) => v.as_str().is_some_and(|s| values.contains(&s)),
+            Kind::Enum(values, ..) => v.as_str().is_some_and(|s| values.contains(&s)),
             Kind::Number { min, max, .. } => v.as_f64().is_some_and(|n| n >= min && n <= max),
             Kind::Text(_) => v.as_str().is_some_and(|s| !s.trim().is_empty()),
             Kind::Trigger(_) => v.as_str().is_some_and(|s| {
@@ -442,7 +549,7 @@ impl Kind {
     fn expected(&self) -> String {
         match *self {
             Kind::Bool(_) => "true or false".into(),
-            Kind::Enum(values, _) => format!("one of {}", quoted_list(values)),
+            Kind::Enum(values, ..) => format!("one of {}", quoted_list(values)),
             Kind::Number { min, max, .. } => format!("a number from {min} to {max}"),
             Kind::Text(_) => "a non-empty string".into(),
             Kind::Trigger(_) => "2 or 3 characters without spaces, or \"\" (off)".into(),
@@ -558,14 +665,29 @@ pub fn parse(text: &str) -> Parsed {
                 parsed.values.insert(key, value);
             }
             Some(d) => parsed.warnings.push(format!(
-                "\"{key}\": expected {}, got {value}; using {}",
+                "\"{key}\": expected {}, got {}; using {}",
                 d.kind.expected(),
-                d.kind.default_value()
+                show(&value),
+                show(&d.kind.default_value())
             )),
             None => parsed.warnings.push(format!("unknown setting \"{key}\"")),
         }
     }
     parsed
+}
+
+/// A value in a message: compact JSON, with numbers written plainly (`14`,
+/// not `14.0`), so the frontend can word them the same way.
+fn show(v: &Value) -> String {
+    match v {
+        Value::Number(n) => n.as_f64().map_or_else(|| n.to_string(), |f| f.to_string()),
+        Value::Array(a) => format!("[{}]", a.iter().map(show).collect::<Vec<_>>().join(",")),
+        Value::Object(o) => {
+            let members = o.iter().map(|(k, v)| format!("{}:{}", json!(k), show(v)));
+            format!("{{{}}}", members.collect::<Vec<_>>().join(","))
+        }
+        v => v.to_string(),
+    }
 }
 
 /// `parse`, with the pre-0.3 theme settings translated first (in memory:
@@ -604,7 +726,9 @@ fn flatten(prefix: &str, obj: Map<String, Value>, out: &mut Vec<(String, Value)>
 }
 
 /// JSON schema of `settings.json`, generated from `DEFS` (completion in
-/// pome's editor; other editors through `"$schema"`).
+/// pome's editor; other editors through `"$schema"`). pome's own keywords,
+/// which other editors ignore: `sections` (in order) and each setting's
+/// `section`, `x-expected` (what the messages say it takes).
 pub fn schema() -> Value {
     let mut props = Map::new();
     props.insert("$schema".into(), json!({ "type": "string" }));
@@ -614,9 +738,10 @@ pub fn schema() -> Value {
             Kind::Bool(_) => {
                 p.insert("type".into(), json!("boolean"));
             }
-            Kind::Enum(values, _) => {
+            Kind::Enum(values, labels, _) => {
                 p.insert("type".into(), json!("string"));
                 p.insert("enum".into(), json!(values));
+                p.insert("enumDescriptions".into(), json!(labels));
             }
             Kind::Number { min, max, .. } => {
                 p.insert("type".into(), json!("number"));
@@ -626,6 +751,7 @@ pub fn schema() -> Value {
             Kind::Text(_) => {
                 p.insert("type".into(), json!("string"));
                 p.insert("minLength".into(), json!(1));
+                p.insert("pattern".into(), json!(r"\S"));
             }
             Kind::Trigger(_) => {
                 p.insert("type".into(), json!("string"));
@@ -647,19 +773,28 @@ pub fn schema() -> Value {
             }
             Kind::Views(_) => {
                 p.insert("type".into(), json!("array"));
-                p.insert("items".into(), json!({ "type": "string", "enum": VIEWS }));
+                p.insert(
+                    "items".into(),
+                    json!({ "type": "string", "enum": VIEWS, "enumDescriptions": VIEW_LABELS }),
+                );
                 p.insert("minItems".into(), json!(1));
                 p.insert("uniqueItems".into(), json!(true));
             }
         }
         p.insert("default".into(), d.kind.default_value());
         p.insert("description".into(), json!(d.description));
+        p.insert("section".into(), json!(d.section()));
+        p.insert("x-expected".into(), json!(d.kind.expected()));
         props.insert(d.key.into(), Value::Object(p));
     }
     json!({
         "$schema": "http://json-schema.org/draft-07/schema#",
         "title": "pome settings",
         "type": "object",
+        "sections": SECTIONS
+            .iter()
+            .map(|(id, title)| json!({ "id": id, "title": title }))
+            .collect::<Vec<_>>(),
         "properties": props,
     })
 }
@@ -993,9 +1128,82 @@ mod tests {
     fn schema_lists_every_setting() {
         let s = schema();
         for d in DEFS {
-            assert_eq!(s["properties"][d.key]["default"], d.kind.default_value());
+            let p = &s["properties"][d.key];
+            assert_eq!(p["default"], d.kind.default_value());
+            let section = p["section"].as_str().unwrap();
+            assert!(
+                SECTIONS.iter().any(|(id, _)| *id == section),
+                "{}: section {section}",
+                d.key
+            );
+            for e in [p, &p["items"]] {
+                let Some(values) = e["enum"].as_array() else {
+                    continue;
+                };
+                let labels = e["enumDescriptions"].as_array().unwrap();
+                assert_eq!(labels.len(), values.len(), "{}: one label a value", d.key);
+                assert!(labels.iter().all(|l| l.as_str() != Some("")), "{}", d.key);
+            }
         }
         assert_eq!(s["properties"]["theme"]["enum"], json!(THEMES));
+        assert_eq!(s["properties"]["theme"]["section"], "general");
+        assert_eq!(s["properties"]["app.keepRunning"]["section"], "general");
+        for (id, title) in SECTIONS {
+            assert!(!title.is_empty());
+            assert!(DEFS.iter().any(|d| d.section() == *id), "{id}: empty");
+        }
+    }
+
+    /// `tests/settings-schema.json`: the schema the frontend tests validate
+    /// with. `UPDATE_SCHEMA=1 cargo test -p pome schema_file` rewrites it.
+    #[test]
+    fn schema_file_is_current() {
+        let mut s = schema();
+        // Its default depends on the platform.
+        s["properties"]["app.keepRunning"]["default"] = json!(true);
+        let text = serde_json::to_string_pretty(&s).unwrap() + "\n";
+        let path = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/settings-schema.json");
+        if std::env::var_os("UPDATE_SCHEMA").is_some() {
+            std::fs::write(&path, &text).unwrap();
+        }
+        let current = std::fs::read_to_string(&path).unwrap_or_default();
+        assert!(
+            current.replace("\r\n", "\n") == text,
+            "stale: UPDATE_SCHEMA=1 cargo test -p pome schema_file"
+        );
+    }
+
+    /// The cases shared with `app/src/settings-validate.test.ts`.
+    #[test]
+    fn shared_cases() {
+        let cases: Vec<Value> =
+            serde_json::from_str(include_str!("../tests/settings-cases.json")).unwrap();
+        for c in &cases {
+            let name = c["name"].as_str().unwrap();
+            let p = parse(c["text"].as_str().unwrap());
+            let problems = c["problems"].as_array().unwrap();
+            let expected: Vec<&str> = problems
+                .iter()
+                .map(|x| x["message"].as_str().unwrap())
+                .collect();
+            let got: Vec<&str> = p.error.iter().chain(&p.warnings).map(|m| &**m).collect();
+            assert_eq!(got, expected, "{name}");
+            for x in problems {
+                match x["key"].as_str() {
+                    None => assert!(p.error.is_some(), "{name}"),
+                    Some(key) => {
+                        let severity = match def(key) {
+                            Some(d) => {
+                                assert_eq!(p[key], d.kind.default_value(), "{name}");
+                                "error"
+                            }
+                            None => "warning",
+                        };
+                        assert_eq!(x["severity"], severity, "{name}");
+                    }
+                }
+            }
+        }
     }
 
     #[test]

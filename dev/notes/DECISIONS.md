@@ -35,3 +35,9 @@
 - 2026-12-21 · 37 · Rust says which config file a document is (`configFile` on open and on save, real paths compared), `settingsPath` dropped from the page · links, dotfiles opened directly and Save As covered in one place · E §4.2
 - 2026-12-21 · 37 · A dangling `settings.json` / `keybindings.json` link is an error everywhere (load, open, toggles); a link to a dangling link now keeps both on save · E §11
 - 2026-12-21 · 37 · Completing a key that already has its `:` inserts the key only · replacing the closing quote would otherwise leave two values · E §11
+- 2026-12-21 · 38 · A setting's section is derived from its key prefix (`Def::section`), not a field; `app.*` goes under General · can't disagree with the key, a test refuses a prefix missing from `SECTIONS` · E §11
+- 2026-12-21 · 38 · Schema keywords: `sections`, `section`, `x-expected` are pome's; no `x-kind`: standard keywords say it all (`Text` gains `pattern: \S`, so other editors refuse blank strings too) · E §11
+- 2026-12-21 · 38 · The frontend validator parses by hand on UTF-8 bytes, a port of `jsonc.rs` + `serde_json` · Lezer / `JSON.parse` give neither Rust's messages nor its positions; 60 000 mutated files compared, only the 17th digit of huge numbers differs
+- 2026-12-21 · 38 · Messages write numbers plainly (`using 14`, was `14.0`) · JavaScript can't tell `14.0` from `14`
+- 2026-12-21 · 38 · Shared fixtures in `src-tauri/tests/`: `settings-cases.json` (by hand) and `settings-schema.json` (generated, a Rust test fails when stale) · vitest checks against the real schema
+- 2026-12-21 · 38 · The validator answers as `parse`, without the pre-0.3 theme translation (`parse_current`): an old value like `"theme": "dark"` is reported · the file is rewritten at startup, the new name is what to type
