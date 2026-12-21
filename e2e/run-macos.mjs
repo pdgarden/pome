@@ -40,6 +40,7 @@ const ORDER = [
   'settings-change',
   'settings-modified',
   'settings-defaults',
+  'settings-toggles',
   'rich-views',
   'rich-edit',
 ];

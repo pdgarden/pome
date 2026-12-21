@@ -122,6 +122,42 @@ export function previewPrefs(s: Settings): PreviewPrefs {
   };
 }
 
+/** The settings with a toggle of their own that change how the editor draws the text (§11). */
+export type DisplayToggle =
+  | 'editor.softWrap'
+  | 'editor.lineNumbers'
+  | 'editor.headingSizes'
+  | 'editor.renderWhitespace'
+  | 'rich.revealAll';
+
+const DISPLAY_LABEL: Record<DisplayToggle, string> = {
+  'editor.softWrap': 'Word wrap',
+  'editor.lineNumbers': 'Line numbers',
+  'editor.headingSizes': 'Heading sizes',
+  'editor.renderWhitespace': 'Whitespace',
+  'rich.revealAll': 'All markers',
+};
+
+/** A toggle's state, as the View menu checks it: for whitespace, `all`. */
+export function displayOn(s: Settings, key: DisplayToggle): boolean {
+  return key === 'editor.renderWhitespace' ? s[key] === 'all' : s[key];
+}
+
+/** The value a toggle writes: whitespace goes `all` ↔ `trailing`, from `none` / `boundary` to `all`. */
+export function toggledDisplay(s: Settings, key: DisplayToggle): boolean | WhitespaceMode {
+  const on = !displayOn(s, key);
+  return key === 'editor.renderWhitespace' ? (on ? 'all' : 'trailing') : on;
+}
+
+/** The status bar's words after a toggle; says where it shows if `view` doesn't show it. */
+export function displayHint(s: Settings, key: DisplayToggle, view: View): string {
+  const value = s[key];
+  const state = typeof value === 'string' ? value : value ? 'on' : 'off';
+  const rich = key === 'rich.revealAll';
+  const seen = rich ? view === 'rich' : view === 'editor' || view === 'split';
+  return `${DISPLAY_LABEL[key]}: ${state}${seen ? '' : ` (in ${rich ? 'Rich' : 'the Editor'})`}`;
+}
+
 const CODE_MODES: readonly CodeMode[] = ['scroll', 'wrap', 'wide'];
 
 /** The next code block mode of `w`: scroll → wrap → wide (RENDERING_SPEC §7). */

@@ -69,3 +69,6 @@
 - 2026-12-21 · 43 · `jsonc::remove_key` follows dotted paths (all occurrences) and removes an object it empties, unless a comment is left in it · comments are the user's · E §11
 - 2026-12-21 · 43 · An empty group (`"preview": {}`) is no longer an unknown setting, in both validators · a reset can leave one holding only comments · E §11
 - 2026-12-21 · 43 · A reset setting leaves the list at once and the pick stays open, in both commands · as flipping a boolean in Change Setting; several resets in a row · E §11
+- 2026-12-21 · 44 · Toggles are check items of the View menu (word wrap and scroll sync too, "Toggle" dropped from their labels), sent with the views' checks · the menu had it already · E §11
+- 2026-12-21 · 44 · The display toggles share one function (`toggleDisplay`); the hint adds "(in the Editor)" / "(in Rich)" when the view doesn't show the setting · Rich is the default view, line numbers would seem to do nothing · E §11
+- 2026-12-21 · 44 · Only the four planned toggles · no other one recorded from 41's owner check (nothing in `FEEDBACK.md`); the rest stays in Change Setting

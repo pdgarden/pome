@@ -8,9 +8,10 @@
 //! the items get them as accelerators (in place). The page sees a key first
 //! (WebKit hands key equivalents to the web content before the menu), so the
 //! keybinding dispatcher still decides; the menu only fires for keys the
-//! page left alone. Check items (the views and Zen, §6) show the focused
-//! window's state, which it sends with `set_menu_checks`; View → Rich is in
-//! the menu only while that state lists it (setting `rich.enabled`, Rich §3).
+//! page left alone. Check items (the views, Zen §6, the settings' toggles
+//! §11) show the focused window's state, which it sends with
+//! `set_menu_checks`; View → Rich and Reveal All Markers are in the menu only
+//! while that state lists them (setting `rich.enabled`, Rich §3).
 //! Clipboard items stay native (`copy:`…), so they work in
 //! the editor, the preview and dialogs alike.
 
@@ -25,7 +26,7 @@ use tauri::{AppHandle, Emitter, Manager, Wry};
 pub enum Entry {
     /// A command id and its menu label.
     Cmd(&'static str, &'static str),
-    /// A command with a checkmark (the focused window's view, Zen).
+    /// A command with a checkmark (the focused window's view, Zen, a setting).
     Check(&'static str, &'static str),
     Sep,
     /// An AppKit item (About, Services, Hide, Copy…).
@@ -52,8 +53,9 @@ pub enum Native {
 
 use Entry::{Check, Cmd, Native as N, Recent, Sep};
 
-/// View → Rich: shown only while the focused window's checks list it.
-const RICH_ID: &str = "view.rich";
+/// The View items of Rich, in menu order: shown only while the focused
+/// window's checks list them.
+const RICH_IDS: [&str; 2] = ["view.rich", "rich.toggleRevealAll"];
 
 /// Our Quit (asks once for every window, `quit.rs`).
 pub const QUIT_ID: &str = "app.quit";
@@ -187,15 +189,19 @@ pub fn model() -> Vec<(&'static str, Vec<Entry>)> {
                 Cmd("palette.open", "Command Palette…"),
                 Sep,
                 Check("view.editor", "Editor"),
-                Check(RICH_ID, "Rich"),
+                Check("view.rich", "Rich"),
                 Check("view.split", "Split"),
                 Check("view.preview", "Preview"),
                 Check("view.toggleZen", "Zen"),
                 Cmd("view.swapSides", "Swap Editor and Preview"),
                 Cmd("view.toggleOrientation", "Toggle Split Orientation"),
                 Sep,
-                Cmd("view.toggleScrollSync", "Toggle Scroll Sync"),
-                Cmd("view.toggleWordWrap", "Toggle Word Wrap"),
+                Check("view.toggleScrollSync", "Scroll Sync"),
+                Check("view.toggleWordWrap", "Word Wrap"),
+                Check("view.toggleLineNumbers", "Line Numbers"),
+                Check("view.toggleHeadingSizes", "Heading Sizes"),
+                Check("view.toggleWhitespace", "Whitespace"),
+                Check("rich.toggleRevealAll", "Reveal All Markers in Rich"),
                 Cmd("view.toggleStatusBar", "Toggle Status Bar"),
                 Sep,
                 Cmd("view.zoomIn", "Zoom In"),
@@ -277,8 +283,8 @@ struct Keys {
     checked: HashMap<String, bool>,
     /// File → Open Recent (refilled by `refresh_recent`).
     recent: Option<Submenu<Wry>>,
-    /// View → Rich, its menu and position, and whether it is in the menu.
-    rich: Option<RichItem>,
+    /// The `RICH_IDS` items: their menu and position, and whether they are in it.
+    rich: Vec<RichItem>,
 }
 
 struct RichItem {
@@ -293,7 +299,7 @@ struct Built {
     items: Vec<MenuItem<Wry>>,
     checks: Vec<CheckMenuItem<Wry>>,
     recent: Option<Submenu<Wry>>,
-    rich: Option<RichItem>,
+    rich: Vec<RichItem>,
     /// The Window and Help submenus.
     special: Vec<Submenu<Wry>>,
 }
@@ -305,7 +311,7 @@ fn build(app: &AppHandle) -> tauri::Result<Built> {
     let mut checks = Vec::new();
     let mut special = Vec::new();
     let mut recent = None;
-    let mut rich = None;
+    let mut rich = Vec::new();
     for (title, entries) in model() {
         let sub = Submenu::new(app, title, true)?;
         for (position, e) in entries.into_iter().enumerate() {
@@ -319,8 +325,8 @@ fn build(app: &AppHandle) -> tauri::Result<Built> {
                 Check(id, label) => {
                     let item = CheckMenuItem::with_id(app, id, label, true, false, None::<&str>)?;
                     sub.append(&item)?;
-                    if id == RICH_ID {
-                        rich = Some(RichItem {
+                    if RICH_IDS.contains(&id) {
+                        rich.push(RichItem {
                             menu: sub.clone(),
                             item: item.clone(),
                             position,
@@ -384,7 +390,7 @@ pub fn install(app: &AppHandle) -> tauri::Result<()> {
         special,
     } = build(app)?;
     // Out of the menu until a window has Rich on.
-    if let Some(r) = rich.as_mut() {
+    for r in &mut rich {
         r.menu.remove(&r.item)?;
         r.shown = false;
     }
@@ -551,8 +557,8 @@ pub fn set_menu_keys(
     Ok(())
 }
 
-/// The checkmarks of the focused window (§6): its view and Zen, sent when
-/// they change and when it gains focus.
+/// The checkmarks of the focused window (§6, §11): its view, Zen and the
+/// settings' toggles, sent when they change and when it gains focus.
 #[tauri::command]
 pub fn set_menu_checks(
     state: tauri::State<'_, MenuKeys>,
@@ -562,8 +568,9 @@ pub fn set_menu_checks(
         return Ok(());
     }
     let mut current = state.0.lock().unwrap_or_else(PoisonError::into_inner);
-    if let Some(r) = current.rich.as_mut() {
-        let want = checks.contains_key(RICH_ID);
+    // In menu order: an item's position counts the ones before it.
+    for r in &mut current.rich {
+        let want = checks.contains_key(r.item.id().as_ref());
         if want != r.shown {
             let done = if want {
                 r.menu.insert(&r.item, r.position)

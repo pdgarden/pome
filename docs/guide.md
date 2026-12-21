@@ -135,7 +135,11 @@ Rich settings: `rich.enabled` (on), `rich.slashMenu` (the `/` menu, on), `rich.r
 
 ## Settings
 
-**pome → Settings…** (`⌘,`) opens `settings.json` in a tab: JSON with comments, applied when saved. **pome → Default Settings** lists every setting with its description and default, in a read-only tab. Wrong values are reported and replaced by their default.
+There are two ways to change a setting: pick it from a list, or edit the file `settings.json`. Both write the same file, and your comments in it are kept.
+
+**From a list.** **pome → Change Setting…** lists every setting with its value and description; type to filter. `Return` turns an on / off setting over, or asks for the new value. The change applies at once.
+
+**In the file.** **pome → Settings…** (`⌘,`) opens `settings.json` in a tab: JSON with comments. Changes apply when you save (`⌘S`), never by auto save.
 
 ```jsonc
 {
@@ -145,6 +149,31 @@ Rich settings: `rich.enabled` (on), `rich.slashMenu` (the `/` menu, on), `rich.r
   "files.autoSaveDelay": 3000, // milliseconds after the last change
 }
 ```
+
+- Start typing a name to get the list of settings; the one you pick is written with its default value, ready to be replaced. `editor.fontFamily` suggests the fonts installed on your Mac.
+- A mistake is underlined as you type; point at it to see what is wrong. Until it is fixed, the default is used. Point at a setting's name for its description, its values and its default.
+- If the file is a symbolic link (settings kept in a dotfiles repository), pome writes to the file it points to and leaves the link in place.
+
+**Finding your way back.**
+
+| Menu **pome** | |
+|---|---|
+| Default Settings | every setting with its description and default, in a read-only tab |
+| Modified Settings | the settings you changed: `Return` goes to the line in the file, `⌘⌫` puts the default back |
+| Reset Setting to Default… | the same list, `Return` puts the default back |
+
+**Toggles.** These settings have their own command, in the **View** menu (checked when on) and in the palette:
+
+| View menu | Command | |
+|---|---|---|
+| Scroll Sync | `view.toggleScrollSync` | the editor and the preview scroll together |
+| Word Wrap | `view.toggleWordWrap` | `⌥Z` |
+| Line Numbers | `view.toggleLineNumbers` | |
+| Heading Sizes | `view.toggleHeadingSizes` | larger headings in the Editor |
+| Whitespace | `view.toggleWhitespace` | every space and tab drawn, or only those ending a line |
+| Reveal All Markers in Rich | `rich.toggleRevealAll` | the markdown markers always shown in Rich |
+
+Word wrap, line numbers, heading sizes and whitespace change the Editor (and Split), not Rich. To give a toggle a key, add it to `keybindings.json` (below): `{ "key": "cmd+alt+l", "command": "view.toggleLineNumbers" }`.
 
 ## Keyboard shortcuts
 
