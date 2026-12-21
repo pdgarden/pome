@@ -21,4 +21,13 @@
 | `dev/notes/decisions/phase-8.5.md` | P1–P3, gate 0.3 |
 | `dev/notes/decisions/phase-9.md` | gate 8.5, F1–F4, gate 0.4 |
 
-## Current phase (Phase 10)
+## Current phase (Phase 9.5)
+
+- 2026-12-21 · plan · Settings become Phase 9.5 → `0.5.0` (37–44), before Windows / Linux, renumbered 45–47 · owner: fix and ease settings first; bug fixes ship with it (no 0.4.1) · `dev/PLAN.md`
+- 2026-12-21 · plan · No settings form page: `settings.json` made pleasant + a Change Setting quick pick · developer users, ~60 settings, high ongoing cost; revisit if non-developers come or past ~100 settings · E §11
+- 2026-12-21 · plan · No auto save for `settings.json` / `keybindings.json`: applied on `Mod+S` or an outside change · a half-typed value was saved, failed and toasted (B2) · E §4.2, §11
+- 2026-12-21 · plan · Settings errors as squiggles in the editor; a toast only for outside changes or at launch, replaced / removed with the problems · the owner edits in pome; the toast never left (B1) · E §10, §11
+- 2026-12-21 · plan · An invalid value still falls back to the default, not the last valid value · with no auto save it rarely reaches a save; simpler, the squiggle says why · E §11
+- 2026-12-21 · plan · Own toggles only for line numbers, heading sizes, whitespace (`all` ↔ `trailing`), `rich.revealAll`; others via Change Setting, more if the owner's use shows them · owner unsure which 5–10 matter · E §11
+- 2026-12-21 · plan · The schema carries sections and enum labels (`section`, `enumDescriptions`) and both validators share one fixture · one description for lint, completion, quick pick and the defaults tab · E §11
+- 2026-12-21 · plan · Phase 9.5 on the local branch `feat/settings`, one commit per step, never pushed without the owner's approval · owner · `AGENTS.md`

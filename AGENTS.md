@@ -1,6 +1,6 @@
 # pome — notes for coding agents
 
-pome is a fast, offline desktop markdown editor: CodeMirror 6 source editor + live preview (a port of the `mdv` viewer in a same-origin iframe), Tauri 2 shell, and a pure Rust renderer (`pome-render`, comrak + ammonia). macOS first (first release, 0.1); the Rich view (rendered editing, `dev/spec/RICH_SPEC.md`) is Phase 8, the finder (`dev/spec/FINDER_SPEC.md`) Phase 9, Windows / Linux hardening Phase 10.
+pome is a fast, offline desktop markdown editor: CodeMirror 6 source editor + live preview (a port of the `mdv` viewer in a same-origin iframe), Tauri 2 shell, and a pure Rust renderer (`pome-render`, comrak + ammonia). macOS first (first release, 0.1); the Rich view (rendered editing, `dev/spec/RICH_SPEC.md`) is Phase 8, the finder (`dev/spec/FINDER_SPEC.md`) Phase 9, settings Phase 9.5, Windows / Linux hardening Phase 10.
 
 `CLAUDE.md` only imports this file (`@AGENTS.md`): edit this one.
 
@@ -75,6 +75,7 @@ docs/                   user documentation (from step 31)
 - **Trunk-based**: `main` is always green and releasable. Work on short-lived branches `feat/…`, `fix/…`, `docs/…`, `chore/…`, merged by PR (squash) so CI runs before `main`. `main` is protected: every change, even a one-line status fix, goes through a PR (a `docs/…` branch).
 - **Exception, Phase 8 (Rich view) and Phase 8.5 (polish → `0.3.0`)**: each phase lives on one local branch (`feat/rich-view`, then `feat/phase-8.5`, from the briefs to the review gate), one commit per step (fix-ups as extra commits) that includes the `dev/PROGRESS.md` update; no PR per step. Before each commit run `npm run ci:local` (the CI `checks` + `macos` jobs; `-- --visual` adds the baselines). The branch is **never pushed**: at the gate the owner recreates its history on a new branch, which alone is pushed and reaches `main` by one PR, not squashed (rebase or merge, so each step stays a commit).
 - **Phase 9 (finder → `0.4.0`)**: all its steps go on one feature branch, created by the owner: one commit per step, including the `dev/PROGRESS.md` update, no PR per step, `npm run ci:local` before each commit. It reaches `main` by one PR once the owner is happy with the phase (review gate).
+- **Phase 9.5 (settings → `0.5.0`, steps 37–44)**: one local branch `feat/settings`, made from `main` (the briefs are its first commit): one commit per step (fix-ups as extra commits), including the `dev/PROGRESS.md` update, no PR per step, `npm run ci:local` before each commit. The branch is **never pushed without the owner's explicit approval**: at the gate its history is rewritten one commit per step, then Claude asks before pushing it and opening the one PR to `main` (rebase or merge, not squashed).
 - **Conventional Commits**: `type(scope): summary` (imperative, lower case, no final period).
   - Types: `feat` `fix` `perf` `refactor` `docs` `test` `build` `ci` `chore`.
   - Scopes (optional): `editor`, `preview`, `render`, `files`, `cli`, `app`, `settings`, `bench`, `dev`.

@@ -6,7 +6,7 @@ Living state of the implementation. Start every session with:
 
 ## Next step
 
-**Write Phase 10 briefs** (Windows & Linux, steps 37–39): no brief exists yet, so follow step 2 of the procedure below (briefs from `dev/plan/_TEMPLATE.md`, show them to the owner, stop).
+**Step 37**, settings fixes (`dev/plan/37-settings-fixes.md`), on the local branch `feat/settings` (`AGENTS.md` → Git conventions: never pushed without the owner's approval).
 
 ## Sources of truth
 
@@ -14,7 +14,7 @@ Each fact lives in one file. When files disagree, the owner below wins; fix the 
 
 | File | Owns | Updated when | Read |
 |---|---|---|---|
-| `dev/spec/EDITOR_SPEC.md`, `dev/spec/RENDERING_SPEC.md`, `dev/spec/RICH_SPEC.md` (Rich view, Phase 8), `dev/spec/FINDER_SPEC.md` (finder, Phase 9) | target behavior | a decision changes behavior: **edit the spec itself** (it always describes the app as intended, never a stale wish) | sections listed in the brief |
+| `dev/spec/EDITOR_SPEC.md`, `dev/spec/RENDERING_SPEC.md`, `dev/spec/RICH_SPEC.md` (Rich view, Phase 8), `dev/spec/FINDER_SPEC.md` (finder, Phase 9); settings: `EDITOR_SPEC.md` §11 (Phase 9.5) | target behavior | a decision changes behavior: **edit the spec itself** (it always describes the app as intended, never a stale wish) | sections listed in the brief |
 | `dev/PLAN.md` | step list, order, dependencies, sizes, backlog | the plan changes (a step added / split / moved: update the **Steps** table here too) | every session |
 | `dev/PROGRESS.md` (this file) | status, next step, blockers, open follow-ups, log | every session. Status lives **only** here | every session |
 | `dev/plan/NN-*.md` | scope of one step + its owner check list | written before its phase starts, frozen once the step is done | its own step |
@@ -73,7 +73,16 @@ Status: `todo` · `in progress` · `done` · `blocked` · `skipped`. Rows of fin
 | — | **Review gate Phase 8.5**: owner use, gate PR with CI baselines, `v0.3.0` | | done | 2026-12-12 | `chore(release): v0.3.0` (#16) |
 | F1–F4 | **Phase 9**: finder (backend, popup replacing Quick Open, creation, Browse / Search modes, `.pomeignore` + `pome --suggest-ignore`, dot files), owner checks done | `dev/plan/F1`–`F4` | done | 2026-12-19 | `fix(files): folder preview follows all files` |
 | — | **Review gate Phase 9**: daily use by the owner, `v0.4.0` | | done | 2026-12-19 | `chore(release): v0.4.0` (#21) |
-| 37–39 | **Phase 10**: Windows & Linux hardening, CI / E2E, packaging | — | todo | | |
+| 37 | **Phase 9.5**: settings fixes (toast, no auto save, completion quotes, symlinks) | `dev/plan/37` | todo | | |
+| 38 | Schema sections / labels, frontend validator | `dev/plan/38` | todo | | |
+| 39 | Lint + hover in `settings.json` / `keybindings.json`, toast only from outside | `dev/plan/39` | todo | | |
+| 40 | Better completion (values, fonts, languages, views) | `dev/plan/40` | todo | | |
+| 41 | "Change Setting…" quick pick | `dev/plan/41` | todo | | |
+| 42 | "Open Default Settings", short new `settings.json` | `dev/plan/42` | todo | | |
+| 43 | Show Modified Settings, Reset Setting to Default | `dev/plan/43` | todo | | |
+| 44 | Common toggles, settings guide | `dev/plan/44` | todo | | |
+| — | **Review gate Phase 9.5**: owner use, history rewritten, push / PR only with the owner's approval, `v0.5.0` | | todo | | |
+| 45–47 | **Phase 10**: Windows & Linux hardening, CI / E2E, packaging (were 37–39) | — | todo | | |
 
 Backlog items pulled into a release get a row here (e.g. `B1`) placed where they'll be done.
 
@@ -85,7 +94,7 @@ Nothing.
 
 One line each, with the step that should handle it (or `?`). Removed when done.
 
-- `pome --suggest-ignore` prints nothing on Windows release builds (no console, `windows_subsystem`) → 37.
+- `pome --suggest-ignore` prints nothing on Windows release builds (no console, `windows_subsystem`) → 45.
 - Finder opened on the home folder: `~/Library` fills the index (`~/work` not found by Fuzzy) and keeps the watcher busy (3–69 % CPU) → accepted by the owner, don't fix unless asked.
 - Finder: a hidden file named in full in Fuzzy mode (`ideas.txt`, no `/`) shows nothing, and no create row either; only Browse finds it (§4.1) → `?`.
 - Finder: changes inside a linked folder that leads outside the root aren't watched (as Quick Open) → `?`.
@@ -97,9 +106,9 @@ One line each, with the step that should handle it (or `?`). Removed when done.
 - Print (WebKit limits): no code block backgrounds, a heading can end a page → accept or revisit after 0.1.
 - Raw HTML can forge `class="code"` / `data-*` (treated as hints only); single-line `$$x$$` renders inline → `?`.
 - Scroll sync maps top-level blocks only (linear inside long lists / tables) → revisit if the owner sees drift.
-- Settings / keybindings errors have no inline diagnostics (toast with lines; needs `@codemirror/lint` + Rust positions) → backlog.
+- Settings / keybindings errors have no inline diagnostics (toast with lines; needs `@codemirror/lint` + Rust positions) → 39.
 - A new window with keep running (no window open) paints the editor in ~300 ms vs the §13 150 ms (new tab: 35 ms) → pre-warmed window (MAY, backlog) if the owner wants it.
-- WebKitGTK typing / IME / scroll unchecked → owner's VM list (brief 32 Owner check), else 37.
+- WebKitGTK typing / IME / scroll unchecked → owner's VM list (brief 32 Owner check), else 45.
 - Rich: tables / `$$` inside list items or quotes stay styled source (only top-level render blocks drawn) → owner's call after 34's check.
 - E2E `crash-backup` timed out once in a full run (36), passed alone twice → watch.
 - Rich: ordered list numbers ≥ 10 overflow the marker slot; code lines in lists use the code font's `em` for their indent → watch.
@@ -112,6 +121,7 @@ One line each, with the step that should handle it (or `?`). Removed when done.
 
 Newest first. Full logs (with each step's manual checks and numbers): `dev/archive/progress-phases-0-2.md`, `dev/archive/progress-phase-3.md`, `dev/archive/progress-phase-4.md`, `dev/archive/progress-phase-5.md`, `dev/archive/progress-phase-6.md`, `dev/archive/progress-phase-7.md`, `dev/archive/progress-phase-8.md`, `dev/archive/progress-phase-8.5.md`, `dev/archive/progress-phase-9.md`.
 
+- 2026-12-21 — **Plan**: settings adopted as Phase 9.5 → `0.5.0` (steps 37–44, owner's approved brainstorm), Windows / Linux renumbered 45–47; briefs 37–44 and the E §4.2, §10, §11 edits written; local branch `feat/settings`.
 - 2026-12-19 — **Review gate 9 passed**; history rewritten one commit per step (PR #20, rebase-merged); **`v0.4.0` released** (PR #21, universal `.dmg`; owner skipped the smoke test, checksum / archs / version checked by Claude).
 - 2026-12-19 — **Review gate 9**: owner used the finder daily, happy; phase compacted.
 - **Phase 9 — finder (steps F1–F4 + owner requests, 2026-12-16 → 19), owner checks done.** Rust finder backend (rules, index, watcher per root, search with `nucleo`, recent, preview); popup replacing Quick Open with Browse / Search modes (`Mod+U`, `finder.defaultMode`), columns, preview, creation (`Mod+Enter`, create row), `Ctrl+G` / `Cmd+P` to the current file's folder, past-query suggestions; Dock launch opens the last folder; `.pomeignore`, `pome --suggest-ignore`, `finder.showDotFiles`. Deviations: main bundle +1.1 KB (vs ≤ 1); in-editor F4 dropped for the CLI. Details: `dev/archive/progress-phase-9.md`.
