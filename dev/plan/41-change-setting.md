@@ -42,7 +42,9 @@ The settings UI: one quick pick lists every setting with its current value and d
 ## Owner check
 
 - Use "Change Setting…" for a day instead of editing the file: which 5–10 settings did you change? (They decide the toggles in 44.)
-- A dirty `settings.json` open while you change a setting from the pick.
+- A dirty `settings.json` open while you change a setting from the pick: it asks first to save it or show it. Is asking once, when the pick opens, right for you?
+- The rows show the keys (`editor.softWrap`), the selected one its whole description: easy to read and to find things in?
+- With VoiceOver (if you use it): a row is read as "key: value, modified. description", and a flipped boolean is said again.
 
 ## Notes and pitfalls
 

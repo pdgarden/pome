@@ -183,6 +183,10 @@ impl SettingsService {
         self.prepare_files()?;
         let text = std::fs::read_to_string(&self.path).map_err(|e| e.to_string())?;
         let out = jsonc::set_key(&text, key, &value.to_string())?;
+        // Broken elsewhere: every default applies, the new value wouldn't.
+        if let Some(e) = settings::parse_current(&out).error {
+            return Err(e);
+        }
         self.written.record(content_hash(out.as_bytes()));
         write_file(&self.path, out.as_bytes())
             .map(|_| ())
@@ -535,6 +539,24 @@ mod tests {
         assert!(service.prepare_files().is_err());
         assert!(service.update("theme", &"system".into()).is_err());
         assert!(link.is_symlink() && !real.exists());
+    }
+
+    #[test]
+    fn update_edits_nested_keys_and_refuses_a_broken_file() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join(settings::FILE_NAME);
+        std::fs::write(&path, "{ \"preview\": { \"toc\": true } }").unwrap();
+        let service = SettingsService::load(dir.path().to_path_buf());
+        service.update("preview.toc", &false.into()).unwrap();
+        let read = || std::fs::read_to_string(&path).unwrap();
+        assert_eq!(read(), "{ \"preview\": { \"toc\": false } }");
+        assert!(!service.reload().bool("preview.toc"));
+
+        let broken = "{ \"theme\": sys }";
+        std::fs::write(&path, broken).unwrap();
+        let e = service.update("preview.toc", &true.into()).unwrap_err();
+        assert!(e.contains("syntax error"), "{e}");
+        assert_eq!(read(), broken);
     }
 
     /// Launch, another program's change, pome's own writes (a toggle, a tab's save).

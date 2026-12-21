@@ -54,3 +54,8 @@
 - 2026-12-21 · 40 · The key list no longer opens on `,` or `{` alone · `Enter` for a new line picked a key · E §11
 - 2026-12-21 · 40 · Completion reads the whole text up to the cursor with a small tolerant scanner (`settings-complete.ts`), not the line before · comments, nested objects, lists; `jsonc.ts` stops at the first syntax error
 - 2026-12-21 · 40 · The description beside the key list shows at last (`shell.css` clipped it), hidden in a narrow window · CodeMirror puts it over the line being typed there · E §11
+- 2026-12-21 · 41 · Unsaved `settings.json` in the window: Change Setting asks when it opens (save and continue / show it), not at each write · one question; another window's tab gets the usual "changed on disk" banner · E §11
+- 2026-12-21 · 41 · Quick pick gains section titles, a second line, disabled rows, its own filter, `onEnter` (act in place), `escape` (sub-pick back to its list); unused by the palette · one overlay for list, values and input
+- 2026-12-21 · 41 · Rows show keys, not readable names; a flipped row stays even if it no longer matches the query · same words as the file; the row under the cursor must not jump
+- 2026-12-21 · 41 · `jsonc::set_key` follows dotted paths (nested objects, all occurrences), keeps a trailing comment on its line and fills a blank file; `update_setting` refuses a file with a syntax error · its defaults apply, the change wouldn't · E §11
+- 2026-12-21 · 41 · While the pick is open a view changed by a setting (`defaultView`, `rich.enabled`) doesn't take the focus · it would close the pick
