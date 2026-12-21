@@ -6,7 +6,7 @@ Living state of the implementation. Start every session with:
 
 ## Next step
 
-**Review gate Phase 9.5** (owner): use the app, notes in `dev/notes/FEEDBACK.md`. Then history rewritten one commit per step, push / PR only with the owner's approval, `v0.5.0`.
+**Review gate Phase 9.5, finish**: owner use passed (2026-12-21). Left: push `feat/settings` (owner's approval), PR, rebase-merge; then release `v0.5.0` (`dev/RELEASE.md`), mark the gate done, then write the Phase 10 briefs.
 
 ## Sources of truth
 
@@ -51,7 +51,7 @@ One step per session unless the owner asks for more. A step marked "may need two
 
 ## Steps
 
-Status: `todo` · `in progress` · `done` · `blocked` · `skipped`. Rows of finished phases: `dev/archive/progress-phases-0-2.md`, `dev/archive/progress-phase-3.md`, `dev/archive/progress-phase-4.md`, `dev/archive/progress-phase-5.md`, `dev/archive/progress-phase-6.md`, `dev/archive/progress-phase-7.md`, `dev/archive/progress-phase-8.md`, `dev/archive/progress-phase-8.5.md`, `dev/archive/progress-phase-9.md`.
+Status: `todo` · `in progress` · `done` · `blocked` · `skipped`. Rows of finished phases: `dev/archive/progress-phases-0-2.md`, `dev/archive/progress-phase-3.md`, `dev/archive/progress-phase-4.md`, `dev/archive/progress-phase-5.md`, `dev/archive/progress-phase-6.md`, `dev/archive/progress-phase-7.md`, `dev/archive/progress-phase-8.md`, `dev/archive/progress-phase-8.5.md`, `dev/archive/progress-phase-9.md`, `dev/archive/progress-phase-9.5.md`.
 
 | # | Step | Brief | Status | Date | Commit |
 |---|---|---|---|---|---|
@@ -73,15 +73,8 @@ Status: `todo` · `in progress` · `done` · `blocked` · `skipped`. Rows of fin
 | — | **Review gate Phase 8.5**: owner use, gate PR with CI baselines, `v0.3.0` | | done | 2026-12-12 | `chore(release): v0.3.0` (#16) |
 | F1–F4 | **Phase 9**: finder (backend, popup replacing Quick Open, creation, Browse / Search modes, `.pomeignore` + `pome --suggest-ignore`, dot files), owner checks done | `dev/plan/F1`–`F4` | done | 2026-12-19 | `fix(files): folder preview follows all files` |
 | — | **Review gate Phase 9**: daily use by the owner, `v0.4.0` | | done | 2026-12-19 | `chore(release): v0.4.0` (#21) |
-| 37 | **Phase 9.5**: settings fixes (toast, no auto save, completion quotes, symlinks) | `dev/plan/37` | done | 2026-12-21 | `fix(settings): toast, no autosave, completion quotes, symlinks (step 37)` |
-| 38 | Schema sections / labels, frontend validator | `dev/plan/38` | done | 2026-12-21 | `feat(settings): schema sections, labels and a frontend validator (step 38)` |
-| 39 | Lint + hover in `settings.json` / `keybindings.json`, toast only from outside | `dev/plan/39` | done | 2026-12-21 | `feat(settings): squiggles and hover in settings and keybindings files (step 39)` |
-| 40 | Better completion (values, fonts, languages, views) | `dev/plan/40` | done | 2026-12-21 | `feat(settings): completion inserts values, fonts and languages (step 40)` |
-| 41 | "Change Setting…" quick pick | `dev/plan/41` | done | 2026-12-21 | `feat(settings): change setting quick pick (step 41)` |
-| 42 | "Open Default Settings", short new `settings.json` | `dev/plan/42` | done | 2026-12-21 | `feat(settings): default settings tab, short new settings file (step 42)` |
-| 43 | Show Modified Settings, Reset Setting to Default | `dev/plan/43` | done | 2026-12-21 | `feat(settings): show modified settings, reset to default (step 43)` |
-| 44 | Common toggles, settings guide | `dev/plan/44` | done | 2026-12-21 | `feat(settings): common toggles, settings guide (step 44)` |
-| — | **Review gate Phase 9.5**: owner use, history rewritten, push / PR only with the owner's approval, `v0.5.0` | | todo | | |
+| 37–44 | **Phase 9.5**: settings (fixes, schema + validator, squiggles / hover, completion, Change Setting, default settings tab, modified / reset, toggles), owner checks passed | `dev/plan/37`–`44` | done | 2026-12-21 | `feat(settings): common toggles, settings guide (step 44)` |
+| — | **Review gate Phase 9.5**: owner use (passed), PR from `feat/settings`, `v0.5.0` | | in progress | 2026-12-21 | `docs(dev): phase 9.5 review gate` |
 | 45–47 | **Phase 10**: Windows & Linux hardening, CI / E2E, packaging (were 37–39) | — | todo | | |
 
 Backlog items pulled into a release get a row here (e.g. `B1`) placed where they'll be done.
@@ -119,17 +112,10 @@ One line each, with the step that should handle it (or `?`). Removed when done.
 
 ## Log
 
-Newest first. Full logs (with each step's manual checks and numbers): `dev/archive/progress-phases-0-2.md`, `dev/archive/progress-phase-3.md`, `dev/archive/progress-phase-4.md`, `dev/archive/progress-phase-5.md`, `dev/archive/progress-phase-6.md`, `dev/archive/progress-phase-7.md`, `dev/archive/progress-phase-8.md`, `dev/archive/progress-phase-8.5.md`, `dev/archive/progress-phase-9.md`.
+Newest first. Full logs (with each step's manual checks and numbers): `dev/archive/progress-phases-0-2.md`, `dev/archive/progress-phase-3.md`, `dev/archive/progress-phase-4.md`, `dev/archive/progress-phase-5.md`, `dev/archive/progress-phase-6.md`, `dev/archive/progress-phase-7.md`, `dev/archive/progress-phase-8.md`, `dev/archive/progress-phase-8.5.md`, `dev/archive/progress-phase-9.md`, `dev/archive/progress-phase-9.5.md`.
 
-- 2026-12-21 — **Step 44**: toggles for line numbers, heading sizes, whitespace, Rich markers, with checkmarks in the View menu (word wrap and scroll sync too); guide's Settings section rewritten; E2E `settings-toggles`. No deviation. Owner check passed.
-- 2026-12-21 — **Step 43**: "Preferences: Show Modified Settings" and "Reset Setting to Default…" (`modified-settings.ts`, `settings::modified` shared with Copy Diagnostics), `Mod+Backspace` resets, in Change Setting too; E2E `settings-modified`. Deviation: Copy Diagnostics no longer lists a number written with its default. Owner check passed.
-- 2026-12-21 — **Step 42**: "Preferences: Open Default Settings" (`settings::defaults_document`, a named read-only tab with hover and section folds), short new `settings.json`; E2E `settings-defaults`. Deviation: a tab after `settings.json`, not side by side. Owner check passed.
-- 2026-12-21 — **Step 41**: "Preferences: Change Setting…" (`change-setting.ts` over an extended quick pick: flip in place, enum sub-pick, checked input), `jsonc::set_key` edits nested keys and keeps line comments; E2E `settings-change`. No deviation. Owner check passed.
-- 2026-12-21 — **Step 40**: `settings.json` completion rewritten (`settings-complete.ts`: keys by section with their value selected, labels, fonts from `fonts.rs`, languages, views), nested objects too. Deviations: suggestions also open on numbers / texts (their default), the key list no longer opens on a `,` alone. Owner check passed.
-- 2026-12-21 — **Step 39**: squiggles and hover in both config files (`config-lint.ts`, `keybindings-lint.ts`), problems toast only for outside changes and at launch. Deviation: main bundle +8.7 KB (hover / panel code of `@codemirror/view`). Owner check passed.
-- 2026-12-21 — **Step 38**: schema with sections, enum labels and expected texts; `settings-validate.ts` (same messages as Rust, with positions), shared cases. Not imported yet: enters the lazy settings chunk with 39. Deviation: section derived from the key, not a `Def` field.
-- 2026-12-21 — **Step 37**: one settings / keybindings toast replaced then removed, no auto save for the two config files, completion quotes, symlinks (links kept, dangling ones reported); E2E `settings-edit`. No deviation. Owner check passed.
-- 2026-12-21 — **Plan**: settings adopted as Phase 9.5 → `0.5.0` (steps 37–44, owner's approved brainstorm), Windows / Linux renumbered 45–47; briefs 37–44 and the E §4.2, §10, §11 edits written; local branch `feat/settings`.
+- 2026-12-21 — **Review gate 9.5**: owner tested the phase, happy, no notes; phase compacted.
+- **Phase 9.5 — settings (steps 37–44, 2026-12-21), owner checks passed.** One toast per config file, no auto save for them, symlinks kept; schema with sections / labels and a frontend validator giving Rust's answers (shared fixtures); squiggles and hover in `settings.json` / `keybindings.json`; completion with values, fonts, languages; "Change Setting…", "Open Default Settings", "Show Modified Settings", "Reset Setting to Default…"; toggles in the View menu; guide rewritten. Deviations: main bundle +8.7 KB in 39 (`@codemirror/view` hover / panel code); Default Settings is a tab, not side by side. Details: `dev/archive/progress-phase-9.5.md`.
 - 2026-12-19 — **Review gate 9 passed**; history rewritten one commit per step (PR #20, rebase-merged); **`v0.4.0` released** (PR #21, universal `.dmg`; owner skipped the smoke test, checksum / archs / version checked by Claude).
 - 2026-12-19 — **Review gate 9**: owner used the finder daily, happy; phase compacted.
 - **Phase 9 — finder (steps F1–F4 + owner requests, 2026-12-16 → 19), owner checks done.** Rust finder backend (rules, index, watcher per root, search with `nucleo`, recent, preview); popup replacing Quick Open with Browse / Search modes (`Mod+U`, `finder.defaultMode`), columns, preview, creation (`Mod+Enter`, create row), `Ctrl+G` / `Cmd+P` to the current file's folder, past-query suggestions; Dock launch opens the last folder; `.pomeignore`, `pome --suggest-ignore`, `finder.showDotFiles`. Deviations: main bundle +1.1 KB (vs ≤ 1); in-editor F4 dropped for the CLI. Details: `dev/archive/progress-phase-9.md`.

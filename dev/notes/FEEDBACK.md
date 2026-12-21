@@ -85,3 +85,7 @@ One note per session, in order G2 → G3 → G4 → G1; each edits its spec sect
 ## Phase 9 gate (2026-12-19)
 
 - 2026-12-19 · daily use of the finder, happy; notes handled during the gate (modes, `Cmd+P`, `.pomeignore`, dot files, folder preview) · gate passed
+
+## Phase 9.5 gate (2026-12-21)
+
+- 2026-12-21 · settings phase tested, happy, no notes · gate passed

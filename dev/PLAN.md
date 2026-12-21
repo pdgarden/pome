@@ -31,9 +31,9 @@ The specs describe the target behavior; this file decides **the order** in which
 
 `→` = depends on. Size: S ≈ half a session, M ≈ one session, L ≈ may need two.
 
-### Phases 0–9 — done (steps 01–36, P1–P3, F1–F4)
+### Phases 0–9.5 — done (steps 01–44, P1–P3, F1–F4)
 
-Full step tables: `dev/archive/plan-phases-0-2.md`, `dev/archive/plan-phase-3.md`, `dev/archive/plan-phase-4.md`, `dev/archive/plan-phase-5.md`, `dev/archive/plan-phase-6.md`, `dev/archive/plan-phase-7.md`, `dev/archive/plan-phase-8.md`, `dev/archive/plan-phase-8.5.md`, `dev/archive/plan-phase-9.md`. What was built: `dev/PROGRESS.md` → Log.
+Full step tables: `dev/archive/plan-phases-0-2.md`, `dev/archive/plan-phase-3.md`, `dev/archive/plan-phase-4.md`, `dev/archive/plan-phase-5.md`, `dev/archive/plan-phase-6.md`, `dev/archive/plan-phase-7.md`, `dev/archive/plan-phase-8.md`, `dev/archive/plan-phase-8.5.md`, `dev/archive/plan-phase-9.md`, `dev/archive/plan-phase-9.5.md`. What was built: `dev/PROGRESS.md` → Log.
 
 | Phase | Steps | Result |
 |---|---|---|
@@ -48,23 +48,7 @@ Full step tables: `dev/archive/plan-phases-0-2.md`, `dev/archive/plan-phase-3.md
 | 8 — Rich view (`RICH_SPEC.md`) | 32–36 | spike (go), inline rendering, complex blocks from the render, table grid, slash menu; gate: views Editor \| Rich \| Split \| Preview, Zen a toggle, Rich on by default → **✅ `v0.2.0`** |
 | 8.5 — Polish (owner's notes) | P1–P3 | tab / window keys `Mod+1`–`4`, window bar, selection info, auto save delay; one color theme list (breaking, migrated), emoji popup; visual flake fixed → **✅ `v0.3.0`** |
 | 9 — Finder (`FINDER_SPEC.md`) | F1–F4 | one popup to find, browse, preview, open and create files (replaces Quick Open), Browse / Search modes, `.pomeignore` + `pome --suggest-ignore` → **✅ `v0.4.0`** |
-
-### Phase 9.5 — Settings → `0.5.0`
-
-Make `settings.json` pleasant to edit and add a quick pick for fast changes; no form page (owner, 2026-12-21: developer users, ~60 settings). The app works after each step. Spec: `EDITOR_SPEC.md` §4.2 (auto save), §10 (notifications), §11 (settings).
-
-| # | Step | Spec | Size |
-|---|---|---|---|
-| 37 | **Settings fixes**: the error toast replaced then removed, no auto save for `settings.json` / `keybindings.json`, completion quotes, symlinked files | §4.2, §10, §11 | M |
-| 38 | → 37 **Schema as the single description**: sections, enum labels; frontend validator with Rust's answers (shared fixture) | §11 | M |
-| 39 | → 38 **Lint + hover** in `settings.json` and `keybindings.json`; toast only for changes outside pome | §10, §11 | M |
-| 40 | → 38 **Better completion**: key inserts its value and opens its suggestions, installed fonts, language tags, view names | §11 | M |
-| 41 | → 38 **"Preferences: Change Setting…"** quick pick (flip, enum sub-pick, checked input), comment-keeping writes | §10, §11 | M |
-| 42 | → 38 **"Preferences: Open Default Settings"**: read-only tab from the schema; short new `settings.json` | §11 | S |
-| 43 | → 41 **Show Modified Settings / Reset Setting to Default** (shared with Copy Diagnostics) | §11, §13.6 | S |
-| 44 | → 41 **Common toggles + docs**: line numbers, heading sizes, whitespace, `rich.revealAll`; guide, shortcuts sheet | §5.4, §11 | S |
-
-Optional, only if a step turns out small and the owner asks: an Appearance panel (theme, font and size with a live preview). Not in this phase: a settings form page, per-folder settings (`.pome/settings.json`; `.editorconfig` covers most of it).
+| 9.5 — Settings (`EDITOR_SPEC.md` §11) | 37–44 | squiggles, hover and better completion in `settings.json` / `keybindings.json`, Change Setting quick pick, default settings tab, modified / reset, common toggles; no form page (owner) → `v0.5.0` |
 
 ### Phase 10 — Windows & Linux
 
