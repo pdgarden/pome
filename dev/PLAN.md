@@ -7,7 +7,7 @@ The specs describe the target behavior; this file decides **the order** in which
 
 - **Progress is tracked in `dev/PROGRESS.md`** (next step, status of every step, log). A session starts with *"Read `dev/PROGRESS.md` and do the next step"*.
 - **Implemented mostly by Claude Code**, one step = one session. Each step has a brief in `dev/plan/NN-*.md`: goal, spec sections, scope in / out, acceptance criteria, tests. Run it with: *"Implement `dev/plan/NN-….md`"*, review the diff, commit.
-- **macOS first.** A short spike measures the risks (§16) on macOS and, functionally, in a Linux ARM VM (UTM). The first release (`0.1.0`, Phase 7) is macOS only; the Rich view comes next (Phase 8, owner), then the finder (Phase 9, owner), Windows / Linux after it (Phase 10). VM timings are not trusted: §13 targets are confirmed on real hardware there.
+- **macOS first.** A short spike measures the risks (§16) on macOS and, functionally, in a Linux ARM VM (UTM). The first release (`0.1.0`, Phase 7) is macOS only; the Rich view comes next (Phase 8, owner), then the finder (Phase 9, owner) and settings (Phase 9.5, owner), Windows / Linux after them (Phase 10). VM timings are not trusted: §13 targets are confirmed on real hardware there.
 - **Usable early**: Milestone M1 (end of Phase 1) = `pome file.md` opens an editor + live split preview, saves safely. Used daily from then on, polished afterwards.
 - **Priority after M1** (owner's choice): 1. preview parity with `dev/spec/RENDERING_SPEC.md` → 2. editor ↔ preview sync → 3. editor power features → 4. tabs / windows / CLI polish.
 - **First release scope = required features** (MUST and unqualified ones). SHOULD / MAY items go to the [Backlog](#backlog) and can be pulled in at any time.
@@ -15,7 +15,7 @@ The specs describe the target behavior; this file decides **the order** in which
 - Every step leaves the app building, tests green, and ends with a commit.
 - **The specs stay true**: a decision that changes behavior is made by editing the spec section; `dev/notes/DECISIONS.md` keeps one line on *why*. Which file owns what, and which wins on conflict: `dev/PROGRESS.md` → "Sources of truth".
 - **Review gates**: each phase ends with an owner review of the running app (listed in `dev/PROGRESS.md`); fixes from it come before the next phase.
-- **Briefs are written one phase ahead**: `dev/plan/01`–`36` exist (all frozen); Phase 8.5 briefs `P1`–`P3` too; Phase 9 briefs `F1`–`F4` too. The briefs for a phase are written (from `dev/plan/_TEMPLATE.md`) when it starts, using `dev/notes/DECISIONS.md` (+ `dev/notes/decisions/`), `dev/notes/MEASUREMENTS.md`, `dev/notes/FEEDBACK.md` and the open follow-ups in `dev/PROGRESS.md`, so they don't go stale.
+- **Briefs are written one phase ahead**: `dev/plan/01`–`36` exist (all frozen); Phase 8.5 briefs `P1`–`P3` too; Phase 9 briefs `F1`–`F4` too; Phase 9.5 briefs `37`–`44` too. The briefs for a phase are written (from `dev/plan/_TEMPLATE.md`) when it starts, using `dev/notes/DECISIONS.md` (+ `dev/notes/decisions/`), `dev/notes/MEASUREMENTS.md`, `dev/notes/FEEDBACK.md` and the open follow-ups in `dev/PROGRESS.md`, so they don't go stale.
 
 ## Tech baseline (fixed in step 01)
 
@@ -49,15 +49,32 @@ Full step tables: `dev/archive/plan-phases-0-2.md`, `dev/archive/plan-phase-3.md
 | 8.5 — Polish (owner's notes) | P1–P3 | tab / window keys `Mod+1`–`4`, window bar, selection info, auto save delay; one color theme list (breaking, migrated), emoji popup; visual flake fixed → **✅ `v0.3.0`** |
 | 9 — Finder (`FINDER_SPEC.md`) | F1–F4 | one popup to find, browse, preview, open and create files (replaces Quick Open), Browse / Search modes, `.pomeignore` + `pome --suggest-ignore` → **✅ `v0.4.0`** |
 
-### Phase 10 — Windows & Linux
+### Phase 9.5 — Settings → `0.5.0`
 
-Was Phase 9 until 2026-12-16 (step numbers unchanged; older briefs and decisions still say Phase 9). Briefs written after the finder gate. Covers the Rich view and the finder on WebView2 / WebKitGTK too.
+Make `settings.json` pleasant to edit and add a quick pick for fast changes; no form page (owner, 2026-12-21: developer users, ~60 settings). The app works after each step. Spec: `EDITOR_SPEC.md` §4.2 (auto save), §10 (notifications), §11 (settings).
 
 | # | Step | Spec | Size |
 |---|---|---|---|
-| 37 | **Windows & Linux hardening**: `ReplaceFileW` + ACLs, locked-file retry, WebView2 / WebKitGTK quirks and fallbacks (Rich included), layouts; §13 measured on real hardware | §2, §4.2, §12, §13 | L |
-| 38 | **CI & E2E on Windows / Linux**: jobs on both, `tauri-driver` flows, visual baselines per engine (preview + Rich) | §13.4 | M |
-| 39 | **Packaging Windows / Linux**: `.msi` / `.exe` / portable `.zip`, winget; AppImage / `.deb` / `.rpm`; file associations (opt-in) | §15 | M |
+| 37 | **Settings fixes**: the error toast replaced then removed, no auto save for `settings.json` / `keybindings.json`, completion quotes, symlinked files | §4.2, §10, §11 | M |
+| 38 | → 37 **Schema as the single description**: sections, enum labels; frontend validator with Rust's answers (shared fixture) | §11 | M |
+| 39 | → 38 **Lint + hover** in `settings.json` and `keybindings.json`; toast only for changes outside pome | §10, §11 | M |
+| 40 | → 38 **Better completion**: key inserts its value and opens its suggestions, installed fonts, language tags, view names | §11 | M |
+| 41 | → 38 **"Preferences: Change Setting…"** quick pick (flip, enum sub-pick, checked input), comment-keeping writes | §10, §11 | M |
+| 42 | → 38 **"Preferences: Open Default Settings"**: read-only tab from the schema; short new `settings.json` | §11 | S |
+| 43 | → 41 **Show Modified Settings / Reset Setting to Default** (shared with Copy Diagnostics) | §11, §13.6 | S |
+| 44 | → 41 **Common toggles + docs**: line numbers, heading sizes, whitespace, `rich.revealAll`; guide, shortcuts sheet | §5.4, §11 | S |
+
+Optional, only if a step turns out small and the owner asks: an Appearance panel (theme, font and size with a live preview). Not in this phase: a settings form page, per-folder settings (`.pome/settings.json`; `.editorconfig` covers most of it).
+
+### Phase 10 — Windows & Linux
+
+Was Phase 9 until 2026-12-16, and steps 37–39 until 2026-12-21 (renumbered 45–47 when settings became Phase 9.5; older briefs, decisions and notes still say 37–39). Briefs written after the settings gate. Covers the Rich view, the finder and the settings features on WebView2 / WebKitGTK too.
+
+| # | Step | Spec | Size |
+|---|---|---|---|
+| 45 | **Windows & Linux hardening**: `ReplaceFileW` + ACLs, locked-file retry, WebView2 / WebKitGTK quirks and fallbacks (Rich included), layouts; §13 measured on real hardware | §2, §4.2, §12, §13 | L |
+| 46 | **CI & E2E on Windows / Linux**: jobs on both, `tauri-driver` flows, visual baselines per engine (preview + Rich) | §13.4 | M |
+| 47 | **Packaging Windows / Linux**: `.msi` / `.exe` / portable `.zip`, winget; AppImage / `.deb` / `.rpm`; file associations (opt-in) | §15 | M |
 
 ## Backlog
 
@@ -84,9 +101,9 @@ SHOULD / MAY items, deferred from the first release. Pull any of them into a pha
 
 | When | Check | If it fails |
 |---|---|---|
-| ~~Step 05~~ Step 37 (VM check skipped at gate 0; functional look in 32) | WebKitGTK typing / IME / scroll acceptable | Note in `dev/notes/DECISIONS.md`; plan the Chromium-runtime escape hatch (§2) for Phase 10 |
+| ~~Step 05~~ Step 45 (VM check skipped at gate 0; functional look in 32) | WebKitGTK typing / IME / scroll acceptable | Note in `dev/notes/DECISIONS.md`; plan the Chromium-runtime escape hatch (§2) for Phase 10 |
 | Step 05 | macOS key-to-screen < 16 ms, render < 50 ms on 2 000 lines | Profile before going further; nothing else is built on a slow base |
 | Step 06 | Key forwarding iframe → app and focus handling feel right (§16 risk 3) | Revisit before Phase 2, which relies on it heavily |
 | ~~Step 32~~ done: go (`DECISIONS.md`) | Rich spike risks (Rich §14) | Fallbacks of Rich §14; Rich scope reduced (grid → later) or phase stopped |
 | Steps F1–F2 | Finder risks (Finder §17): indexing a home folder, watcher on a busy root, keys vs the dispatcher / menus | Fallbacks of Finder §17 |
-| Step 37 | §13 targets on real Windows / Linux hardware | Platform-specific fixes; WebKitGTK escape hatch |
+| Step 45 | §13 targets on real Windows / Linux hardware | Platform-specific fixes; WebKitGTK escape hatch |

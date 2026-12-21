@@ -55,4 +55,4 @@ Key-to-screen: the keydown's `timeStamp` → just after the next paint (`request
 
 ## Linux VM
 
-Skipped at the Phase 0 gate (`dev/notes/LINUX_VM.md`). WebKitGTK: the functional check of step 32 is the owner's (brief 32 Owner check); timings on real hardware in Phase 10 (37).
+Skipped at the Phase 0 gate (`dev/notes/LINUX_VM.md`). WebKitGTK: the functional check of step 32 is the owner's (brief 32 Owner check); timings on real hardware in Phase 10 (45, was 37).
