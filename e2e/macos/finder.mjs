@@ -69,7 +69,7 @@ export default async function finder(t) {
   await rows(from, 'fuzzy', 0);
 
   // A part of a path is searched too: `/` doesn't go back to browsing.
-  t.keystroke('p', ['command']); // the whole query selected
+  t.keystroke('a', ['command']); // the whole query selected
   from = t.mark();
   t.keystroke('eep/gam');
   await rows(from, 'fuzzy', 1);
