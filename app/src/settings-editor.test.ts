@@ -36,6 +36,51 @@ describe('settings completion', () => {
   });
 });
 
+/** Picks `label` with the cursor at `|`; the line after it. */
+function pick(
+  complete: (before: string, after: string) => ReturnType<typeof settingsCompletions>,
+  line: string,
+  label: string,
+): string {
+  const [before = '', after = ''] = line.split('|');
+  const r = complete(before, after);
+  const o = r?.options.find((x) => x.label === label);
+  if (!r || !o) throw new Error(`no ${label} for ${line}`);
+  return before.slice(0, r.from) + o.apply + after.slice(r.over);
+}
+
+describe('a closing quote after the cursor is replaced, never doubled', () => {
+  const settings = (line: string, label: string) =>
+    pick((b, a) => settingsCompletions(b, schema, a), line, label);
+
+  it('settings values', () => {
+    expect(settings('"theme": "da|"', '"dark"')).toBe('"theme": "dark"');
+    expect(settings('"theme": "|",', '"dark"')).toBe('"theme": "dark",');
+    expect(settings('"theme": "li|ght", // x', '"dark"')).toBe('"theme": "dark", // x');
+    expect(settings('"theme": "da|', '"dark"')).toBe('"theme": "dark"');
+    expect(settings('"editor.softWrap": "|"', 'false')).toBe('"editor.softWrap": false');
+  });
+
+  it('settings keys, a value already there kept', () => {
+    expect(settings('{ "the|"', 'theme')).toBe('{ "theme": "auto"');
+    expect(settings('{ "the|": "dark" }', 'theme')).toBe('{ "theme": "dark" }');
+    // The quote after the cursor opens the next key.
+    expect(settings('{ "|"theme": "dark" }', 'editor.softWrap')).toBe(
+      '{ "editor.softWrap": true"theme": "dark" }',
+    );
+  });
+
+  it('keybindings fields, commands, when keys', () => {
+    const v = { commands: [{ id: 'file.save', title: 'Save' }], whenKeys: ['editorFocus'] };
+    const keys = (line: string, label: string) =>
+      pick((b, a) => keybindingsCompletions(b, v, a), line, label);
+    expect(keys('{ "ke|"', 'key')).toBe('{ "key": ""');
+    expect(keys('{ "ke|": "cmd+s" }', 'key')).toBe('{ "key": "cmd+s" }');
+    expect(keys('{ "command": "fi|" }', 'file.save')).toBe('{ "command": "file.save" }');
+    expect(keys('{ "when": "!ed|" }', 'editorFocus')).toBe('{ "when": "!editorFocus" }');
+  });
+});
+
 describe('keybindings.json completion', () => {
   const v = {
     commands: [

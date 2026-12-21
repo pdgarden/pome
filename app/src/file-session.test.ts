@@ -43,7 +43,10 @@ function baseDoc(): DocumentInfo {
   };
 }
 
-function setup(doc: Partial<DocumentInfo> = {}) {
+function setup(
+  doc: Partial<DocumentInfo> = {},
+  o: Partial<ConstructorParameters<typeof FileSession>[0]> = {},
+) {
   const d = { ...baseDoc(), ...doc };
   const parent = document.createElement('div');
   const bannerRoot = document.createElement('div');
@@ -72,6 +75,7 @@ function setup(doc: Partial<DocumentInfo> = {}) {
     banners,
     openDiskVersion: () => undefined,
     onChange,
+    ...o,
   });
   ref.s = s;
   return { s, view, banners, onChange };
@@ -131,6 +135,30 @@ describe('FileSession', () => {
     ]);
     expect(view.state.doc.toString()).toBe('éa\nb\n');
     expect(s.dirty).toBe(false);
+  });
+
+  it('auto save: never for pome’s config files, until saved elsewhere', async () => {
+    for (const autoSave of ['afterDelay', 'onFocusChange'] as const) {
+      calls.length = 0;
+      const settings = setup({ path: '/cfg/settings.json' }, { autoSave, configFile: 'settings' });
+      settings.view.dispatch({ changes: { from: 0, insert: 'x' } });
+      await vi.advanceTimersByTimeAsync(5000);
+      settings.s.autoSave.focusLost();
+      expect(named('save_document')).toHaveLength(0);
+      expect(settings.s.dirty).toBe(true);
+      // Explicit save; the mock answers "not a config file" (as after a Save As).
+      expect(await settings.s.save(false)).toBe(true);
+      expect(settings.s.configFile).toBeNull();
+
+      // Another folder's `settings.json` is a normal file.
+      calls.length = 0;
+      const other = setup({ path: '/project/settings.json' }, { autoSave });
+      other.view.dispatch({ changes: { from: 0, insert: 'x' } });
+      await vi.advanceTimersByTimeAsync(5000);
+      other.s.autoSave.focusLost();
+      await vi.advanceTimersByTimeAsync(0);
+      expect(named('save_document')).toHaveLength(1);
+    }
   });
 
   it('a line ending change is dirty and saved', async () => {

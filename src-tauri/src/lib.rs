@@ -66,7 +66,6 @@ struct OpenRequest {
     /// `debug.perf` on: the frontend sends its timings to the log.
     debug_perf: bool,
     settings: settings::Parsed,
-    settings_path: String,
     /// `keybindings.json` entries (checked and merged by the frontend).
     keybindings: keybindings::Parsed,
     /// Split ratio, orientation, sides.
@@ -107,7 +106,6 @@ fn initial_document(
         zoom: snapshot.zoom.unwrap_or(1.0),
         debug_perf: perf::enabled(),
         settings: settings.current(),
-        settings_path: settings.path.to_string_lossy().into_owned(),
         keybindings: keys.current(),
         notices: notices.take(),
         can_install_cli: cfg!(target_os = "macos"),
@@ -345,7 +343,8 @@ fn run_app(request: Option<Request>, listener: Option<instance::Listener>) {
             logs::open(&data.join("logs"));
             logs::info("setup");
             if let Some(e) = &service.current().error {
-                app_commands::report(app.handle(), e.clone());
+                // The windows show it with the settings (one toast, removed once fixed).
+                logs::warn(e);
             }
             if let Some((n, show)) = service.take_migration_notice() {
                 logs::info(&n.message);

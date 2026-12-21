@@ -5,6 +5,7 @@
 //! (`initial_document`), then by `open_documents` (open dialog, new tab,
 //! links); `close_document` undoes the registration.
 
+use crate::app_commands::{self, ConfigFile};
 use crate::cli::{self, Cli};
 use crate::document::{Document, Eol, Origin};
 use crate::file_commands::FileState;
@@ -52,6 +53,8 @@ pub struct Opened {
     /// Moved from another window (a dragged-out tab, §4.1): `restored` is its
     /// unsaved text, applied silently; `file_state` has its cursor, folds, view.
     pub moved: bool,
+    /// pome's own `settings.json` / `keybindings.json` (§11).
+    pub config_file: Option<ConfigFile>,
 }
 
 /// A document asked for by the frontend: a file (`path`), or a new untitled
@@ -188,6 +191,7 @@ fn opened(
         anchor: None,
         notice: None,
         moved: false,
+        config_file: None,
     }
 }
 
@@ -289,6 +293,7 @@ pub fn register(app: &AppHandle, label: &str, o: &mut Opened) {
         }
         return;
     };
+    o.config_file = app_commands::config_file(app, Path::new(&path));
     app.state::<FileState>()
         .watch(app, label, &o.id, Path::new(&path), o.document.disk_hash);
     app.state::<ResourceRoots>()

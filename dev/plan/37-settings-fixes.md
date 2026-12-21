@@ -40,6 +40,9 @@ Fix the four settings bugs found while planning Phase 9.5 (brainstorm of 2026-12
 - Type a wrong value in `settings.json` with auto save on: nothing happens until `Cmd+S`; the toast appears, then leaves once fixed.
 - Complete `"defaultView": "ri|"` → one quote.
 - If your `settings.json` is a symlink: toggle the theme, check the link in your dotfiles repo.
+- Same quote check in `keybindings.json`: `{ "ke|"` + pick → `"key": ""`; a wrong value there shows a toast that leaves once fixed.
+
+Checked by Claude: unit tests for all four fixes; E2E `settings-edit` on the release `.app` (symlinked file, no auto save, `Cmd+S` applies, outside fix, toggle keeps the link). Not checked on screen: the toast itself and the completion popup.
 
 ## Notes and pitfalls
 

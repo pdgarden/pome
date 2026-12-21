@@ -154,6 +154,9 @@ impl SettingsService {
     /// Writes the schema next to the settings and creates `settings.json`
     /// from the template if missing.
     fn prepare_files(&self) -> Result<(), String> {
+        if let Some(m) = settings::dangling_message(&self.path) {
+            return Err(m);
+        }
         std::fs::create_dir_all(&self.dir).map_err(|e| e.to_string())?;
         let schema = serde_json::to_vec_pretty(&settings::schema()).map_err(|e| e.to_string())?;
         let schema_path = self.dir.join(settings::SCHEMA_FILE_NAME);
@@ -164,6 +167,50 @@ impl SettingsService {
             write_file(&self.path, settings::template().as_bytes()).map_err(|e| e.to_string())?;
         }
         Ok(())
+    }
+
+    /// Writes one setting into the file, the rest kept.
+    fn update(&self, key: &str, value: &Value) -> Result<(), String> {
+        if settings::def(key).is_none() {
+            return Err(format!("unknown setting {key}"));
+        }
+        self.prepare_files()?;
+        let text = std::fs::read_to_string(&self.path).map_err(|e| e.to_string())?;
+        let out = jsonc::set_key(&text, key, &value.to_string())?;
+        write_file(&self.path, out.as_bytes())
+            .map(|_| ())
+            .map_err(|e| e.to_string())
+    }
+}
+
+/// Which of pome's own config files a document is (§4.2, §11): never auto
+/// saved, completed from the schema / the commands.
+#[derive(Debug, Clone, Copy, Serialize, PartialEq, Eq)]
+#[serde(rename_all = "camelCase")]
+pub enum ConfigFile {
+    Settings,
+    Keybindings,
+}
+
+/// Compares real paths: the file opened through a symlink (dotfiles) or at
+/// its target is the config file, another folder's `settings.json` isn't.
+pub fn config_file(app: &AppHandle, path: &Path) -> Option<ConfigFile> {
+    let settings = app.try_state::<SettingsService>()?;
+    let keys = app.try_state::<crate::keybindings::KeybindingsService>()?;
+    config_file_in(&settings.path, &keys.path, path)
+}
+
+fn config_file_in(settings: &Path, keybindings: &Path, path: &Path) -> Option<ConfigFile> {
+    let same = |config: &Path| {
+        path == config
+            || matches!((path.canonicalize(), config.canonicalize()), (Ok(a), Ok(b)) if a == b)
+    };
+    if same(settings) {
+        Some(ConfigFile::Settings)
+    } else if same(keybindings) {
+        Some(ConfigFile::Keybindings)
+    } else {
+        None
     }
 }
 
@@ -221,15 +268,7 @@ pub async fn update_setting(
     key: String,
     value: Value,
 ) -> Result<(), String> {
-    if settings::def(&key).is_none() {
-        return Err(format!("unknown setting {key}"));
-    }
-    service.prepare_files()?;
-    let text = std::fs::read_to_string(&service.path).map_err(|e| e.to_string())?;
-    let out = jsonc::set_key(&text, &key, &value.to_string())?;
-    write_file(&service.path, out.as_bytes())
-        .map(|_| ())
-        .map_err(|e| e.to_string())
+    service.update(&key, &value)
 }
 
 #[tauri::command]
@@ -426,6 +465,87 @@ mod tests {
         assert!(dir.path().join(settings::SCHEMA_FILE_NAME).exists());
         assert!(migrate_file(dir.path(), &path).is_none());
         assert!(migrate_file(dir.path(), &dir.path().join("missing.json")).is_none());
+    }
+
+    /// `<config>/<name>` a symlink to `<dotfiles>/<name>` holding `text`
+    /// (`None`: dangling).
+    #[cfg(unix)]
+    fn linked(root: &Path, name: &str, text: Option<&str>) -> (PathBuf, PathBuf, PathBuf) {
+        let (config, dots) = (root.join("pome"), root.join("dotfiles"));
+        std::fs::create_dir_all(&config).unwrap();
+        std::fs::create_dir_all(&dots).unwrap();
+        let (link, real) = (config.join(name), dots.join(name));
+        if let Some(t) = text {
+            std::fs::write(&real, t).unwrap();
+        }
+        std::os::unix::fs::symlink(&real, &link).unwrap();
+        (config, link, real)
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn symlinked_settings_stay_a_link() {
+        let root = tempfile::tempdir().unwrap();
+        let (config, link, real) = linked(root.path(), settings::FILE_NAME, Some(OLD));
+        // Migration at load, then the files prepared, then a toggle.
+        let service = SettingsService::load(config);
+        assert!(link.is_symlink());
+        assert_eq!(service.current().text("theme"), "solarized-dark");
+        assert!(
+            std::fs::read_to_string(&real)
+                .unwrap()
+                .contains("\"solarized-dark\"")
+        );
+        service.prepare_files().unwrap();
+        service.update("theme", &"github-light".into()).unwrap();
+        assert!(link.is_symlink());
+        assert_eq!(
+            std::fs::read_to_string(&real).unwrap(),
+            "{\n  // mine\n  \"theme\": \"github-light\"\n}\n"
+        );
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn dangling_settings_link_reported_not_written() {
+        let root = tempfile::tempdir().unwrap();
+        let (config, link, real) = linked(root.path(), settings::FILE_NAME, None);
+        let service = SettingsService::load(config);
+        let error = service.current().error.unwrap();
+        assert!(error.contains("doesn't exist"), "{error}");
+        assert!(service.prepare_files().is_err());
+        assert!(service.update("theme", &"system".into()).is_err());
+        assert!(link.is_symlink() && !real.exists());
+    }
+
+    #[test]
+    fn config_files_by_real_path() {
+        let root = tempfile::tempdir().unwrap();
+        let (dir, other) = (root.path().join("pome"), root.path().join("other"));
+        std::fs::create_dir_all(&dir).unwrap();
+        std::fs::create_dir_all(&other).unwrap();
+        let s = dir.join(settings::FILE_NAME);
+        let k = dir.join(crate::keybindings::FILE_NAME);
+        let is = |p: &Path| config_file_in(&s, &k, p);
+        assert_eq!(is(&s), Some(ConfigFile::Settings)); // not created yet
+        std::fs::write(&s, "{}").unwrap();
+        std::fs::write(&k, "[]").unwrap();
+        assert_eq!(is(&s), Some(ConfigFile::Settings));
+        assert_eq!(is(&k), Some(ConfigFile::Keybindings));
+        assert_eq!(
+            is(&dir.join("..").join("pome").join(settings::FILE_NAME)),
+            Some(ConfigFile::Settings)
+        );
+        let foreign = other.join(settings::FILE_NAME);
+        std::fs::write(&foreign, "{}").unwrap();
+        assert_eq!(is(&foreign), None);
+        #[cfg(unix)]
+        {
+            std::fs::remove_file(&s).unwrap();
+            std::os::unix::fs::symlink(&foreign, &s).unwrap();
+            assert_eq!(is(&foreign), Some(ConfigFile::Settings));
+            assert_eq!(is(&s), Some(ConfigFile::Settings));
+        }
     }
 
     #[cfg(unix)]

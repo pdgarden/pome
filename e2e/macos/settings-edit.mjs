@@ -1,0 +1,46 @@
+// Editing `settings.json` (EDITOR_SPEC §4.2, §11) kept in a dotfiles folder
+// and symlinked: no auto save, applied on `Cmd+S`, a wrong value reported then
+// fixed, the link kept by the save and by a toggle.
+import { lstatSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { configDir } from '../lib/macos.mjs';
+
+export default async function settingsEdit(t) {
+  const link = join(configDir(t.pome.home), 'settings.json');
+  const before = readFileSync(link, 'utf8');
+  const start = '{ "defaultView": "split", "files.autoSave": "afterDelay" }\n';
+  const real = t.file('dot-settings.json', start);
+  rmSync(link);
+  symlinkSync(real, link);
+  const isLink = () => t.assert(lstatSync(link).isSymbolicLink(), 'the link became a plain file');
+  try {
+    // By its real path: still pome's settings file.
+    await t.open([real], /^editor first paint/);
+    await t.toEnd();
+    let from = t.mark();
+    t.keystroke('x');
+    await t.sleep(2500); // auto save would have run after 1 s
+    t.assert(t.read('dot-settings.json') === start, 'settings.json was auto saved');
+
+    await t.save('dot-settings.json', (s) => s.includes('x'));
+    await t.waitLog(from, /^settings applied · problems/);
+    isLink();
+
+    from = t.mark();
+    writeFileSync(real, start); // fixed outside pome, through the target
+    await t.waitLog(from, /^settings applied · ok/);
+
+    from = t.mark();
+    t.keystroke('k', ['command', 'option']);
+    t.keystroke('t');
+    await t.waitLog(from, /^theme · github-light/);
+    await t.until(
+      () => t.read('dot-settings.json').includes('github-light'),
+      'the toggle did not reach the link target',
+    );
+    isLink();
+  } finally {
+    rmSync(link);
+    writeFileSync(link, before);
+  }
+}

@@ -6,7 +6,7 @@ Living state of the implementation. Start every session with:
 
 ## Next step
 
-**Step 37**, settings fixes (`dev/plan/37-settings-fixes.md`), on the local branch `feat/settings` (`AGENTS.md` → Git conventions: never pushed without the owner's approval).
+**Step 38**, schema sections / labels and the frontend validator (`dev/plan/38-settings-schema-validator.md`), on the local branch `feat/settings` (`AGENTS.md` → Git conventions: never pushed without the owner's approval).
 
 ## Sources of truth
 
@@ -73,7 +73,7 @@ Status: `todo` · `in progress` · `done` · `blocked` · `skipped`. Rows of fin
 | — | **Review gate Phase 8.5**: owner use, gate PR with CI baselines, `v0.3.0` | | done | 2026-12-12 | `chore(release): v0.3.0` (#16) |
 | F1–F4 | **Phase 9**: finder (backend, popup replacing Quick Open, creation, Browse / Search modes, `.pomeignore` + `pome --suggest-ignore`, dot files), owner checks done | `dev/plan/F1`–`F4` | done | 2026-12-19 | `fix(files): folder preview follows all files` |
 | — | **Review gate Phase 9**: daily use by the owner, `v0.4.0` | | done | 2026-12-19 | `chore(release): v0.4.0` (#21) |
-| 37 | **Phase 9.5**: settings fixes (toast, no auto save, completion quotes, symlinks) | `dev/plan/37` | todo | | |
+| 37 | **Phase 9.5**: settings fixes (toast, no auto save, completion quotes, symlinks) | `dev/plan/37` | done | 2026-12-21 | `fix(settings): toast, no autosave, completion quotes, symlinks (step 37)` |
 | 38 | Schema sections / labels, frontend validator | `dev/plan/38` | todo | | |
 | 39 | Lint + hover in `settings.json` / `keybindings.json`, toast only from outside | `dev/plan/39` | todo | | |
 | 40 | Better completion (values, fonts, languages, views) | `dev/plan/40` | todo | | |
@@ -103,6 +103,7 @@ One line each, with the step that should handle it (or `?`). Removed when done.
 - Visual baseline `rich · 90-readme-mdv` fails at times under load (before F2: 2 of 40 runs; after: 9 of 60): captured before parsing ended, code colors and last bullets missing; 22 of 30 at load ~30, 0 of 20 with `--workers=1` once calm → `?`.
 - vitest `rich/grid.test.ts` "a picked cell: arrows pick…" failed once in a full run (F2, file untouched), passed 12 / 12 alone; parsing cut short under load? → watch.
 - `Ctrl+PageDown` from a focused preview scrolled it by a page (seen in part 1); not reproduced in 22 with real key events → watch.
+- `settings.json` / `keybindings.json` turned into a symlink (or re-pointed) while pome runs: later changes of the new target are seen only after a restart (watcher resolves the link at launch) → `?`.
 - Print (WebKit limits): no code block backgrounds, a heading can end a page → accept or revisit after 0.1.
 - Raw HTML can forge `class="code"` / `data-*` (treated as hints only); single-line `$$x$$` renders inline → `?`.
 - Scroll sync maps top-level blocks only (linear inside long lists / tables) → revisit if the owner sees drift.
@@ -121,6 +122,7 @@ One line each, with the step that should handle it (or `?`). Removed when done.
 
 Newest first. Full logs (with each step's manual checks and numbers): `dev/archive/progress-phases-0-2.md`, `dev/archive/progress-phase-3.md`, `dev/archive/progress-phase-4.md`, `dev/archive/progress-phase-5.md`, `dev/archive/progress-phase-6.md`, `dev/archive/progress-phase-7.md`, `dev/archive/progress-phase-8.md`, `dev/archive/progress-phase-8.5.md`, `dev/archive/progress-phase-9.md`.
 
+- 2026-12-21 — **Step 37**: one settings / keybindings toast replaced then removed, no auto save for the two config files, completion quotes, symlinks (links kept, dangling ones reported); E2E `settings-edit`. No deviation. Owner check passed.
 - 2026-12-21 — **Plan**: settings adopted as Phase 9.5 → `0.5.0` (steps 37–44, owner's approved brainstorm), Windows / Linux renumbered 45–47; briefs 37–44 and the E §4.2, §10, §11 edits written; local branch `feat/settings`.
 - 2026-12-19 — **Review gate 9 passed**; history rewritten one commit per step (PR #20, rebase-merged); **`v0.4.0` released** (PR #21, universal `.dmg`; owner skipped the smoke test, checksum / archs / version checked by Claude).
 - 2026-12-19 — **Review gate 9**: owner used the finder daily, happy; phase compacted.

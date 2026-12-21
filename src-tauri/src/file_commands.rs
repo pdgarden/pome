@@ -38,6 +38,8 @@ struct FileChanged {
 pub struct Saved {
     /// The backup key of the document now that it has this path.
     backup_key: String,
+    /// It is (now) pome's own `settings.json` / `keybindings.json` (§11).
+    config_file: Option<crate::app_commands::ConfigFile>,
 }
 
 impl FileState {
@@ -179,6 +181,7 @@ pub async fn save_document(
     }
     Ok(Saved {
         backup_key: backup::key_for_path(&path),
+        config_file: crate::app_commands::config_file(window.app_handle(), Path::new(&path)),
     })
 }
 
