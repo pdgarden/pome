@@ -10,6 +10,7 @@
 
 use crate::files::save::write_file;
 use crate::files::watch::FileWatcher;
+use crate::settings::dangling_message;
 use crate::{jsonc, logs};
 use serde::Serialize;
 use serde_json::Value;
@@ -202,7 +203,8 @@ fn element_lines(text: &str) -> Vec<usize> {
     out
 }
 
-/// Reads and parses the file; missing = no user binding.
+/// Reads and parses the file; missing = no user binding (an error for a link
+/// to a missing file).
 pub fn load(path: &Path) -> (Parsed, Option<u64>) {
     match std::fs::read(path) {
         Ok(bytes) => {
@@ -216,7 +218,13 @@ pub fn load(path: &Path) -> (Parsed, Option<u64>) {
             };
             (parsed, Some(hash))
         }
-        Err(e) if e.kind() == std::io::ErrorKind::NotFound => (Parsed::default(), None),
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => (
+            Parsed {
+                error: dangling_message(path),
+                ..Parsed::default()
+            },
+            None,
+        ),
         Err(e) => (
             Parsed {
                 error: Some(format!("can't read it: {e}")),
@@ -280,22 +288,47 @@ impl KeybindingsService {
 /// from the template the first time; the window opens it as a tab.
 #[tauri::command]
 pub fn open_keybindings(service: tauri::State<'_, KeybindingsService>) -> Result<String, String> {
-    if !service.path.exists() {
-        if let Some(dir) = service.path.parent() {
+    prepare_file(&service.path)?;
+    Ok(service.path.to_string_lossy().into_owned())
+}
+
+/// Creates the file from the template if missing.
+fn prepare_file(path: &Path) -> Result<(), String> {
+    if let Some(m) = dangling_message(path) {
+        return Err(m);
+    }
+    if !path.exists() {
+        if let Some(dir) = path.parent() {
             std::fs::create_dir_all(dir).map_err(|e| e.to_string())?;
         }
-        write_file(
-            &service.path,
-            template(cfg!(target_os = "macos")).as_bytes(),
-        )
-        .map_err(|e| e.to_string())?;
+        write_file(path, template(cfg!(target_os = "macos")).as_bytes())
+            .map_err(|e| e.to_string())?;
     }
-    Ok(service.path.to_string_lossy().into_owned())
+    Ok(())
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[cfg(unix)]
+    #[test]
+    fn symlinked_file_kept_dangling_reported() {
+        let dir = tempfile::tempdir().unwrap();
+        let (link, real) = (dir.path().join(FILE_NAME), dir.path().join("dots.json"));
+        std::os::unix::fs::symlink("dots.json", &link).unwrap();
+        assert!(load(&link).0.error.unwrap().contains("doesn't exist"));
+        assert!(prepare_file(&link).is_err());
+        assert!(link.is_symlink() && !real.exists());
+        std::fs::write(&real, "[]").unwrap();
+        prepare_file(&link).unwrap();
+        // The tab's save.
+        let text = r#"[{ "key": "cmd+u", "command": "" }]"#;
+        write_file(&link, text.as_bytes()).unwrap();
+        assert!(link.is_symlink());
+        assert_eq!(std::fs::read_to_string(&real).unwrap(), text);
+        assert_eq!(load(&link).0.entries.len(), 1);
+    }
 
     #[test]
     fn entries_with_lines_comments_trailing_commas() {

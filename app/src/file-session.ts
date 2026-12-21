@@ -16,6 +16,7 @@ import {
   normalizeEol,
   sameFormat,
   windowTitle,
+  type ConfigFile,
   type DocumentInfo,
   type Eol,
   type FileFormat,
@@ -81,6 +82,8 @@ export interface FileSessionOptions {
   autoSave?: AutoSaveMode;
   /** `files.autoSaveDelay` at startup, ms (`autoSave.setDelay` on change). */
   autoSaveDelay?: number;
+  /** pome's own `settings.json` / `keybindings.json`: no auto save (§4.2). */
+  configFile?: ConfigFile | null;
   /** `--readonly`: read-only, with "Edit anyway" if the file is writable (§5.7). */
   readonlyRequested?: boolean;
   /** Dirty / read-only / path / format changed; `moved` = new path. */
@@ -101,6 +104,8 @@ export class FileSession {
   doc: DocumentInfo;
   dirty = false;
   readonly autoSave: AutoSave;
+  /** Which of pome's config files this is (Save As can change it). */
+  configFile: ConfigFile | null;
   private readonly host: DocHost;
   private savedText: Text;
   private savedFormat: FileFormat;
@@ -124,11 +129,14 @@ export class FileSession {
     this.savedFormat = this.format;
     this.backup = new Debouncer(() => this.writeBackup(), BACKUP_IDLE_MS, BACKUP_MAX_MS);
     this.readonlyRequested = o.readonlyRequested ?? false;
+    this.configFile = o.configFile ?? null;
     if (this.readonlyRequested && !this.doc.readOnly) this.setReadOnly(true);
     this.autoSave = new AutoSave({
       mode: o.autoSave ?? 'off',
       ...(o.autoSaveDelay === undefined ? {} : { delayMs: o.autoSaveDelay }),
-      canSave: () => this.dirty && this.doc.path !== null && !this.doc.readOnly,
+      // A half-typed setting must not apply: config files wait for `Mod+S`.
+      canSave: () =>
+        this.dirty && this.doc.path !== null && !this.doc.readOnly && this.configFile === null,
       busy: () => completionStatus(this.host.state) !== null,
       save: () => void this.save(false),
     });
@@ -216,7 +224,10 @@ export class FileSession {
       if (fix.length) this.host.dispatch({ changes: fix, userEvent: 'input.save' });
       const snapshot = this.host.state.doc;
       const format = this.format;
-      const { backupKey } = await invoke<{ backupKey: string }>('save_document', {
+      const { backupKey, configFile } = await invoke<{
+        backupKey: string;
+        configFile?: ConfigFile | null;
+      }>('save_document', {
         id: this.o.id,
         path,
         text: snapshot.sliceString(0, snapshot.length, format.eol),
@@ -226,6 +237,7 @@ export class FileSession {
       const moved = path !== this.doc.path;
       if (backupKey !== this.backupKey) this.removeBackup(this.backupKey);
       this.backupKey = backupKey;
+      this.configFile = configFile ?? null;
       this.savedText = snapshot;
       this.savedFormat = format;
       this.deleted = false;

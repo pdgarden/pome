@@ -116,7 +116,7 @@ import { StatusBar, VIEW_LABELS } from './statusbar';
 import { selectionInfo, selectionText } from './selection-info';
 import { stepWindow, type WindowItem } from './window-bar';
 import { THEME_COMMAND, THEME_LABEL, THEMES, Theme, nextTheme, type ThemeName } from './theme';
-import { Toasts } from './toast';
+import { ProblemToast, Toasts } from './toast';
 import { ViewSwitcher } from './view-switch';
 import { Views } from './views';
 import { installWebviewGuard, isMac } from './webview-guard';
@@ -165,8 +165,13 @@ let settings: Settings | undefined;
  * state is reconfigured at once, the others when they are activated.
  */
 let configGen = 0;
-/** The settings problem last shown, so it is reported once (§11). */
-let shownProblems: string | null = null;
+/** The problems of `settings.json` / `keybindings.json` (§10, §11). */
+const settingsProblems = new ProblemToast(toasts, [
+  { label: 'Open settings', run: () => commands.execute('settings.open') },
+]);
+const keyProblems = new ProblemToast(toasts, [
+  { label: 'Open file', run: () => commands.execute('settings.openKeybindings') },
+]);
 /** `debug.perf` forced by the environment / command line, whatever the setting. */
 let perfForced = false;
 /** State of the preview when one of its keys is being dispatched (§7). */
@@ -201,8 +206,6 @@ let selectionShown: { sel: EditorSelection; text: string | null } | undefined;
 let removedBindings: Keybinding[] = [];
 /** Bumped by each `keybindings.json` load: a slower older one is dropped. */
 let keybindingsGen = 0;
-/** Problems of `keybindings.json` last reported (reported once per change). */
-let shownKeyProblems: string | null = null;
 /** Dirty documents last told to Rust (the quit question, §4.2). */
 let shownDirty = '';
 /** `open-request`s that arrived before the window was ready. */
@@ -1408,13 +1411,8 @@ function applySettings(p: SettingsPayload): void {
   if (before && before.defaultView !== settings.defaultView && views && tab && !tab.json)
     void views.setView(resolveDefaultView(settings.defaultView, window.innerWidth, richEnabled()));
   const problems = problemsMessage(p);
-  if (problems && problems !== shownProblems) {
-    toasts.show(problems, {
-      kind: 'error',
-      actions: [{ label: 'Open settings', run: () => commands.execute('settings.open') }],
-    });
-  }
-  shownProblems = problems;
+  settingsProblems.set(problems);
+  if (before) perfLog(`settings applied · ${problems ? 'problems' : 'ok'}`);
 }
 
 /** `rich.enabled` turned off: every tab in Rich (Zen kept) shows the Editor (RICH_SPEC §3). */
@@ -1600,6 +1598,7 @@ function createTab(o: OpenedDocument, s: Settings, t: Target = {}): Tab {
     },
     autoSave: s['files.autoSave'],
     autoSaveDelay: s['files.autoSaveDelay'],
+    configFile: o.configFile ?? null,
     readonlyRequested: o.readonly,
     defaultDir: tab.untitledDir,
     onChange: (moved) => {
@@ -1628,11 +1627,11 @@ function createTab(o: OpenedDocument, s: Settings, t: Target = {}): Tab {
 /** `settings.json` (schema completion) or another JSON file (§11). */
 async function setJsonLanguage(tab: Tab): Promise<void> {
   const m = await import('./settings-editor');
-  const path = tab.session.doc.path;
+  const config = tab.session.configFile;
   const lang =
-    path === req?.settingsPath
+    config === 'settings'
       ? m.settingsLanguage(await invoke('settings_schema'))
-      : path === keybindingsPath()
+      : config === 'keybindings'
         ? m.keybindingsLanguage({
             commands: commands
               .all()
@@ -2029,18 +2028,8 @@ async function applyKeybindings(p: KeybindingsPayload): Promise<void> {
   const text = problems.length
     ? `keybindings.json: ${problems.slice(0, 4).join(' · ')}${more}`
     : null;
-  if (text && text !== shownKeyProblems)
-    toasts.show(text, {
-      kind: 'error',
-      actions: [{ label: 'Open file', run: () => commands.execute('settings.openKeybindings') }],
-    });
-  shownKeyProblems = text;
+  keyProblems.set(text);
   if (p.entries.length) perfLog(`keybindings · ${p.entries.length} user entries`);
-}
-
-/** `keybindings.json`, next to `settings.json`. */
-function keybindingsPath(): string | null {
-  return req ? req.settingsPath.replace(/settings\.json$/, 'keybindings.json') : null;
 }
 
 /** `Preferences: Open Keyboard Shortcuts (JSON)`: a tab (created with a commented header). */

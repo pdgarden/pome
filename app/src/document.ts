@@ -65,7 +65,12 @@ export interface OpenedDocument {
    * unsaved text (applied silently), `fileState` its cursor, folds, view.
    */
   moved?: boolean;
+  /** pome's own `settings.json` / `keybindings.json`, by real path (§11). */
+  configFile?: ConfigFile | null;
 }
+
+/** pome's own config files: never auto saved (§4.2), their own completion. */
+export type ConfigFile = 'settings' | 'keybindings';
 
 /** A document asked of an existing window (`open-request` event, §3). */
 export interface RequestTarget {
@@ -102,7 +107,6 @@ export interface OpenRequest {
   /** `debug.perf` on (setting, `POME_DEBUG_PERF=1` or `--debug-perf`). */
   debugPerf: boolean;
   settings: SettingsPayload;
-  settingsPath: string;
   /** `keybindings.json` (`keybindings.rs`): entries, problems. */
   keybindings: {
     entries: { key: string; command: string; when: string | null; line: number }[];

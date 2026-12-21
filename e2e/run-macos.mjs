@@ -36,6 +36,7 @@ const ORDER = [
   'dock-launch',
   'layout-keys',
   'theme',
+  'settings-edit',
   'rich-views',
   'rich-edit',
 ];

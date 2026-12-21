@@ -26,15 +26,37 @@ export interface Suggestion {
   info?: string;
 }
 
+/** What to insert, and what it replaces around the cursor. */
+export interface Completions {
+  /** Index in `before` where the replaced text starts. */
+  from: number;
+  /** Characters after the cursor replaced too: up to the closing quote. */
+  over: number;
+  options: Suggestion[];
+}
+
+/**
+ * The rest of the string being typed (`typed` starts with its opening quote)
+ * with its closing quote, on this line; 0 without one. A quote right before a
+ * word opens the next string instead.
+ */
+function closingQuote(typed: string, after: string): number {
+  return typed.startsWith('"') ? (/^[\w.-]*"(?!\w)/.exec(after)?.[0].length ?? 0) : 0;
+}
+
+/** The key being completed already has its `:`: only the key is replaced. */
+const hasValue = (after: string, over: number): boolean => /^\s*:/.test(after.slice(over));
+
 /**
  * Completions for the text before the cursor: a key being typed (after `{`
  * or `,`, in quotes or not), or the value of a known key after its `:`.
- * `from` = index in `before` where the replaced text starts.
+ * `after` = the rest of the cursor's line.
  */
 export function settingsCompletions(
   before: string,
   schema: SettingsSchema,
-): { from: number; options: Suggestion[] } | null {
+  after = '',
+): Completions | null {
   const value = /"([\w.$]+)"\s*:\s*("?[\w.-]*)$/.exec(before);
   if (value) {
     const [, key = '', typed = ''] = value;
@@ -45,6 +67,7 @@ export function settingsCompletions(
     if (!values.length && def !== undefined) values.push(def);
     return {
       from: before.length - typed.length,
+      over: closingQuote(typed, after),
       options: values.map((v) => ({
         label: JSON.stringify(v),
         apply: JSON.stringify(v),
@@ -59,13 +82,16 @@ export function settingsCompletions(
   const prev = before.slice(0, before.length - typed.length).replace(/\/\/[^\n]*$/gm, '');
   const last = prev.trimEnd().at(-1);
   if (last !== '{' && last !== ',') return null;
+  const over = closingQuote(typed, after);
+  const keyOnly = hasValue(after, over);
   return {
     from: before.length - typed.length,
+    over,
     options: Object.entries(schema.properties)
       .filter(([k]) => k !== '$schema')
       .map(([k, p]) => ({
         label: k,
-        apply: `"${k}": ${JSON.stringify(p.default)}`,
+        apply: keyOnly ? `"${k}"` : `"${k}": ${JSON.stringify(p.default)}`,
         detail: p.enum ? p.enum.join(' | ') : p.type,
         info: p.description,
       })),
@@ -79,9 +105,14 @@ export function settingsLanguage(schema: SettingsSchema): Extension {
     // Enough context for "after `{` or `,`": the text from the line before.
     const start = line.number > 1 ? ctx.state.doc.line(line.number - 1).from : line.from;
     const before = ctx.state.sliceDoc(start, ctx.pos);
-    const r = settingsCompletions(before, schema);
+    const r = settingsCompletions(before, schema, ctx.state.sliceDoc(ctx.pos, line.to));
     if (!r || (!ctx.explicit && r.from === before.length && !/[:,{]\s*$/.test(before))) return null;
-    return { from: start + r.from, options: r.options, validFor: /^"?[\w.]*"?$/ };
+    return {
+      from: start + r.from,
+      to: ctx.pos + r.over,
+      options: r.options,
+      validFor: /^"?[\w.]*"?$/,
+    };
   };
   return [json(), autocompletion({ override: [source] })];
 }
@@ -107,12 +138,14 @@ const FIELDS: Suggestion[] = [
 export function keybindingsCompletions(
   before: string,
   v: KeybindingsVocabulary,
-): { from: number; options: Suggestion[] } | null {
+  after = '',
+): Completions | null {
   const cmd = /"command"\s*:\s*"(-?)([\w.]*)$/.exec(before);
   if (cmd) {
     const typed = cmd[2] ?? '';
     return {
       from: before.length - typed.length,
+      over: 0, // inside the quotes: they stay
       options: v.commands.map((c) => ({ label: c.id, apply: c.id, detail: c.title })),
     };
   }
@@ -121,6 +154,7 @@ export function keybindingsCompletions(
     const typed = when[2] ?? '';
     return {
       from: before.length - typed.length,
+      over: 0,
       options: v.whenKeys.map((k) => ({ label: k, apply: k })),
     };
   }
@@ -133,7 +167,11 @@ export function keybindingsCompletions(
   // Inside an object (after `{`, or `,` between members), not between entries.
   const open = prev.lastIndexOf('{');
   if (open < 0 || prev.lastIndexOf('}') > open) return null;
-  return { from: before.length - typed.length, options: FIELDS };
+  const over = closingQuote(typed, after);
+  const options = hasValue(after, over)
+    ? FIELDS.map((f) => ({ ...f, apply: `"${f.label}"` }))
+    : FIELDS;
+  return { from: before.length - typed.length, over, options };
 }
 
 /** The `keybindings.json` editor language: JSON + completion. */
@@ -142,10 +180,15 @@ export function keybindingsLanguage(v: KeybindingsVocabulary): Extension {
     const line = ctx.state.doc.lineAt(ctx.pos);
     const start = line.number > 1 ? ctx.state.doc.line(line.number - 1).from : line.from;
     const before = ctx.state.sliceDoc(start, ctx.pos);
-    const r = keybindingsCompletions(before, v);
+    const r = keybindingsCompletions(before, v, ctx.state.sliceDoc(ctx.pos, line.to));
     if (!r) return null;
     if (!ctx.explicit && r.from === before.length && !/["{,]\s*$/.test(before)) return null;
-    return { from: start + r.from, options: r.options, validFor: /^[\w.]*$/ };
+    return {
+      from: start + r.from,
+      to: ctx.pos + r.over,
+      options: r.options,
+      validFor: /^[\w.]*$/,
+    };
   };
   return [json(), autocompletion({ override: [source] })];
 }

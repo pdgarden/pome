@@ -687,7 +687,19 @@ pub fn dir(config_dir: &Path) -> PathBuf {
     config_dir.join("pome")
 }
 
-/// Reads and parses the file; missing = all defaults, no warning.
+/// `path` (`settings.json`, `keybindings.json`) is a symlink to a file that
+/// doesn't exist: reported, never replaced or filled with a template (§11).
+pub fn dangling_message(path: &Path) -> Option<String> {
+    let target = crate::files::save::dangling_link(path)?;
+    let name = path.file_name().unwrap_or_default().to_string_lossy();
+    Some(format!(
+        "{name} is a link to {}, which doesn't exist",
+        target.display()
+    ))
+}
+
+/// Reads and parses the file; missing = all defaults, no warning (an error
+/// for a link to a missing file).
 pub fn load(path: &Path) -> (Parsed, Option<u64>) {
     match std::fs::read(path) {
         Ok(bytes) => {
@@ -704,7 +716,16 @@ pub fn load(path: &Path) -> (Parsed, Option<u64>) {
             }
             (parsed, Some(hash))
         }
-        Err(e) if e.kind() == std::io::ErrorKind::NotFound => (Parsed::defaults(), None),
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => {
+            let error = dangling_message(path).map(|m| format!("{m}. Using the defaults."));
+            (
+                Parsed {
+                    error,
+                    ..Parsed::defaults()
+                },
+                None,
+            )
+        }
         Err(e) => (
             Parsed {
                 error: Some(format!("Can't read {FILE_NAME}: {e}. Using the defaults.")),

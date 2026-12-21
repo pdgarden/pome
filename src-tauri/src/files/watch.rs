@@ -206,6 +206,29 @@ mod tests {
         assert_eq!(probe.next(), Some(FileEvent::Changed));
     }
 
+    #[cfg(unix)]
+    #[test]
+    fn change_of_a_link_target_in_another_folder() {
+        let dir = tempfile::tempdir().unwrap();
+        let (config, dots) = (dir.path().join("pome"), dir.path().join("dotfiles"));
+        fs::create_dir(&config).unwrap();
+        fs::create_dir(&dots).unwrap();
+        // The target's name differs from the link's.
+        let (link, real) = (config.join("settings.json"), dots.join("pome.json"));
+        fs::write(&real, "old").unwrap();
+        std::os::unix::fs::symlink(&real, &link).unwrap();
+        let probe = watch(&link);
+        // `git pull`: a new file renamed over the target.
+        let tmp = dots.join("tmp");
+        fs::write(&tmp, "pulled").unwrap();
+        fs::rename(&tmp, &real).unwrap();
+        assert_eq!(probe.next(), Some(FileEvent::Changed));
+        // Through the link (pome's own save of the file).
+        write_file(&link, b"saved").unwrap();
+        assert_eq!(probe.next(), Some(FileEvent::Changed));
+        assert!(probe.none_within(Duration::from_millis(500)));
+    }
+
     #[test]
     fn deletion_then_recreation() {
         let dir = tempfile::tempdir().unwrap();

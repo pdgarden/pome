@@ -20,6 +20,12 @@ export interface ToastOptions {
 /** RENDERING_SPEC §5. */
 export const INFO_MS = 1400;
 
+/** A shown toast. */
+export interface ToastHandle {
+  /** Removes it (nothing if it is gone already). */
+  dismiss: () => void;
+}
+
 export class Toasts {
   /** Shown messages, so the same one isn't stacked twice. */
   private readonly shown = new Map<string, HTMLElement>();
@@ -28,7 +34,7 @@ export class Toasts {
     root.addEventListener('mousedown', (e) => e.preventDefault());
   }
 
-  show(message: string, o: ToastOptions = {}): void {
+  show(message: string, o: ToastOptions = {}): ToastHandle {
     const kind = o.kind ?? 'info';
     this.shown.get(message)?.remove();
     const el = document.createElement('div');
@@ -61,6 +67,7 @@ export class Toasts {
     }
     this.root.append(el);
     this.shown.set(message, el);
+    return { dismiss: close };
   }
 
   private button(label: string, run: () => void): HTMLButtonElement {
@@ -70,5 +77,32 @@ export class Toasts {
     b.textContent = label;
     b.addEventListener('click', run);
     return b;
+  }
+}
+
+/**
+ * The error toast of a lasting problem (§10: `settings.json`,
+ * `keybindings.json`): one at a time, replaced when the problem changes,
+ * removed when it is gone. Dismissed by the user, it comes back only for
+ * another problem.
+ */
+export class ProblemToast {
+  private message: string | null = null;
+  private toast: ToastHandle | undefined;
+
+  constructor(
+    private readonly toasts: Toasts,
+    private readonly actions: ToastAction[],
+  ) {}
+
+  /** The current problem, `null` = none. */
+  set(message: string | null): void {
+    if (message === this.message) return;
+    this.message = message;
+    this.toast?.dismiss();
+    this.toast =
+      message === null
+        ? undefined
+        : this.toasts.show(message, { kind: 'error', actions: this.actions });
   }
 }

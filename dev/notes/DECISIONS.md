@@ -31,3 +31,7 @@
 - 2026-12-21 · plan · Own toggles only for line numbers, heading sizes, whitespace (`all` ↔ `trailing`), `rich.revealAll`; others via Change Setting, more if the owner's use shows them · owner unsure which 5–10 matter · E §11
 - 2026-12-21 · plan · The schema carries sections and enum labels (`section`, `enumDescriptions`) and both validators share one fixture · one description for lint, completion, quick pick and the defaults tab · E §11
 - 2026-12-21 · plan · Phase 9.5 on the local branch `feat/settings`, one commit per step, never pushed without the owner's approval · owner · `AGENTS.md`
+- 2026-12-21 · 37 · `Toasts.show` returns a handle; `ProblemToast` (one for each config file) replaces / removes its toast, and one dismissed by the user returns only for another problem · launch errors come from it too, no longer a second notice · E §10
+- 2026-12-21 · 37 · Rust says which config file a document is (`configFile` on open and on save, real paths compared), `settingsPath` dropped from the page · links, dotfiles opened directly and Save As covered in one place · E §4.2
+- 2026-12-21 · 37 · A dangling `settings.json` / `keybindings.json` link is an error everywhere (load, open, toggles); a link to a dangling link now keeps both on save · E §11
+- 2026-12-21 · 37 · Completing a key that already has its `:` inserts the key only · replacing the closing quote would otherwise leave two values · E §11

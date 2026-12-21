@@ -155,14 +155,24 @@ pub fn resolve_target(path: &Path) -> io::Result<PathBuf> {
     match fs::canonicalize(path) {
         Ok(p) => Ok(p),
         Err(e) if e.kind() == io::ErrorKind::NotFound => {
-            // A dangling symlink: create its target.
-            match fs::read_link(path) {
-                Ok(dest) => Ok(path.parent().unwrap_or(Path::new("")).join(dest)),
-                Err(_) => Ok(path.to_path_buf()),
+            // A dangling symlink: its target is created, at the end of the
+            // chain (a link to a link keeps both). No loop here: that is
+            // another error of `canonicalize`.
+            let mut target = path.to_path_buf();
+            while let Ok(dest) = fs::read_link(&target) {
+                target = target.parent().unwrap_or(Path::new("")).join(dest);
             }
+            Ok(target)
         }
         Err(e) => Err(e),
     }
+}
+
+/// `path` is a symlink whose target doesn't exist: that target.
+pub fn dangling_link(path: &Path) -> Option<PathBuf> {
+    let link = fs::symlink_metadata(path).is_ok_and(|m| m.file_type().is_symlink());
+    let missing = fs::metadata(path).is_err_and(|e| e.kind() == io::ErrorKind::NotFound);
+    (link && missing).then(|| resolve_target(path).unwrap_or_else(|_| path.to_path_buf()))
 }
 
 /// Makes the rename durable. Best effort: the data is already in place.
@@ -249,6 +259,25 @@ mod tests {
             fs::read_to_string(dir.path().join("real.md")).unwrap(),
             "new"
         );
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn dangling_chain_keeps_every_link() {
+        use std::os::unix::fs::symlink;
+        let dir = tempfile::tempdir().unwrap();
+        let (a, b) = (dir.path().join("a.md"), dir.path().join("b.md"));
+        symlink("b.md", &a).unwrap();
+        symlink("real.md", &b).unwrap();
+        let real = dir.path().join("real.md");
+        assert_eq!(dangling_link(&a), Some(real.clone()));
+        write_file(&a, b"new").unwrap();
+        for link in [&a, &b] {
+            assert!(fs::symlink_metadata(link).unwrap().is_symlink());
+        }
+        assert_eq!(fs::read_to_string(&real).unwrap(), "new");
+        assert_eq!(dangling_link(&a), None);
+        assert_eq!(dangling_link(&dir.path().join("none.md")), None);
     }
 
     #[cfg(unix)]
