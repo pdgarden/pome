@@ -38,6 +38,7 @@ const ORDER = [
   'theme',
   'settings-edit',
   'settings-change',
+  'settings-modified',
   'settings-defaults',
   'rich-views',
   'rich-edit',

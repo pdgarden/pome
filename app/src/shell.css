@@ -905,6 +905,11 @@ body.dragging .pane {
   white-space: nowrap;
 }
 
+/* The second action's keys (reset a setting): on the selected row only. */
+.quick-pick li:not([aria-selected='true']) .action {
+  display: none;
+}
+
 /* Open Recent (§4.2): the file name, then its folder, muted, cut at the end. */
 .recent-pick .label {
   flex: 0 1 auto;
@@ -957,6 +962,10 @@ body.dragging .pane {
   overflow: hidden;
   text-overflow: ellipsis;
   color: var(--fg);
+}
+
+.setting-pick .action {
+  order: 1;
 }
 
 .setting-pick .detail {

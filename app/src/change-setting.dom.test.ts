@@ -8,6 +8,7 @@ import {
   parseInput,
   settingItems,
   type ChangeSettingOptions,
+  type ModifiedSetting,
 } from './change-setting';
 import type { SettingsSchema } from './settings-editor';
 
@@ -29,6 +30,15 @@ describe('rows', () => {
     expect(items.find((i) => i.value === 'editor.rulers')?.ariaLabel).toMatch(
       /^editor\.rulers: \[80, 100\], modified\. \w/,
     );
+  });
+
+  it('modified and invalid ones can be reset', () => {
+    const values = { ...defaults(), theme: 'github-dark' };
+    const items = settingItems(schema, values, new Set(['editor.fontSize']), '⌘⌫');
+    expect(items.filter((i) => i.action).map((i) => [i.label, i.tag, i.action])).toEqual([
+      ['theme', 'modified', '⌘⌫'],
+      ['editor.fontSize', 'invalid', '⌘⌫'],
+    ]);
   });
 
   it('filtered by key, then by the words of the description and the values', () => {
@@ -66,9 +76,11 @@ describe('the pick', () => {
   const selected = () => document.querySelector('.quick-pick [aria-selected=true]');
   const label = () => selected()?.querySelector('.label')?.textContent;
   const value = () => selected()?.querySelector('.description')?.textContent;
-  async function press(key: string) {
-    field()?.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }));
+  async function press(key: string, init: KeyboardEventInit = {}) {
+    const e = new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true, ...init });
+    field()?.dispatchEvent(e);
     await tick();
+    return e.defaultPrevented;
   }
   async function type(text: string) {
     const input = field();
@@ -78,10 +90,14 @@ describe('the pick', () => {
     await tick();
   }
 
-  async function start(unsaved?: { save: () => Promise<boolean>; show: () => void }) {
+  async function start(
+    unsaved?: { save: () => Promise<boolean>; show: () => void },
+    modified: ModifiedSetting[] = [],
+  ) {
     const s = {
       live: defaults(),
       write: vi.fn<ChangeSettingOptions['write']>(() => Promise.resolve()),
+      reset: vi.fn<ChangeSettingOptions['reset']>(() => Promise.resolve()),
       onError: vi.fn(),
       restoreFocus: vi.fn(),
       applied: (): void => undefined,
@@ -91,6 +107,9 @@ describe('the pick', () => {
       schema: () => Promise.resolve(schema),
       values: () => s.live,
       write: s.write,
+      reset: s.reset,
+      modified: () => Promise.resolve(modified),
+      mac: true,
       onError: s.onError,
       onOpen: (applied) => (s.applied = applied),
       restoreFocus: s.restoreFocus,
@@ -196,6 +215,42 @@ describe('the pick', () => {
     await press('Enter');
     expect(value()).toBe('true');
     expect(s.onError).toHaveBeenCalledTimes(1);
+  });
+
+  it('Mod+Backspace resets a modified row, in place', async () => {
+    const s = await start();
+    await type('editor.softWrap');
+    // Not modified: the key is the field's.
+    expect(await press('Backspace', { metaKey: true })).toBe(false);
+    await press('Enter');
+    expect(selected()?.querySelector('.action')?.textContent).toBe('⌘⌫');
+    expect(await press('Backspace')).toBe(false);
+    expect(await press('Backspace', { metaKey: true })).toBe(true);
+    expect(s.reset).toHaveBeenCalledExactlyOnceWith('editor.softWrap');
+    expect([label(), value()]).toEqual(['editor.softWrap', 'true']);
+    expect(selected()?.querySelector('.tag, .action')).toBeNull();
+    expect(s.write).toHaveBeenCalledTimes(1);
+  });
+
+  it('a value that is wrong in the file: reset, or set to its default', async () => {
+    const wrong = {
+      key: 'editor.fontSize',
+      value: 'big',
+      default: 14,
+      invalid: true,
+      line: 2,
+    };
+    const s = await start(undefined, [wrong]);
+    const tag = () => selected()?.querySelector('.tag')?.textContent;
+    await type('editor.fontSize');
+    expect([value(), tag()]).toEqual(['14', 'invalid']);
+    s.reset.mockImplementationOnce(() => Promise.reject(new Error('read-only')));
+    await press('Backspace', { metaKey: true });
+    expect([s.onError.mock.calls.length, tag()]).toEqual([1, 'invalid']);
+    await press('Enter');
+    await press('Enter');
+    expect(s.write).toHaveBeenCalledExactlyOnceWith('editor.fontSize', 14);
+    expect(tag()).toBeUndefined();
   });
 
   it('follows the settings applied meanwhile', async () => {

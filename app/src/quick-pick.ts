@@ -5,7 +5,8 @@
  * matched characters highlighted, `↑` / `↓` / `PageUp` / `PageDown` /
  * `Enter` / `Esc`, mouse. Rows can come under section titles, have a second
  * line, and act in place, the pick staying open (`onEnter`: Change
- * Setting…). Loaded on first use.
+ * Setting…), with a second action on `Mod+Backspace` (`onAction`: reset it).
+ * Loaded on first use.
  *
  * The focus goes back (`restoreFocus`) **before** the promise resolves, so a
  * caller running a command afterwards finds the focus where it was.
@@ -19,6 +20,8 @@ export interface QuickPickItem<T> {
   description?: string;
   /** Right-aligned keys (`⌘S`, chords separated by a space). */
   keys?: string;
+  /** Keys of the row's second action (`⌘⌫`, `onAction`), shown while it is selected. */
+  action?: string;
   /** Indentation level (headings by level in go to heading). */
   indent?: number;
   /** Small right-aligned tag (`open`, `recent`). */
@@ -41,7 +44,7 @@ export type QuickPickSource<T> =
 /** The open pick, for `onEnter`. */
 export interface OpenPick<T> {
   query: string;
-  /** New contents for the rows shown (same values), in place. */
+  /** New contents for the rows shown (same values), in place; rows left out go. */
   update: (items: readonly QuickPickItem<T>[]) => void;
 }
 
@@ -64,6 +67,8 @@ export interface QuickPickOptions<T> {
   ) => readonly Ranked<QuickPickItem<T>>[];
   /** A row was chosen: `true` = done in place, the pick stays open. */
   onEnter?: (value: T, pick: OpenPick<T>) => boolean;
+  /** `Mod+Backspace` (or a click on its keys) on a row with an `action`; the pick stays open. */
+  onAction?: (value: T, pick: OpenPick<T>) => void;
   /** The pick is drawn: `update` as in `OpenPick`, valid until it closes. */
   onOpen?: (update: OpenPick<T>['update']) => void;
   /** What `Esc` resolves to (a sub-pick: back to its list) instead of `undefined`. */
@@ -149,6 +154,19 @@ export function quickPick<T>(
           k.append(Object.assign(document.createElement('kbd'), { textContent: stroke }));
         li.append(k);
       }
+      if (item.action) {
+        li.setAttribute('aria-keyshortcuts', o.mac ? 'Meta+Backspace' : 'Control+Backspace');
+        const k = document.createElement('span');
+        k.className = 'keys action';
+        k.append(Object.assign(document.createElement('kbd'), { textContent: item.action }));
+        k.addEventListener('mousedown', (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          active = i;
+          act(item);
+        });
+        li.append(k);
+      }
       if (item.detail)
         li.append(
           Object.assign(document.createElement('span'), {
@@ -196,10 +214,17 @@ export function quickPick<T>(
       items = fresh;
       // The rows stay where they are, even if they no longer match the query.
       const byValue = new Map(fresh.map((i) => [i.value, i]));
-      shown = shown.map((r) => ({ ...r, item: byValue.get(r.item.value) ?? r.item }));
+      shown = shown.flatMap((r) => {
+        const item = byValue.get(r.item.value);
+        return item ? [{ ...r, item }] : [];
+      });
+      if (!shown.length) shown = filter(input.value);
+      active = Math.max(0, Math.min(active, shown.length - 1));
       draw();
       announce();
     };
+    const act = (item: QuickPickItem<T>): void =>
+      o.onAction?.(item.value, { query: input.value, update });
     const choose = (item: QuickPickItem<T>, mod = false): void => {
       if (item.disabled || o.onEnter?.(item.value, { query: input.value, update })) return;
       done(mod && o.modEnter ? o.modEnter(item.value) : item.value);
@@ -267,6 +292,12 @@ export function quickPick<T>(
         e.preventDefault();
         const item = shown[active]?.item;
         if (item) choose(item, o.mac ? e.metaKey : e.ctrlKey);
+      } else if (e.key === 'Backspace' && (o.mac ? e.metaKey : e.ctrlKey)) {
+        // On a row without an action: the field's own (delete to the start).
+        const item = shown[active]?.item;
+        if (!item?.action || !o.onAction) return;
+        e.preventDefault();
+        act(item);
       } else if (e.key === 'Escape') {
         e.preventDefault();
         close(o.escape);

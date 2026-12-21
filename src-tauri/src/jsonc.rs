@@ -2,7 +2,7 @@
 //! comments and trailing commas, like VS Code. `strip` blanks them out
 //! (same byte offsets, so `serde_json` errors point at the right line);
 //! `set_key` changes one value in place, keeping the user's comments and
-//! layout; `remove_key` takes a top-level one out the same way.
+//! layout; `remove_key` takes one out the same way.
 
 /// `text` with comments replaced by spaces (newlines kept) and trailing
 /// commas before `}` / `]` replaced by a space.
@@ -162,28 +162,47 @@ fn members(b: &[u8], stripped: &str, from: usize) -> Result<(usize, Vec<Member>)
     }
 }
 
-/// Where the values of the dotted `key` are, in order: written flat
+/// What is left of the dotted `key` inside `m`, if `m` is an object on its path.
+fn nested<'a>(b: &[u8], m: &Member, key: &'a str) -> Option<&'a str> {
+    let rest = key.strip_prefix(m.name.as_str())?.strip_prefix('.')?;
+    (b.get(m.value_start) == Some(&b'{')).then_some(rest)
+}
+
+/// The members holding the dotted `key`, in order: written flat
 /// (`"preview.toc": …`) or nested (`"preview": { "toc": … }`).
-fn find_values(
+fn find_members(
     b: &[u8],
     stripped: &str,
-    list: &[Member],
+    list: Vec<Member>,
     key: &str,
-    out: &mut Vec<(usize, usize)>,
+    out: &mut Vec<Member>,
 ) -> Result<(), String> {
     for m in list {
         if m.name == key {
-            out.push((m.value_start, m.value_end));
-        } else if let Some(rest) = key
-            .strip_prefix(m.name.as_str())
-            .and_then(|r| r.strip_prefix('.'))
-            && b.get(m.value_start) == Some(&b'{')
-        {
+            out.push(m);
+        } else if let Some(rest) = nested(b, &m, key) {
             let (_, inner) = members(b, stripped, m.value_start)?;
-            find_values(b, stripped, &inner, rest, out)?;
+            find_members(b, stripped, inner, rest, out)?;
         }
     }
     Ok(())
+}
+
+/// Every place the dotted `key` is written, in order: the 1-based line of
+/// the key and its value (JSON text, comments and trailing commas blanked).
+pub fn occurrences(text: &str, key: &str) -> Result<Vec<(usize, String)>, String> {
+    let stripped = strip_comments(text);
+    let b = stripped.as_bytes();
+    let (_, list) = members(b, &stripped, 0)?;
+    let mut found = Vec::new();
+    find_members(b, &stripped, list, key, &mut found)?;
+    Ok(found
+        .iter()
+        .map(|m| {
+            let line = b[..m.key_start].iter().filter(|c| **c == b'\n').count() + 1;
+            (line, strip(&text[m.value_start..m.value_end]))
+        })
+        .collect())
 }
 
 /// `text` with the dotted `key` set to `value` (JSON text): its value is
@@ -200,16 +219,17 @@ pub fn set_key(text: &str, key: &str, value: &str) -> Result<String, String> {
         return Ok(format!("{head}{sep}{{\n  {member}\n}}\n"));
     }
     let (start, list) = members(b, &stripped, 0)?;
+    let last_end = list.last().map(|m| m.value_end);
     let mut found = Vec::new();
-    find_values(b, &stripped, &list, key, &mut found)?;
+    find_members(b, &stripped, list, key, &mut found)?;
     if !found.is_empty() {
         let mut out = text.to_string();
-        for &(from, to) in found.iter().rev() {
-            out.replace_range(from..to, value);
+        for m in found.iter().rev() {
+            out.replace_range(m.value_start..m.value_end, value);
         }
         return Ok(out);
     }
-    let Some(end) = list.last().map(|m| m.value_end) else {
+    let Some(end) = last_end else {
         let rest = &text[start + 1..];
         // A line break right after `{`: what follows keeps its indentation.
         let line = rest.split_inclusive('\n').next().unwrap_or_default();
@@ -242,17 +262,50 @@ pub fn set_key(text: &str, key: &str, value: &str) -> Result<String, String> {
     Ok(format!("{before}\n  {member}{trailing}{}", &text[at..]))
 }
 
-/// `text` without the top-level `key` (unchanged if absent), keeping the
-/// other members' comments: a member alone on its line takes the line with
-/// it (its trailing `//` comment included); the last member takes the comma
-/// before it, so none dangles. Fails if `text` isn't a JSON object.
+/// `text` without the dotted `key` (unchanged if absent), wherever it is
+/// written, flat or nested, keeping the other members' comments: a member
+/// alone on its line takes the line with it (its trailing `//` comment
+/// included); the last member takes the comma before it, so none dangles. A
+/// nested object left with nothing in it, not even a comment, goes too.
+/// Fails if `text` isn't a JSON object.
 pub fn remove_key(text: &str, key: &str) -> Result<String, String> {
+    let mut out = text.to_string();
+    while let Some(next) = remove_first(&out, 0, key)? {
+        out = next;
+    }
+    Ok(out)
+}
+
+/// `remove_key` for the first `key` of the object at `from`; `None` if absent.
+fn remove_first(text: &str, from: usize, key: &str) -> Result<Option<String>, String> {
     let stripped = strip_comments(text);
     let b = stripped.as_bytes();
-    let (_, list) = members(b, &stripped, 0)?;
-    let Some(k) = list.iter().position(|m| m.name == key) else {
-        return Ok(text.to_string());
-    };
+    let (_, list) = members(b, &stripped, from)?;
+    for (k, m) in list.iter().enumerate() {
+        if m.name == key {
+            return Ok(Some(cut(text, b, &list, k)));
+        }
+        let Some(rest) = nested(b, m, key) else {
+            continue;
+        };
+        let Some(out) = remove_first(text, m.value_start, rest)? else {
+            continue;
+        };
+        // What was cut is inside the object: it still starts there.
+        let inner = out[m.value_start..].strip_prefix('{');
+        if !inner.is_some_and(|i| i.trim_start().starts_with('}')) {
+            return Ok(Some(out));
+        }
+        let stripped = strip_comments(&out);
+        let b = stripped.as_bytes();
+        let (_, list) = members(b, &stripped, from)?;
+        return Ok(Some(cut(&out, b, &list, k)));
+    }
+    Ok(None)
+}
+
+/// `text` without the member `k` of `list`; `b` = `text`, comments blanked.
+fn cut(text: &str, b: &[u8], list: &[Member], k: usize) -> String {
     let m = &list[k];
     let (mut from, mut to) = (m.key_start, m.value_end);
     let after = skip_ws(b, to);
@@ -292,7 +345,7 @@ pub fn remove_key(text: &str, key: &str) -> Result<String, String> {
         None => out.push_str(&text[..from]),
     }
     out.push_str(&text[to..]);
-    Ok(out)
+    out
 }
 
 #[cfg(test)]
@@ -449,6 +502,56 @@ mod tests {
             serde_json::json!({"b": 2})
         );
         assert!(remove_key("[1]", "a").is_err());
+    }
+
+    #[test]
+    fn remove_nested_and_repeated_keys() {
+        let text = "{\n  \"theme\": \"system\",\n  \"preview\": {\n    // mine\n    \"toc\": false, // t\n    \"minimap\": false\n  }\n}\n";
+        assert_eq!(
+            remove_key(text, "preview.toc").unwrap(),
+            text.replace("    \"toc\": false, // t\n", "")
+        );
+        assert_eq!(
+            remove_key(text, "preview.minimap").unwrap(),
+            text.replace("false, // t\n    \"minimap\": false\n", "false // t\n")
+        );
+        // The comment keeps its object; with nothing in it, the object goes.
+        let one = |inner: &str| format!("{{\n  \"a\": 1,\n  \"b\": {{{inner}}}\n}}\n");
+        assert_eq!(
+            remove_key(&one("\n    // mine\n    \"c\": 2\n  "), "b.c").unwrap(),
+            one("\n    // mine\n  ")
+        );
+        for inner in [" \"c\": 2 ", "\n    \"c\": 2 // two\n  "] {
+            assert_eq!(
+                remove_key(&one(inner), "b.c").unwrap(),
+                "{\n  \"a\": 1\n}\n"
+            );
+        }
+        assert_eq!(
+            remove_key(r#"{"a": {"b": {"c": 1}}, "d": 2}"#, "a.b.c").unwrap(),
+            r#"{"d": 2}"#
+        );
+        // Written several times: all of them.
+        assert_eq!(
+            remove_key(
+                r#"{"a.b": 1, "a": {"b": 2, "c": 3}, "a.b": 4, "d": 5}"#,
+                "a.b"
+            )
+            .unwrap(),
+            r#"{"a": {"c": 3}, "d": 5}"#
+        );
+        // An object that was already empty isn't the key's.
+        assert_eq!(remove_key(r#"{"a": {}}"#, "a.b").unwrap(), r#"{"a": {}}"#);
+    }
+
+    #[test]
+    fn occurrences_with_their_lines() {
+        let text = "// c\n{\n  \"a\": {\n    \"b\":\n      [1, /* x */ 2,]\n  },\n  \"a.b\": 3\n}";
+        let found = occurrences(text, "a.b").unwrap();
+        assert_eq!(found.iter().map(|f| f.0).collect::<Vec<_>>(), [4, 7]);
+        assert_eq!(parse(&found[0].1), serde_json::json!([1, 2]));
+        assert_eq!(found[1].1, "3");
+        assert!(occurrences(text, "b").unwrap().is_empty());
     }
 
     #[test]

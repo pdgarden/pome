@@ -63,3 +63,9 @@
 - 2026-12-21 · 42 · `Opened.title`: a named read-only buffer made by pome (`open::generated`), next to `disk_of` · without a path, nothing saves, watches or remembers it
 - 2026-12-21 · 42 · The text comes from Rust (`defaults_document`), its section folds from a `foldService` on the title lines · Lezer's JSON has no comments, it would fold the whole object only · E §11
 - 2026-12-21 · 42 · A new `settings.json` holds only `$schema` (with its comma, the next key follows) and three comment lines; `template()` is gone, the P2 clean-up of old files stays · it went stale at each release · E §11
+- 2026-12-21 · 43 · Modified = the value used isn't the default, or the file's value is wrong; one function (`settings::modified`, on the file's text) for the picks and Copy Diagnostics, which leaves wrong values out · E §11, §13.6
+- 2026-12-21 · 43 · Numbers compared as numbers: `"editor.fontSize": 14` no longer shows as changed in Copy Diagnostics (`14` ≠ `14.0` before) · a bug, the one change to its output
+- 2026-12-21 · 43 · Reset key `Mod+Backspace` (brief), only on rows that can be reset; elsewhere it clears the query as usual · shown on the selected row, clickable · E §11
+- 2026-12-21 · 43 · `jsonc::remove_key` follows dotted paths (all occurrences) and removes an object it empties, unless a comment is left in it · comments are the user's · E §11
+- 2026-12-21 · 43 · An empty group (`"preview": {}`) is no longer an unknown setting, in both validators · a reset can leave one holding only comments · E §11
+- 2026-12-21 · 43 · A reset setting leaves the list at once and the pick stays open, in both commands · as flipping a boolean in Change Setting; several resets in a row · E §11
