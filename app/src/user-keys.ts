@@ -90,8 +90,56 @@ export function checkWhen(when: string): string | null {
   return null;
 }
 
+/** The context keys of a readable `when` that don't exist (never true). */
+function unknownWhenKeys(when: string, known: readonly string[]): string[] {
+  return when
+    .split(/\|\||&&/)
+    .map((term) => /[\w.]+/.exec(term)?.[0] ?? '')
+    .filter((key) => key !== 'true' && key !== 'false' && !known.includes(key));
+}
+
+/** What is wrong with one field of an entry. */
+export interface EntryProblem {
+  field: 'key' | 'command' | 'when';
+  message: string;
+  /** The entry applies anyway. */
+  kept?: boolean;
+}
+
+/**
+ * Every problem of one entry by itself, for the merge and for the squiggles
+ * of the file's tab (`keybindings-lint.ts`): both give the same answers.
+ */
+export function entryProblems(
+  e: { key?: string; command?: string; when?: string },
+  o: MergeOptions,
+): EntryProblem[] {
+  const out: EntryProblem[] = [];
+  if (e.key !== undefined)
+    try {
+      fromVsCodeKey(e.key, o.mac);
+    } catch (err) {
+      const why = err instanceof Error ? err.message : String(err);
+      out.push({ field: 'key', message: `key "${e.key}": ${why}` });
+    }
+  const when = e.when?.trim();
+  if (when) {
+    const bad = checkWhen(when);
+    if (bad) out.push({ field: 'when', message: bad });
+    else
+      for (const key of unknownWhenKeys(when, o.whenKeys))
+        out.push({ field: 'when', message: `unknown context key "${key}" in "when"`, kept: true });
+  }
+  const id = e.command?.replace(/^-/, '');
+  if (e.command && !o.known(id ?? ''))
+    out.push({ field: 'command', message: `unknown command "${id}"` });
+  return out;
+}
+
 export interface MergeOptions {
   mac: boolean;
+  /** The context keys a `when` can test. */
+  whenKeys: readonly string[];
   /** A registered command. */
   known: (id: string) => boolean;
   /** An editing command (CodeMirror's keymap, `EDIT_COMMANDS`). */
@@ -103,8 +151,10 @@ export interface Merged {
   keymap: Keybinding[];
   /** Default bindings removed by `-id` / `""` entries (for the reference). */
   removed: Keybinding[];
-  /** `line N: …` problems; those entries were skipped. */
+  /** `line N: …` problems; those entries were skipped (but for an unknown `when` key). */
   warnings: string[];
+  /** Entries that remove a binding that isn't there. */
+  unbound: { entry: UserEntry; message: string }[];
 }
 
 export function mergeKeymap(
@@ -115,25 +165,18 @@ export function mergeKeymap(
   let keymap = [...defaults];
   const removed: Keybinding[] = [];
   const warnings: string[] = [];
+  const unbound: Merged['unbound'] = [];
   for (const e of entries) {
-    const warn = (m: string): void => {
-      warnings.push(`line ${e.line}: ${m}`);
+    const problems = entryProblems({ ...e, when: e.when ?? undefined }, o);
+    const fatal = problems.find((p) => !p.kept);
+    for (const p of fatal ? [fatal] : problems) warnings.push(`line ${e.line}: ${p.message}`);
+    if (fatal) continue;
+    const missing = (message: string): void => {
+      unbound.push({ entry: e, message });
+      warnings.push(`line ${e.line}: ${message}`);
     };
-    let key: string;
-    try {
-      key = fromVsCodeKey(e.key, o.mac);
-    } catch (err) {
-      warn(`key "${e.key}": ${err instanceof Error ? err.message : String(err)}`);
-      continue;
-    }
+    const key = fromVsCodeKey(e.key, o.mac);
     const when = e.when?.trim() || undefined;
-    if (when) {
-      const bad = checkWhen(when);
-      if (bad) {
-        warn(bad);
-        continue;
-      }
-    }
     const remove = (match: (b: Keybinding) => boolean): number => {
       const keep: Keybinding[] = [];
       let n = 0;
@@ -149,17 +192,13 @@ export function mergeKeymap(
     const matchesKey = (b: Keybinding): boolean =>
       sameKey(b.key, key, o.mac) && (!when || sameWhen(b.when, when));
     if (e.command === '') {
-      if (!remove(matchesKey)) warn(`nothing is bound to "${e.key}"`);
+      if (!remove(matchesKey)) missing(`nothing is bound to "${e.key}"`);
       continue;
     }
     if (e.command.startsWith('-')) {
       const id = e.command.slice(1);
       if (!remove((b) => b.command === id && matchesKey(b)))
-        warn(`"${id}" isn't bound to "${e.key}"${when ? ` when "${when}"` : ''}`);
-      continue;
-    }
-    if (!o.known(e.command)) {
-      warn(`unknown command "${e.command}"`);
+        missing(`"${id}" isn't bound to "${e.key}"${when ? ` when "${when}"` : ''}`);
       continue;
     }
     const chord = /\s/.test(key);
@@ -169,5 +208,5 @@ export function mergeKeymap(
     else if (o.editing(e.command) && chord) binding.when = 'editorFocus';
     keymap.push(binding);
   }
-  return { keymap, removed, warnings };
+  return { keymap, removed, warnings, unbound };
 }

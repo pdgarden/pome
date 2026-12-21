@@ -12,6 +12,7 @@ const defaults: Keybinding[] = [
 const known = new Set([...defaults.map((d) => d.command), 'file.saveAs', 'edit.bold', 'tab.next']);
 const opts = (mac: boolean) => ({
   mac,
+  whenKeys: ['editorFocus', 'previewFocus', 'multipleTabs', 'view'],
   known: (id: string) => known.has(id),
   editing: (id: string) => id.startsWith('edit.') && id !== 'edit.find',
 });
@@ -117,6 +118,19 @@ describe('merge with the defaults', () => {
       'line 5: parentheses aren’t supported in "when"',
       'line 6: "tab.next" isn\'t bound to "cmd+q"',
     ]);
+  });
+
+  it('an unknown `when` key is reported, the entry kept', () => {
+    const m = mergeKeymap(
+      defaults,
+      [
+        e('cmd+t', 'tab.next', 2, "editorFocuss && view == 'split'"),
+        e('cmd+u', 'tab.next', 3, 'true'),
+      ],
+      opts(true),
+    );
+    expect(m.warnings).toEqual(['line 2: unknown context key "editorFocuss" in "when"']);
+    expect(m.keymap).toHaveLength(defaults.length + 2);
   });
 
   it('later user entries can remove earlier user ones', () => {

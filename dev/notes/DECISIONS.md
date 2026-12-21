@@ -41,3 +41,10 @@
 - 2026-12-21 · 38 · Messages write numbers plainly (`using 14`, was `14.0`) · JavaScript can't tell `14.0` from `14`
 - 2026-12-21 · 38 · Shared fixtures in `src-tauri/tests/`: `settings-cases.json` (by hand) and `settings-schema.json` (generated, a Rust test fails when stale) · vitest checks against the real schema
 - 2026-12-21 · 38 · The validator answers as `parse`, without the pre-0.3 theme translation (`parse_current`): an old value like `"theme": "dark"` is reported · the file is rewritten at startup, the new name is what to type
+- 2026-12-21 · 39 · No lint gutter; squiggles as wavy underlines in the theme's alert colors, 300 ms after the last change · short files, a gutter would shift the text
+- 2026-12-21 · 39 · Outside change = the content on disk isn't the last pome wrote (`LastWrite`, hash recorded before each save / `update_setting`), sent as `fromPome` · by content, not timing · E §11
+- 2026-12-21 · 39 · A pome write leaves an outside toast up while its problem is unchanged, removes it when the problem changes · a toggle doesn't show the user the squiggle · E §11
+- 2026-12-21 · 39 · The squiggles of `keybindings.json` run the merge's own checks (`entryProblems`, `mergeKeymap`) · the tab and the applied shortcuts can't disagree
+- 2026-12-21 · 39 · Unknown `when` key: a warning (squiggle, toast), the entry still applies · `!key` entries worked before · E §11
+- 2026-12-21 · 39 · Lint and hover use the parser of 38 (split out as `jsonc.ts`), not the Lezer tree · Lezer's JSON has no comments
+- 2026-12-21 · 39 · Main bundle +8.7 KB: `@codemirror/lint` pulls `hoverTooltip` / `showPanel` into `@codemirror/view`, one module in the main chunk · can't be split; own lint code not worth it

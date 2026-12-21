@@ -1,6 +1,7 @@
 // Editing `settings.json` (EDITOR_SPEC §4.2, §11) kept in a dotfiles folder
 // and symlinked: no auto save, applied on `Cmd+S`, a wrong value reported then
-// fixed, the link kept by the save and by a toggle.
+// fixed, the link kept by the save and by a toggle; the error toast only for a
+// change made outside pome (`· toast` in the log).
 import { lstatSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { configDir } from '../lib/macos.mjs';
@@ -23,8 +24,12 @@ export default async function settingsEdit(t) {
     t.assert(t.read('dot-settings.json') === start, 'settings.json was auto saved');
 
     await t.save('dot-settings.json', (s) => s.includes('x'));
-    await t.waitLog(from, /^settings applied · problems/);
+    await t.waitLog(from, /^settings applied · problems$/); // a squiggle, no toast
     isLink();
+
+    from = t.mark();
+    writeFileSync(real, '{ "defaultView": "split", "theme": 1 }\n');
+    await t.waitLog(from, /^settings applied · problems · toast$/);
 
     from = t.mark();
     writeFileSync(real, start); // fixed outside pome, through the target

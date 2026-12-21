@@ -9,7 +9,7 @@
 //! and the bad entries skipped.
 
 use crate::files::save::write_file;
-use crate::files::watch::FileWatcher;
+use crate::files::watch::{FileWatcher, LastWrite};
 use crate::settings::dangling_message;
 use crate::{jsonc, logs};
 use serde::Serialize;
@@ -41,6 +41,8 @@ pub struct Parsed {
     pub warnings: Vec<String>,
     /// Unreadable / not a JSON array: no user binding at all.
     pub error: Option<String>,
+    /// As in `settings::Parsed`.
+    pub from_pome: bool,
 }
 
 /// A new file: header, format and an example, all commented out.
@@ -238,6 +240,7 @@ pub fn load(path: &Path) -> (Parsed, Option<u64>) {
 /// `keybindings.json`, parsed, watched, pushed to every window on change.
 pub struct KeybindingsService {
     pub path: PathBuf,
+    pub written: LastWrite,
     current: Mutex<Parsed>,
     watcher: Mutex<Option<FileWatcher>>,
 }
@@ -248,6 +251,7 @@ impl KeybindingsService {
         let (parsed, _) = load(&path);
         Self {
             path,
+            written: LastWrite::default(),
             current: Mutex::new(parsed),
             watcher: Mutex::new(None),
         }
@@ -260,21 +264,24 @@ impl KeybindingsService {
             .clone()
     }
 
+    /// The file changed: reads it again.
+    fn reload(&self) -> Parsed {
+        let (mut parsed, hash) = load(&self.path);
+        parsed.from_pome = self.written.is_own(hash);
+        *self.current.lock().unwrap_or_else(PoisonError::into_inner) = parsed.clone();
+        parsed
+    }
+
     /// Watches the file (its folder exists: the settings service made it).
     pub fn watch(&self, app: &AppHandle) {
         let known = load(&self.path).1;
         let app2 = app.clone();
         let watcher = FileWatcher::new(&self.path, known, move |_| {
-            let service = app2.state::<KeybindingsService>();
-            let (parsed, _) = load(&service.path);
+            let parsed = app2.state::<KeybindingsService>().reload();
             logs::info(&format!(
                 "keybindings changed ({} entries)",
                 parsed.entries.len()
             ));
-            *service
-                .current
-                .lock()
-                .unwrap_or_else(PoisonError::into_inner) = parsed.clone();
             let _ = app2.emit("keybindings-changed", parsed);
         });
         match watcher {
@@ -417,6 +424,21 @@ mod tests {
             let p = parse(&template(mac));
             assert_eq!(p, Parsed::default());
         }
+    }
+
+    #[test]
+    fn own_save_told_from_an_outside_change() {
+        let d = tempfile::tempdir().unwrap();
+        let path = d.path().join(FILE_NAME);
+        std::fs::write(&path, "[1]").unwrap();
+        let service = KeybindingsService::load(d.path());
+        assert!(!service.current().from_pome);
+        service.written.record(crate::files::content_hash(b"[2]"));
+        std::fs::write(&path, "[2]").unwrap();
+        assert!(service.reload().from_pome);
+        std::fs::write(&path, "[3]").unwrap();
+        assert!(!service.reload().from_pome);
+        assert_eq!(service.current().warnings.len(), 1);
     }
 
     #[test]

@@ -95,14 +95,23 @@ export class ProblemToast {
     private readonly actions: ToastAction[],
   ) {}
 
-  /** The current problem, `null` = none. */
-  set(message: string | null): void {
+  /**
+   * The current problem, `null` = none. `seen`: the user sees it where they
+   * type (their own save): no new toast, an outdated one is removed.
+   */
+  set(message: string | null, seen = false): void {
     if (message === this.message) return;
-    this.message = message;
     this.toast?.dismiss();
+    // A problem not shown is not remembered: an outside change shows it.
+    this.message = seen ? null : message;
     this.toast =
-      message === null
+      this.message === null
         ? undefined
-        : this.toasts.show(message, { kind: 'error', actions: this.actions });
+        : this.toasts.show(this.message, { kind: 'error', actions: this.actions });
+  }
+
+  /** A toast was shown for the current problem (dismissed since or not). */
+  get shown(): boolean {
+    return this.message !== null;
   }
 }

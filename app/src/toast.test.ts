@@ -46,4 +46,22 @@ describe('toasts', () => {
     p.set('line 3');
     expect(root.textContent).toContain('line 3');
   });
+  it('a problem saved from pome: no toast, an outside one stays until fixed or changed', () => {
+    const root = document.createElement('div');
+    const p = new ProblemToast(new Toasts(root), []);
+    p.set('typed', true);
+    expect(root.children).toHaveLength(0);
+    // Another program rewrites the file, the same problem in it.
+    p.set('typed');
+    expect(root.textContent).toContain('typed');
+    // A toggle writes another key: the problem is still there, unseen.
+    p.set('typed', true);
+    expect(root.children).toHaveLength(1);
+    p.set('typed 2', true);
+    expect(root.children).toHaveLength(0);
+    expect(p.shown).toBe(false);
+    p.set('outside');
+    p.set(null, true);
+    expect(root.children).toHaveLength(0);
+  });
 });

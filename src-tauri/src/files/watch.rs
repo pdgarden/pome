@@ -41,6 +41,28 @@ impl Known {
     }
 }
 
+/// Hash of the last content pome wrote to a config file, set **before**
+/// writing: tells pome's own changes from another program's, by content.
+#[derive(Debug, Default)]
+pub struct LastWrite(Mutex<Option<u64>>);
+
+impl LastWrite {
+    pub fn record(&self, hash: u64) {
+        *self.0.lock().unwrap_or_else(PoisonError::into_inner) = Some(hash);
+    }
+
+    /// Whether the content now on disk (`None` = no file) is pome's. Another
+    /// program's ends it: writing pome's old content back is a change too.
+    pub fn is_own(&self, now: Option<u64>) -> bool {
+        let mut last = self.0.lock().unwrap_or_else(PoisonError::into_inner);
+        let own = now.is_some() && *last == now;
+        if !own {
+            *last = None;
+        }
+        own
+    }
+}
+
 /// Watches one file until dropped.
 pub struct FileWatcher {
     path: PathBuf,

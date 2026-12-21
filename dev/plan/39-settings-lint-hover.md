@@ -41,6 +41,9 @@ Errors show **where the user types**: squiggles in `settings.json` and `keybindi
 
 - Type a wrong value in `settings.json` and in `keybindings.json`: squiggle before saving; hover a key.
 - Change `settings.json` from another editor with a mistake: toast, "Open settings" goes to it; fix it there: toast gone.
+- Quit pome, put a mistake in `settings.json` with another editor, launch: one toast (not scripted).
+- In your theme, with the real pointer: the squiggle and tooltip read well (checked by Claude in the four themes at 600 px in Playwright's WebKit, not in the app).
+- `"when": "editorFocuss"` is a warning: the entry still applies. OK for you?
 
 ## Notes and pitfalls
 

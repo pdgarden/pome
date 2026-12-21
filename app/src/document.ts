@@ -112,6 +112,7 @@ export interface OpenRequest {
     entries: { key: string; command: string; when: string | null; line: number }[];
     warnings: string[];
     error: string | null;
+    fromPome: boolean;
   };
   /** Split ratio, orientation, sides, unchecked. */
   layout: unknown;

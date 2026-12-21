@@ -153,6 +153,10 @@ pub async fn save_document(
     if let Some((known, _)) = &watched {
         known.set(Some(hash));
     }
+    let app = window.app_handle();
+    if let Some(config) = crate::app_commands::config_file(app, Path::new(&path)) {
+        crate::app_commands::own_write(app, config, hash);
+    }
     let method = save::write_file(Path::new(&path), &bytes).map_err(|e| {
         if let Some((known, before)) = &watched {
             known.set(*before);

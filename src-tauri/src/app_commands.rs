@@ -3,8 +3,9 @@
 //! per-file and layout state, logs (§13.6), the `pome` command install (§3)
 //! and the settings window.
 
+use crate::files::content_hash;
 use crate::files::save::write_file;
-use crate::files::watch::FileWatcher;
+use crate::files::watch::{FileWatcher, LastWrite};
 use crate::settings::{self, Parsed};
 use crate::state::StateStore;
 use crate::{jsonc, logs, perf};
@@ -88,6 +89,7 @@ pub fn report(app: &AppHandle, message: String) {
 pub struct SettingsService {
     pub dir: PathBuf,
     pub path: PathBuf,
+    written: LastWrite,
     current: Mutex<Parsed>,
     watcher: Mutex<Option<FileWatcher>>,
     /// What the theme migration at startup did (logged), and whether it
@@ -103,6 +105,7 @@ impl SettingsService {
         Self {
             dir,
             path,
+            written: LastWrite::default(),
             current: Mutex::new(parsed),
             watcher: Mutex::new(None),
             migration: Mutex::new(migration),
@@ -123,6 +126,14 @@ impl SettingsService {
             .clone()
     }
 
+    /// The file changed: reads it again.
+    fn reload(&self) -> Parsed {
+        let (mut parsed, hash) = settings::load(&self.path);
+        parsed.from_pome = self.written.is_own(hash);
+        *self.current.lock().unwrap_or_else(PoisonError::into_inner) = parsed.clone();
+        parsed
+    }
+
     /// Watches the file (its folder is created so it can be watched before
     /// the file exists): every change is parsed and sent as `settings-changed`.
     pub fn watch(&self, app: &AppHandle) {
@@ -133,16 +144,11 @@ impl SettingsService {
         let known = settings::load(&self.path).1;
         let app2 = app.clone();
         let watcher = FileWatcher::new(&self.path, known, move |_| {
-            let service = app2.state::<SettingsService>();
-            let (parsed, _) = settings::load(&service.path);
+            let parsed = app2.state::<SettingsService>().reload();
             apply_perf(&parsed);
             app2.state::<crate::finder::registry::Registry>()
                 .set_rules(&crate::finder::filter::Rules::from_settings(&parsed));
             logs::info("settings changed");
-            *service
-                .current
-                .lock()
-                .unwrap_or_else(PoisonError::into_inner) = parsed.clone();
             let _ = app2.emit("settings-changed", parsed);
         });
         match watcher {
@@ -177,6 +183,7 @@ impl SettingsService {
         self.prepare_files()?;
         let text = std::fs::read_to_string(&self.path).map_err(|e| e.to_string())?;
         let out = jsonc::set_key(&text, key, &value.to_string())?;
+        self.written.record(content_hash(out.as_bytes()));
         write_file(&self.path, out.as_bytes())
             .map(|_| ())
             .map_err(|e| e.to_string())
@@ -190,6 +197,18 @@ impl SettingsService {
 pub enum ConfigFile {
     Settings,
     Keybindings,
+}
+
+/// pome is about to write `hash` to the config file `config` (a tab's save):
+/// the change it makes isn't an outside one.
+pub fn own_write(app: &AppHandle, config: ConfigFile, hash: u64) {
+    match config {
+        ConfigFile::Settings => app.state::<SettingsService>().written.record(hash),
+        ConfigFile::Keybindings => app
+            .state::<crate::keybindings::KeybindingsService>()
+            .written
+            .record(hash),
+    }
 }
 
 /// Compares real paths: the file opened through a symlink (dotfiles) or at
@@ -516,6 +535,40 @@ mod tests {
         assert!(service.prepare_files().is_err());
         assert!(service.update("theme", &"system".into()).is_err());
         assert!(link.is_symlink() && !real.exists());
+    }
+
+    /// Launch, another program's change, pome's own writes (a toggle, a tab's save).
+    #[test]
+    fn own_writes_told_from_outside_changes() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join(settings::FILE_NAME);
+        let bad = "{ \"theme\": 1 }";
+        std::fs::write(&path, bad).unwrap();
+        let service = SettingsService::load(dir.path().to_path_buf());
+        let now = service.current();
+        assert!(!now.from_pome && now.warnings.len() == 1);
+
+        service.update("editor.tabSize", &4.into()).unwrap();
+        let now = service.reload();
+        assert!(now.from_pome && now.warnings.len() == 1);
+        assert_eq!(service.current(), now);
+
+        std::fs::write(&path, bad).unwrap();
+        assert!(!service.reload().from_pome);
+
+        let save = |text: &str| {
+            service.written.record(content_hash(text.as_bytes()));
+            std::fs::write(&path, text).unwrap();
+        };
+        save("{ \"theme\": 2 }");
+        assert!(service.reload().from_pome);
+        // Outside, then outside again with the text pome wrote before.
+        std::fs::write(&path, "{}").unwrap();
+        assert!(!service.reload().from_pome);
+        std::fs::write(&path, "{ \"theme\": 2 }").unwrap();
+        assert!(!service.reload().from_pome);
+        std::fs::remove_file(&path).unwrap();
+        assert!(!service.reload().from_pome);
     }
 
     #[test]
