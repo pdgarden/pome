@@ -40,6 +40,9 @@ Completion in `settings.json` does the next thing for the user: picking a key in
 ## Owner check
 
 - Add `editor.fontFamily` and pick a font from the list; add `defaultView` and pick a value with the keyboard only.
+- The font list has the fonts you expect, monospace ones first (Nerd / iA Writer fonts if installed); a pick applies after `Cmd+S`.
+- `preview.language`: the first suggestion is your macOS language.
+- The description beside the key list (window wide enough) reads well, in your theme.
 
 ## Notes and pitfalls
 

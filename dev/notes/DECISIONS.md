@@ -48,3 +48,9 @@
 - 2026-12-21 · 39 · Unknown `when` key: a warning (squiggle, toast), the entry still applies · `!key` entries worked before · E §11
 - 2026-12-21 · 39 · Lint and hover use the parser of 38 (split out as `jsonc.ts`), not the Lezer tree · Lezer's JSON has no comments
 - 2026-12-21 · 39 · Main bundle +8.7 KB: `@codemirror/lint` pulls `hoverTooltip` / `showPanel` into `@codemirror/view`, one module in the main chunk · can't be split; own lint code not worth it
+- 2026-12-21 · 40 · Fonts from Core Text through `objc2-core-text` / `objc2-core-foundation` (already in the tree via Tauri), read once per session; duospace families by name (`fonts.rs`), the OS doesn't flag them · no font crate · E §11
+- 2026-12-21 · 40 · `preview.language`: a bundled list of tags, their names from `Intl.DisplayNames`; the system language is `navigator.language` · no name table to maintain
+- 2026-12-21 · 40 · A picked key opens the suggestions of numbers and texts too (their default, brief: enums / booleans only) · the value is selected, so a second `Enter` would otherwise replace it with a new line · E §11
+- 2026-12-21 · 40 · The key list no longer opens on `,` or `{` alone · `Enter` for a new line picked a key · E §11
+- 2026-12-21 · 40 · Completion reads the whole text up to the cursor with a small tolerant scanner (`settings-complete.ts`), not the line before · comments, nested objects, lists; `jsonc.ts` stops at the first syntax error
+- 2026-12-21 · 40 · The description beside the key list shows at last (`shell.css` clipped it), hidden in a narrow window · CodeMirror puts it over the line being typed there · E §11
