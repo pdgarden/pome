@@ -9,6 +9,11 @@ const t = (id: string, path: string | null, untitled = 0, diskOf?: string) => ({
 });
 
 describe('tabLabels', () => {
+  it('a text made by pome has its own name', () => {
+    const l = tabLabels([{ id: '1', path: null, untitled: 0, title: 'Default Settings' }]);
+    expect(l.get('1')).toBe('Default Settings');
+  });
+
   it('uses the file name when it is unique', () => {
     const l = tabLabels([t('1', '/x/a.md'), t('2', '/x/b.md')]);
     expect([...l.values()]).toEqual(['a.md', 'b.md']);

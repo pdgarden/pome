@@ -440,6 +440,7 @@ fn run_app(request: Option<Request>, listener: Option<instance::Listener>) {
             app_commands::settings_schema,
             fonts::list_fonts,
             app_commands::open_settings,
+            app_commands::open_default_settings,
             app_commands::save_file_state,
             app_commands::save_layout,
             app_commands::save_folder_tabs,

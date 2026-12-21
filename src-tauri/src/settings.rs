@@ -803,22 +803,74 @@ pub fn schema() -> Value {
     })
 }
 
-/// A new `settings.json`: the schema link and every setting commented out
-/// with its default, ready to be uncommented.
-pub fn template() -> String {
+/// A new `settings.json`: the schema link, and where to find the settings.
+pub fn new_file() -> String {
+    format!(
+        "// pome settings: JSON with comments, applied when the file is saved.\n\
+         // Every setting with its default: \"Preferences: Open Default Settings\".\n\
+         // To pick one from a list: \"Preferences: Change Setting…\".\n\
+         {{\n  \"$schema\": \"./{SCHEMA_FILE_NAME}\",\n}}\n"
+    )
+}
+
+/// Width of the comments in `defaults_document`.
+const COMMENT_WIDTH: usize = 80;
+
+/// "Preferences: Open Default Settings" (§11): every setting by section, its
+/// description above its default. JSON with comments that parses to the
+/// defaults; only `//` comments, a description may hold `*/`.
+pub fn defaults_document() -> String {
     let mut s = String::from(
-        "// pome settings: JSON with comments. Changes apply as soon as the file is saved.\n\
-         // Uncomment a line to change a setting; the defaults are shown.\n{\n  \"$schema\": \"./settings.schema.json\",\n",
+        "// Every pome setting with its default (read-only).\n\
+         // Change one in settings.json, or with \"Preferences: Change Setting…\".\n{\n",
     );
-    for d in DEFS {
-        s.push_str(&format!(
-            "  // \"{}\": {},\n",
-            d.key,
-            d.kind.default_value()
-        ));
+    for (i, (id, title)) in SECTIONS.iter().enumerate() {
+        if i > 0 {
+            s.push('\n');
+        }
+        s.push_str(&format!("  // ── {title} ──\n"));
+        for d in DEFS.iter().filter(|d| d.section() == *id) {
+            s.push('\n');
+            comment(&mut s, "", d.description);
+            match d.kind {
+                Kind::Bool(_) | Kind::Text(_) => {}
+                Kind::Enum(values, labels, _) => {
+                    for (value, label) in values.iter().zip(labels) {
+                        comment(&mut s, "  ", &format!("\"{value}\": {label}"));
+                    }
+                }
+                _ => comment(&mut s, "", &format!("Takes {}.", d.kind.expected())),
+            }
+            let value = match d.kind.default_value() {
+                Value::Array(a) => {
+                    format!("[{}]", a.iter().map(show).collect::<Vec<_>>().join(", "))
+                }
+                v => show(&v),
+            };
+            s.push_str(&format!("  \"{}\": {value},\n", d.key));
+        }
     }
     s.push_str("}\n");
     s
+}
+
+/// Appends `text` as `//` lines wrapped at `COMMENT_WIDTH`.
+fn comment(out: &mut String, indent: &str, text: &str) {
+    let start = format!("  // {indent}");
+    let mut line = start.clone();
+    for word in text.split_whitespace() {
+        let empty = line.len() == start.len();
+        if !empty && line.chars().count() + 1 + word.chars().count() > COMMENT_WIDTH {
+            out.push_str(&line);
+            out.push('\n');
+            line.clone_from(&start);
+        } else if !empty {
+            line.push(' ');
+        }
+        line.push_str(word);
+    }
+    out.push_str(&line);
+    out.push('\n');
 }
 
 /// `<config dir>/pome/` (`~/Library/Application Support/pome/` on macOS).
@@ -827,7 +879,7 @@ pub fn dir(config_dir: &Path) -> PathBuf {
 }
 
 /// `path` (`settings.json`, `keybindings.json`) is a symlink to a file that
-/// doesn't exist: reported, never replaced or filled with a template (§11).
+/// doesn't exist: reported, never replaced or filled (§11).
 pub fn dangling_message(path: &Path) -> Option<String> {
     let target = crate::files::save::dangling_link(path)?;
     let name = path.file_name().unwrap_or_default().to_string_lossy();
@@ -1124,8 +1176,59 @@ mod tests {
     }
 
     #[test]
-    fn template_parses_to_defaults() {
-        assert_eq!(parse(&template()), Parsed::defaults());
+    fn new_file_is_short_and_holds_no_setting() {
+        let text = new_file();
+        assert_eq!(parse(&text), Parsed::defaults());
+        assert!(text.lines().count() < 10);
+        // The first change written into it.
+        let text = jsonc::set_key(&text, "editor.fontSize", "16").unwrap();
+        let p = parse(&text);
+        assert!(p.error.is_none() && p.warnings.is_empty(), "{p:?}");
+        assert_eq!(p.values["editor.fontSize"], json!(16));
+    }
+
+    #[test]
+    fn defaults_document_lists_every_setting() {
+        let text = defaults_document();
+        let root: Map<String, Value> = serde_json::from_str(&jsonc::strip(&text)).unwrap();
+        // `14` in the text, `14.0` in `DEFS`.
+        let shown = |m: &Map<String, Value>| {
+            m.iter()
+                .map(|(k, v)| (k.clone(), show(v)))
+                .collect::<Vec<_>>()
+        };
+        let (mut got, mut want) = (shown(&root), shown(&defaults()));
+        got.sort();
+        want.sort();
+        assert_eq!(got, want);
+        let p = parse(&text);
+        assert!(p.error.is_none() && p.warnings.is_empty(), "{p:?}");
+        for d in DEFS {
+            let line = format!("\n  \"{}\": ", d.key);
+            assert_eq!(text.matches(&line).count(), 1, "{}", d.key);
+        }
+        // Each setting under its own section, sections in order.
+        let mut from = 0;
+        for (i, (id, title)) in SECTIONS.iter().enumerate() {
+            let at = text.find(&format!("  // ── {title} ──\n")).unwrap();
+            assert!(at > from, "{title}");
+            from = at;
+            let end = SECTIONS.get(i + 1).map_or(text.len(), |(_, next)| {
+                text.find(&format!("  // ── {next} ──\n")).unwrap()
+            });
+            for d in DEFS.iter().filter(|d| d.section() == *id) {
+                assert!(
+                    text[at..end].contains(&format!("\n  \"{}\": ", d.key)),
+                    "{}",
+                    d.key
+                );
+            }
+        }
+        for line in text.lines().filter(|l| l.trim_start().starts_with("//")) {
+            assert!(line.chars().count() <= COMMENT_WIDTH, "{line}");
+        }
+        assert!(text.contains("  //   \"github-dark\": GitHub dark\n"));
+        assert!(text.contains("  // Takes a number from 6 to 72.\n  \"editor.fontSize\": 14,\n"));
     }
 
     #[test]

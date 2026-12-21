@@ -56,6 +56,8 @@ export interface OpenedDocument {
   fileState: unknown;
   /** "Open disk version" (§4.4): the file this read-only copy was read from. */
   diskOf?: string | null;
+  /** Read-only text made by pome ("Default Settings", §11): its tab's name. */
+  title?: string | null;
   /** `file.md#anchor` (a followed link, §7): the heading to go to. */
   anchor?: string | null;
   /** A toast once it is open (`pome -` with invalid UTF-8). */

@@ -701,6 +701,7 @@ function registerCommands(): void {
   );
   r('settings.open', 'Preferences: Open Settings (JSON)', openSettings);
   r('settings.change', 'Preferences: Change Setting…', changeSetting);
+  r('settings.openDefaults', 'Preferences: Open Default Settings', openDefaultSettings);
   r('settings.openKeybindings', 'Preferences: Open Keyboard Shortcuts (JSON)', openKeybindingsFile);
   r('app.copyDiagnostics', 'Developer: Copy Diagnostics', copyDiagnostics);
   r('app.installCli', 'Shell Command: Install ‘pome’ Command in PATH', installCli, 'canInstallCli');
@@ -1532,7 +1533,7 @@ function createTab(o: OpenedDocument, s: Settings, t: Target = {}): Tab {
   const fileState = sanitize(o.fileState);
   const detected = detectIndentation(doc.text);
   const indentation = resolveIndentation(o.editorconfig, detected, indentSettings(s));
-  const json = isJson(doc.path);
+  const json = isJson(doc.path) || !!o.title; // made by pome: the default settings
   let state = createEditorState({
     text: doc.text,
     readOnly: doc.readOnly,
@@ -1581,7 +1582,8 @@ function createTab(o: OpenedDocument, s: Settings, t: Target = {}): Tab {
   });
   tab.json = json;
   tab.diskOf = o.diskOf ?? null;
-  if (doc.path === null && !tab.diskOf)
+  tab.title = o.title ?? null;
+  if (doc.path === null && !tab.diskOf && !tab.title)
     tab.untitled = nextUntitled(tabs.tabs.filter((x) => x.untitled).map((x) => x.untitled));
   if (doc.path === null && !tab.diskOf) tab.untitledDir = t.dir ?? (windowRoot || null);
   tab.configGen = configGen;
@@ -1636,16 +1638,16 @@ function createTab(o: OpenedDocument, s: Settings, t: Target = {}): Tab {
   return tab;
 }
 
-/** `settings.json` (schema completion) or another JSON file (§11). */
+/** `settings.json` (schema completion), the default settings or another JSON file (§11). */
 async function setJsonLanguage(tab: Tab): Promise<void> {
   const m = await import('./settings-editor');
   const config = tab.session.configFile;
-  const lang =
-    config === 'settings'
-      ? m.settingsLanguage(
-          await invoke('settings_schema'),
-          (key) => (settings as Record<string, unknown> | undefined)?.[key],
-        )
+  const current = (key: string): unknown =>
+    (settings as Record<string, unknown> | undefined)?.[key];
+  const lang = tab.title
+    ? m.defaultSettingsLanguage(await invoke('settings_schema'), current)
+    : config === 'settings'
+      ? m.settingsLanguage(await invoke('settings_schema'), current)
       : config === 'keybindings'
         ? m.keybindingsLanguage(
             {
@@ -2271,6 +2273,27 @@ async function openSettings(): Promise<void> {
   }
 }
 
+/**
+ * "Preferences: Open Default Settings" (§11): a read-only tab after the
+ * `settings.json` one (else after the active one); already open: the focus.
+ */
+async function openDefaultSettings(): Promise<void> {
+  const isOpen = (): Tab | undefined => tabs.find((t) => t.title !== null);
+  const open = isOpen();
+  if (open) return activate(open);
+  const o = await invoke<OpenedDocument>('open_default_settings');
+  if (!settings || isOpen()) return; // asked twice in a row
+  const tab = createTab(o, settings);
+  const empty = cur();
+  const file = tabs.find((t) => t.session.configFile === 'settings');
+  if (replaceable(empty)) {
+    retire(empty);
+    tabs.insert(tab, empty.id);
+  } else if (file) tabs.insertAt(tab, tabs.indexOf(file.id) + 1);
+  else tabs.insert(tab);
+  activate(tab);
+}
+
 /** "Preferences: Change Setting…" (§11). */
 async function changeSetting(): Promise<void> {
   if (overlayFocused()) return;
@@ -2327,6 +2350,7 @@ function labels(): Map<string, string> {
       path: t.session.doc.path,
       untitled: t.untitled,
       diskOf: t.diskOf,
+      title: t.title,
     })),
   );
 }
@@ -2593,7 +2617,7 @@ async function switchWindow(): Promise<void> {
  */
 async function detachTab(id: string, x: number, y: number): Promise<void> {
   const tab = tabs.get(id);
-  if (!tab || !view || !views || tabs.size < 2 || tab.diskOf) return;
+  if (!tab || !view || !views || tabs.size < 2 || tab.diskOf || tab.title) return;
   const s = tab.session;
   const fileState: TabFileState = {
     view: tab.active ? views.state.view : tab.view,

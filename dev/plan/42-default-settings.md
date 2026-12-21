@@ -36,7 +36,10 @@ A read-only tab, generated from the schema, shows every setting grouped by secti
 
 ## Owner check
 
-- Open Default Settings; find a setting you didn't know about; hover it.
+- Open Default Settings (palette or pome menu); find a setting you didn't know about; hover it.
+- It opens as a tab after `settings.json`, not side by side (a window has one editor). Fine for you, e.g. when copying a line from it?
+- Fold a section from the gutter; `Cmd+F` for a word of a description.
+- The text reads well in your theme: descriptions, values with their labels, ranges.
 
 ## Notes and pitfalls
 

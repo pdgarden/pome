@@ -1,7 +1,8 @@
 /**
  * Tab labels (EDITOR_SPEC §4.1): the file name, disambiguated by the shortest
  * distinct parent path when tabs share a name (`a/README.md`, `b/README.md`);
- * `Untitled-N` for new buffers; `name (on disk)` for a disk version (§4.4).
+ * `Untitled-N` for new buffers; `name (on disk)` for a disk version (§4.4);
+ * its title for a text made by pome (§11).
  */
 
 export interface LabelSource {
@@ -11,6 +12,8 @@ export interface LabelSource {
   untitled: number;
   /** A disk version's file (§4.4). */
   diskOf?: string | null;
+  /** The name of a text made by pome (`Default Settings`, §11). */
+  title?: string | null;
 }
 
 const segments = (path: string): string[] => path.split(/[/\\]/).filter(Boolean);
@@ -22,7 +25,8 @@ export function tabLabels(tabs: readonly LabelSource[]): Map<string, string> {
   const labels = new Map<string, string>();
   const byName = new Map<string, { id: string; parts: string[] }[]>();
   for (const t of tabs) {
-    if (t.diskOf) labels.set(t.id, `${baseName(t.diskOf)} (on disk)`);
+    if (t.title) labels.set(t.id, t.title);
+    else if (t.diskOf) labels.set(t.id, `${baseName(t.diskOf)} (on disk)`);
     else if (!t.path) labels.set(t.id, `Untitled-${t.untitled}`);
     else {
       const parts = segments(t.path);
