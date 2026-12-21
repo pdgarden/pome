@@ -34,7 +34,7 @@ export default async function finderCreate(t) {
   create();
   await t.sleep(400);
   t.assert(!exists('../outside.md'), 'a file was created outside the root');
-  t.keystroke('p', ['command']); // the whole query selected
+  t.keystroke('a', ['command']); // the whole query selected
   t.keystroke('drafts/2027/idea');
   create();
   await t.sleep(400);

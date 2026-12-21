@@ -43,7 +43,7 @@ async function scenario(t, home) {
     await t.waitLog(from, new RegExp(`^finder · path · ${rows} rows`));
     t.keystroke('u', ['control']);
     await t.sleep(700); // a new root: its index
-    t.keystroke('p', ['command']); // a file named in full stays in the query
+    t.keystroke('a', ['command']); // replaces a file named in full
     from = t.mark();
     t.keystroke('md');
     await t.waitLog(from, new RegExp(`^finder · fuzzy · ${all} rows`));
