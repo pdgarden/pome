@@ -598,6 +598,9 @@ pub struct Parsed {
     pub warnings: Vec<String>,
     /// The file couldn't be read or parsed: all defaults.
     pub error: Option<String>,
+    /// The file holds what pome last wrote (`LastWrite`): its problems show
+    /// where the user types, not in a toast (§11). `false` at launch.
+    pub from_pome: bool,
 }
 
 impl Parsed {
@@ -606,6 +609,7 @@ impl Parsed {
             values: defaults(),
             warnings: Vec::new(),
             error: None,
+            from_pome: false,
         }
     }
 

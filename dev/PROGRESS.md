@@ -6,7 +6,7 @@ Living state of the implementation. Start every session with:
 
 ## Next step
 
-**Step 39**, lint and hover in `settings.json` / `keybindings.json`, toast only from outside (`dev/plan/39-settings-lint-hover.md`), on the local branch `feat/settings` (`AGENTS.md` → Git conventions: never pushed without the owner's approval).
+**Step 40**, better completion in `settings.json` (`dev/plan/40-settings-completion.md`), on the local branch `feat/settings` (`AGENTS.md` → Git conventions: never pushed without the owner's approval).
 
 ## Sources of truth
 
@@ -75,7 +75,7 @@ Status: `todo` · `in progress` · `done` · `blocked` · `skipped`. Rows of fin
 | — | **Review gate Phase 9**: daily use by the owner, `v0.4.0` | | done | 2026-12-19 | `chore(release): v0.4.0` (#21) |
 | 37 | **Phase 9.5**: settings fixes (toast, no auto save, completion quotes, symlinks) | `dev/plan/37` | done | 2026-12-21 | `fix(settings): toast, no autosave, completion quotes, symlinks (step 37)` |
 | 38 | Schema sections / labels, frontend validator | `dev/plan/38` | done | 2026-12-21 | `feat(settings): schema sections, labels and a frontend validator (step 38)` |
-| 39 | Lint + hover in `settings.json` / `keybindings.json`, toast only from outside | `dev/plan/39` | todo | | |
+| 39 | Lint + hover in `settings.json` / `keybindings.json`, toast only from outside | `dev/plan/39` | done | 2026-12-21 | `feat(settings): squiggles and hover in settings and keybindings files (step 39)` |
 | 40 | Better completion (values, fonts, languages, views) | `dev/plan/40` | todo | | |
 | 41 | "Change Setting…" quick pick | `dev/plan/41` | todo | | |
 | 42 | "Open Default Settings", short new `settings.json` | `dev/plan/42` | todo | | |
@@ -107,7 +107,6 @@ One line each, with the step that should handle it (or `?`). Removed when done.
 - Print (WebKit limits): no code block backgrounds, a heading can end a page → accept or revisit after 0.1.
 - Raw HTML can forge `class="code"` / `data-*` (treated as hints only); single-line `$$x$$` renders inline → `?`.
 - Scroll sync maps top-level blocks only (linear inside long lists / tables) → revisit if the owner sees drift.
-- Settings / keybindings errors have no inline diagnostics (toast with lines; needs `@codemirror/lint` + Rust positions) → 39.
 - A new window with keep running (no window open) paints the editor in ~300 ms vs the §13 150 ms (new tab: 35 ms) → pre-warmed window (MAY, backlog) if the owner wants it.
 - WebKitGTK typing / IME / scroll unchecked → owner's VM list (brief 32 Owner check), else 45.
 - Rich: tables / `$$` inside list items or quotes stay styled source (only top-level render blocks drawn) → owner's call after 34's check.
@@ -122,6 +121,7 @@ One line each, with the step that should handle it (or `?`). Removed when done.
 
 Newest first. Full logs (with each step's manual checks and numbers): `dev/archive/progress-phases-0-2.md`, `dev/archive/progress-phase-3.md`, `dev/archive/progress-phase-4.md`, `dev/archive/progress-phase-5.md`, `dev/archive/progress-phase-6.md`, `dev/archive/progress-phase-7.md`, `dev/archive/progress-phase-8.md`, `dev/archive/progress-phase-8.5.md`, `dev/archive/progress-phase-9.md`.
 
+- 2026-12-21 — **Step 39**: squiggles and hover in both config files (`config-lint.ts`, `keybindings-lint.ts`), problems toast only for outside changes and at launch. Deviation: main bundle +8.7 KB (hover / panel code of `@codemirror/view`). Owner check passed.
 - 2026-12-21 — **Step 38**: schema with sections, enum labels and expected texts; `settings-validate.ts` (same messages as Rust, with positions), shared cases. Not imported yet: enters the lazy settings chunk with 39. Deviation: section derived from the key, not a `Def` field.
 - 2026-12-21 — **Step 37**: one settings / keybindings toast replaced then removed, no auto save for the two config files, completion quotes, symlinks (links kept, dangling ones reported); E2E `settings-edit`. No deviation. Owner check passed.
 - 2026-12-21 — **Plan**: settings adopted as Phase 9.5 → `0.5.0` (steps 37–44, owner's approved brainstorm), Windows / Linux renumbered 45–47; briefs 37–44 and the E §4.2, §10, §11 edits written; local branch `feat/settings`.

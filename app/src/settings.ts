@@ -71,6 +71,8 @@ export interface SettingsPayload {
   warnings: string[];
   /** Unreadable / invalid file: all defaults. */
   error: string | null;
+  /** The file holds what pome last wrote: its problems show in the tab, not in a toast. */
+  fromPome: boolean;
 }
 
 /** The editor's display settings (§5.4), Zen mode (§4.1) and the Rich view (RICH_SPEC §9). */

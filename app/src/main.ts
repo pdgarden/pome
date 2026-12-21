@@ -58,7 +58,7 @@ import {
   previewBindings,
   type Keybinding,
 } from './keybindings';
-import type { UserEntry } from './user-keys';
+import type { MergeOptions, UserEntry } from './user-keys';
 import { defaultKeymapFor } from './keymap';
 import { EDIT_COMMANDS } from './edit-commands';
 import { editInField } from './field-edit';
@@ -170,7 +170,10 @@ const settingsProblems = new ProblemToast(toasts, [
   { label: 'Open settings', run: () => commands.execute('settings.open') },
 ]);
 const keyProblems = new ProblemToast(toasts, [
-  { label: 'Open file', run: () => commands.execute('settings.openKeybindings') },
+  {
+    label: 'Open keyboard shortcuts',
+    run: () => commands.execute('settings.openKeybindings'),
+  },
 ]);
 /** `debug.perf` forced by the environment / command line, whatever the setting. */
 let perfForced = false;
@@ -1411,9 +1414,13 @@ function applySettings(p: SettingsPayload): void {
   if (before && before.defaultView !== settings.defaultView && views && tab && !tab.json)
     void views.setView(resolveDefaultView(settings.defaultView, window.innerWidth, richEnabled()));
   const problems = problemsMessage(p);
-  settingsProblems.set(problems);
-  if (before) perfLog(`settings applied · ${problems ? 'problems' : 'ok'}`);
+  settingsProblems.set(problems, p.fromPome);
+  if (before) perfLog(`settings applied · ${problemsLog(problems, settingsProblems)}`);
 }
+
+/** For the log (and the E2E tests): `ok`, `problems` or `problems · toast`. */
+const problemsLog = (problems: string | null, toast: ProblemToast): string =>
+  problems ? `problems${toast.shown ? ' · toast' : ''}` : 'ok';
 
 /** `rich.enabled` turned off: every tab in Rich (Zen kept) shows the Editor (RICH_SPEC §3). */
 function leaveRich(): void {
@@ -1630,15 +1637,25 @@ async function setJsonLanguage(tab: Tab): Promise<void> {
   const config = tab.session.configFile;
   const lang =
     config === 'settings'
-      ? m.settingsLanguage(await invoke('settings_schema'))
+      ? m.settingsLanguage(
+          await invoke('settings_schema'),
+          (key) => (settings as Record<string, unknown> | undefined)?.[key],
+        )
       : config === 'keybindings'
-        ? m.keybindingsLanguage({
-            commands: commands
-              .all()
-              .map((c) => ({ id: c.id, title: c.title }))
-              .sort((a, b) => a.id.localeCompare(b.id)),
-            whenKeys: Object.keys(context()).sort(),
-          })
+        ? m.keybindingsLanguage(
+            {
+              commands: commands
+                .all()
+                .map((c) => ({ id: c.id, title: c.title }))
+                .sort((a, b) => a.id.localeCompare(b.id)),
+              whenKeys: Object.keys(context()).sort(),
+            },
+            {
+              ...mergeOptions(),
+              defaults: defaultKeymapFor(mac),
+              os: mac ? 'mac' : navigator.platform.startsWith('Win') ? 'windows' : 'linux',
+            },
+          )
         : m.jsonLanguage();
   setEditorLanguage(tab.host, lang);
 }
@@ -1982,6 +1999,8 @@ interface KeybindingsPayload {
   entries: UserEntry[];
   warnings: string[];
   error: string | null;
+  /** As in `SettingsPayload`. */
+  fromPome: boolean;
 }
 
 const EDITING = new Set(EDIT_COMMANDS.map((c) => c.id));
@@ -1998,6 +2017,14 @@ function sendMenuKeys(): void {
   );
 }
 
+/** What the entries of `keybindings.json` are checked against. */
+const mergeOptions = (): MergeOptions => ({
+  mac,
+  whenKeys: Object.keys(context()),
+  known: (id) => commands.get(id) !== undefined,
+  editing: (id) => EDITING.has(id),
+});
+
 /**
  * `keybindings.json` (§11, §12): merged with the defaults, applied live to
  * the dispatcher, the editor's keys and the menus; problems reported once
@@ -2007,11 +2034,7 @@ async function applyKeybindings(p: KeybindingsPayload): Promise<void> {
   const gen = ++keybindingsGen;
   // The merge (`user-keys.ts`) loads only when the file has entries.
   const m = p.entries.length
-    ? (await import('./user-keys')).mergeKeymap(defaultKeymapFor(mac), p.entries, {
-        mac,
-        known: (id) => commands.get(id) !== undefined,
-        editing: (id) => EDITING.has(id),
-      })
+    ? (await import('./user-keys')).mergeKeymap(defaultKeymapFor(mac), p.entries, mergeOptions())
     : { keymap: defaultKeymapFor(mac), removed: [], warnings: [] };
   if (gen !== keybindingsGen) return; // a newer version of the file arrived meanwhile
   dispatcher.setKeymap(m.keymap);
@@ -2028,8 +2051,9 @@ async function applyKeybindings(p: KeybindingsPayload): Promise<void> {
   const text = problems.length
     ? `keybindings.json: ${problems.slice(0, 4).join(' · ')}${more}`
     : null;
-  keyProblems.set(text);
-  if (p.entries.length) perfLog(`keybindings · ${p.entries.length} user entries`);
+  keyProblems.set(text, p.fromPome);
+  if (p.entries.length || text)
+    perfLog(`keybindings · ${p.entries.length} user entries · ${problemsLog(text, keyProblems)}`);
 }
 
 /** `Preferences: Open Keyboard Shortcuts (JSON)`: a tab (created with a commented header). */

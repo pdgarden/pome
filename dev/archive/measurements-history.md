@@ -116,3 +116,5 @@ Every measurement row, sorted by step. Current numbers vs §13 targets: `docs/ME
 | 2026-12-16 | F3 | Finder popup, `measure-macos.mjs finder --runs 4`, p50 / p95 / max | cold field 55 / 86 / 86, first rows 83 / 110 / 110 · `Mod+P` → field 1 / 2 / 2, first rows 8 / 9 / 9 · key → rows 8 / 11 / 11, all files 8 / 9 / 10 · preview 27 / 32 / 33 ms | Finder §12 | M3, load ~3 |
 | 2026-12-16 | F3 | Main bundle | 768 800 bytes (`v0.3.0`: 767 685) | ≤ +1 KB over the phase | `vite build` |
 | 2026-12-16 | F3 | Startup A/B, `mixed-2000.md`, F3 vs `v0.3.0` (built from the tag), 3 × 5 runs alternated, medians | editor first paint 645 / 607 / 651 vs 653 / 669 / 679 ms · preview 804 / 832 / 844 vs 828 / 822 / 854 | no regression | M3, load 2–3, temp `HOME`, Split |
+| 2026-12-21 | 39 | Main bundle | 777 556 bytes (38: 768 904); settings chunk 27 852 (2 802) | unchanged (brief) | `vite build` |
+| 2026-12-21 | 39 | Open `settings.json` (with a wrong value) vs a tiny `.md`, launch → editor first paint, 6 runs each, medians | 479 vs 472 ms | < 500 ms | M3, load ~9, temp `HOME` |
