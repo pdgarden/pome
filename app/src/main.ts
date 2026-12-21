@@ -101,6 +101,8 @@ import type { TabBar, TabItem } from './tab-bar';
 import { CrossNav, type NavSpot } from './cross-nav';
 import {
   codeModeLabel,
+  displayHint,
+  displayOn,
   editorDisplay,
   indentSettings,
   nextCodeMode,
@@ -109,7 +111,9 @@ import {
   initialView,
   problemsMessage,
   resolveDefaultView,
+  toggledDisplay,
   usableView,
+  type DisplayToggle,
   type Settings,
   type SettingsPayload,
 } from './settings';
@@ -550,17 +554,31 @@ function refreshStatus(): void {
 /** View menu checkmarks last sent (§6); reset when the window gains focus. */
 let shownChecks = '';
 
-/** The View menu's checkmarks show this window's view and Zen (macOS menus are app-wide). */
+/** The View menu's checkmarks show this window's view, Zen and the toggles' settings (macOS menus are app-wide). */
 function refreshMenuChecks(): void {
   if (!views || !mac || !document.hasFocus()) return;
   const v = views.state.view;
-  // View → Rich is in the menu only while this key is (`menu.rs`).
+  // View → Rich and Reveal All Markers are in the menu only while their keys are (`menu.rs`).
   const checks: Record<string, boolean> = {
     'view.toggleZen': zen,
     'view.editor': v === 'editor',
-    ...(richEnabled() ? { 'view.rich': v === 'rich' } : {}),
+    ...(richEnabled()
+      ? {
+          'view.rich': v === 'rich',
+          'rich.toggleRevealAll': settings?.['rich.revealAll'] ?? false,
+        }
+      : {}),
     'view.split': v === 'split',
     'view.preview': v === 'preview',
+    ...(settings
+      ? {
+          'view.toggleScrollSync': settings['sync.scroll'],
+          'view.toggleWordWrap': displayOn(settings, 'editor.softWrap'),
+          'view.toggleLineNumbers': displayOn(settings, 'editor.lineNumbers'),
+          'view.toggleHeadingSizes': displayOn(settings, 'editor.headingSizes'),
+          'view.toggleWhitespace': displayOn(settings, 'editor.renderWhitespace'),
+        }
+      : {}),
   };
   const key = JSON.stringify(checks);
   if (key === shownChecks) return;
@@ -632,7 +650,22 @@ function registerCommands(): void {
     if (bar) bar.hidden = !bar.hidden;
   });
   r('view.toggleScrollSync', 'View: Toggle Scroll Sync', toggleScrollSync);
-  r('view.toggleWordWrap', 'View: Toggle Word Wrap', toggleWordWrap);
+  r('view.toggleWordWrap', 'View: Toggle Word Wrap', () => toggleDisplay('editor.softWrap'));
+  r('view.toggleLineNumbers', 'View: Toggle Line Numbers', () =>
+    toggleDisplay('editor.lineNumbers'),
+  );
+  r('view.toggleHeadingSizes', 'View: Toggle Heading Sizes', () =>
+    toggleDisplay('editor.headingSizes'),
+  );
+  r('view.toggleWhitespace', 'View: Toggle Whitespace', () =>
+    toggleDisplay('editor.renderWhitespace'),
+  );
+  r(
+    'rich.toggleRevealAll',
+    'Rich: Toggle Reveal All Markers',
+    () => toggleDisplay('rich.revealAll'),
+    'richEnabled',
+  );
   r('view.zoomIn', 'View: Zoom In', () => setZoom(zoomStep(zoom, 1)));
   r('view.zoomOut', 'View: Zoom Out', () => setZoom(zoomStep(zoom, -1)));
   r('view.zoomReset', 'View: Reset Zoom', () => setZoom(1));
@@ -919,14 +952,14 @@ function toggleScrollSync(): void {
   writeSetting('sync.scroll', on, 'scroll sync setting');
 }
 
-/** `Alt+Z` (§5.4): the `editor.softWrap` setting. */
-function toggleWordWrap(): void {
-  if (!settings) return;
-  const on = !settings['editor.softWrap'];
-  settings = { ...settings, 'editor.softWrap': on };
+/** The display toggles (§5.4, §11; word wrap: `Alt+Z`): the setting applied now, then written. */
+function toggleDisplay(key: DisplayToggle): void {
+  if (!settings || !views) return;
+  const value = toggledDisplay(settings, key);
+  settings = { ...settings, [key]: value };
   applyDisplay();
-  flashHint(`Word wrap ${on ? 'on' : 'off'}`);
-  writeSetting('editor.softWrap', on, 'word wrap setting');
+  flashHint(displayHint(settings, key, views.state.view));
+  writeSetting(key, value, `“${key}” setting`);
 }
 
 function applyDisplay(): void {

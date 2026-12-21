@@ -40,7 +40,10 @@ The settings changed most often get their own command, in the palette and the Vi
 ## Owner check
 
 - Each toggle from the palette and the View menu; bind one in `keybindings.json`.
-- Read the guide's Settings section.
+- View menu: the checkmarks follow each toggle, and a change made in `settings.json` or Change Setting; with two windows open too.
+- In Rich, "Line Numbers" changes nothing on screen: the status bar says "Line numbers: on (in the Editor)". Clear enough?
+- `"rich.enabled": false`: Rich and Reveal All Markers leave the View menu and the palette; back to `true`, both return in their place.
+- Read the guide's Settings section (**Help → pome Guide**).
 
 ## Finish
 

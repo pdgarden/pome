@@ -1,5 +1,17 @@
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { initialView, problemsMessage, resolveDefaultView } from './settings';
+import { CommandRegistry } from './commands';
+import {
+  displayHint,
+  displayOn,
+  initialView,
+  problemsMessage,
+  resolveDefaultView,
+  toggledDisplay,
+  type DisplayToggle,
+  type Settings,
+} from './settings';
 
 describe('settings', () => {
   it('resolves the auto default view by window width (§6)', () => {
@@ -16,6 +28,61 @@ describe('settings', () => {
       'settings.json: a (and 2 more)',
     );
     expect(problemsMessage({ warnings: ['a'], error: 'broken' })).toBe('broken');
+  });
+});
+
+describe('display toggles (§11)', () => {
+  const s = (key: DisplayToggle, value: unknown): Settings => ({ [key]: value }) as never;
+
+  it('flip a boolean, and back', () => {
+    for (const key of [
+      'editor.softWrap',
+      'editor.lineNumbers',
+      'editor.headingSizes',
+      'rich.revealAll',
+    ] as const) {
+      expect(toggledDisplay(s(key, false), key)).toBe(true);
+      expect(toggledDisplay(s(key, true), key)).toBe(false);
+    }
+  });
+
+  it('whitespace: all ↔ trailing, from the others to all', () => {
+    const key = 'editor.renderWhitespace';
+    const next = (v: string): unknown => toggledDisplay(s(key, v), key);
+    expect(['trailing', 'all', 'none', 'boundary'].map(next)).toEqual([
+      'all',
+      'trailing',
+      'all',
+      'all',
+    ]);
+    expect(displayOn(s(key, 'all'), key)).toBe(true);
+    expect(displayOn(s(key, 'boundary'), key)).toBe(false);
+  });
+
+  it('the hint says where a toggle shows when this view does not', () => {
+    const lines = s('editor.lineNumbers', true);
+    expect(displayHint(lines, 'editor.lineNumbers', 'split')).toBe('Line numbers: on');
+    expect(displayHint(lines, 'editor.lineNumbers', 'rich')).toBe(
+      'Line numbers: on (in the Editor)',
+    );
+    const reveal = s('rich.revealAll', false);
+    expect(displayHint(reveal, 'rich.revealAll', 'rich')).toBe('All markers: off');
+    expect(displayHint(reveal, 'rich.revealAll', 'editor')).toBe('All markers: off (in Rich)');
+    const ws = s('editor.renderWhitespace', 'all');
+    expect(displayHint(ws, 'editor.renderWhitespace', 'editor')).toBe('Whitespace: all');
+  });
+
+  it('Reveal All Markers needs Rich on', () => {
+    const main = readFileSync(resolve(import.meta.dirname, 'main.ts'), 'utf8');
+    const when = /'rich\.toggleRevealAll',\s*'[^']*',\s*\(\) => [^\n]*,\s*'([^']*)'/.exec(
+      main,
+    )?.[1];
+    let richEnabled = false;
+    const registry = new CommandRegistry(() => ({ richEnabled }));
+    registry.register({ id: 'rich.toggleRevealAll', title: '', run: () => undefined, when });
+    expect(registry.isEnabled('rich.toggleRevealAll')).toBe(false);
+    richEnabled = true;
+    expect(registry.isEnabled('rich.toggleRevealAll')).toBe(true);
   });
 });
 
