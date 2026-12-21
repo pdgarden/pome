@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import type { SettingsSchema } from './settings-editor';
-import { validate } from './settings-validate';
+import { validate, valueRange } from './settings-validate';
 
 const read = (name: string): unknown =>
   JSON.parse(readFileSync(resolve('src-tauri/tests', name), 'utf8'));
@@ -38,6 +38,28 @@ describe('validate: cases shared with Rust', () => {
     const covered = new Set([...wrong].filter((k) => k !== undefined).map(shape));
     const keys = Object.keys(schema.properties).filter((k) => k !== '$schema');
     expect(keys.filter((k) => !covered.has(shape(k)))).toEqual([]);
+  });
+});
+
+describe('valueRange', () => {
+  const at = (text: string, key: string) => {
+    const r = valueRange(text, key, schema);
+    return r && [r.from, text.slice(r.from, r.to)];
+  };
+
+  it('root, nested, wrong and absent values', () => {
+    const text = '// 🎉\n{ "theme": 1, "editor": {\n "rulers": [80, /* é */ 100] }, "x": 2 }';
+    expect(at(text, 'theme')).toEqual([text.indexOf('1,'), '1']);
+    expect(at(text, 'editor.rulers')).toEqual([text.indexOf('[80'), '[80, /* é */ 100]']);
+    expect(at(text, 'editor.fontSize')).toBeNull();
+    expect(at('{ "theme": ', 'theme')).toBeNull();
+    expect(at('', 'theme')).toBeNull();
+  });
+
+  it('written twice: the value that counts', () => {
+    const twice = (a: string, b: string) =>
+      at(`{ "editor": { "fontSize": ${a} }, "editor.fontSize": ${b} }`, 'editor.fontSize')?.[1];
+    expect([twice('16', '18'), twice('16', '0'), twice('1', '0')]).toEqual(['18', '16', '0']);
   });
 });
 

@@ -376,14 +376,14 @@
     ]
   },
   {
-    "name": "nested: empty object, nested $schema",
-    "text": "{ \"preview\": {}, \"a\": { \"$schema\": \"x\" } }",
+    "name": "nested: empty group, empty unknown object, nested $schema",
+    "text": "{ \"preview\": { /* none */ }, \"previews\": {}, \"a\": { \"$schema\": \"x\" } }",
     "problems": [
       {
-        "key": "preview",
+        "key": "previews",
         "severity": "warning",
-        "message": "unknown setting \"preview\"",
-        "at": "\"preview\""
+        "message": "unknown setting \"previews\"",
+        "at": "\"previews\""
       },
       {
         "key": "a.$schema",

@@ -3,28 +3,27 @@
 //! that differ from their defaults, how many user keybindings, where the log
 //! is. Never a document path or content (settings hold neither).
 
-use crate::settings;
-use serde_json::{Map, Value};
+use crate::settings::Modified;
 
 pub struct Facts {
     pub version: String,
     pub os: String,
     pub arch: String,
     pub webview: String,
-    /// Every setting as used (`settings::Parsed::values`).
-    pub settings: Map<String, Value>,
+    /// The settings that differ from their defaults (`settings::modified`).
+    pub settings: Vec<Modified>,
     pub keybindings: usize,
     pub log_dir: String,
 }
 
 /// The report.
 pub fn text(f: &Facts) -> String {
-    let defaults = settings::defaults();
     let mut changed: Vec<String> = f
         .settings
         .iter()
-        .filter(|(k, v)| defaults.get(*k) != Some(*v))
-        .map(|(k, v)| format!("  {k}: {v}"))
+        // A wrong value isn't used: its setting has its default.
+        .filter(|m| !m.invalid)
+        .map(|m| format!("  {}: {}", m.key, m.value))
         .collect();
     changed.sort();
     let changed = if changed.is_empty() {
@@ -68,7 +67,7 @@ pub fn copy_diagnostics(
         os: os_name(),
         arch: std::env::consts::ARCH.to_owned(),
         webview: tauri::webview_version().unwrap_or_else(|e| format!("unknown ({e})")),
-        settings: service.current().values,
+        settings: service.modified().unwrap_or_default(),
         keybindings: keys.current().entries.len(),
         log_dir: crate::logs::dir()
             .map(|d| d.to_string_lossy().into_owned())
@@ -91,7 +90,7 @@ mod tests {
             os: "macOS 26.0".into(),
             arch: "aarch64".into(),
             webview: "21622.1".into(),
-            settings: settings::defaults(),
+            settings: Vec::new(),
             keybindings: 0,
             log_dir: "/L/logs".into(),
         }
@@ -108,15 +107,17 @@ mod tests {
     #[test]
     fn changed_settings_only_and_no_document_path() {
         let mut f = facts();
-        f.settings.insert("theme".into(), "dark".into());
-        f.settings.insert("editor.fontSize".into(), 16.0.into());
+        f.settings = crate::settings::modified(
+            r#"{ "theme": "github-dark", "editor": { "fontSize": 16.0 }, "editor.tabSize": "x" }"#,
+        )
+        .unwrap();
         f.keybindings = 3;
         let t = text(&f);
         assert!(
-            t.contains("  editor.fontSize: 16.0\n  theme: \"dark\"\n"),
+            t.contains("  editor.fontSize: 16.0\n  theme: \"github-dark\"\n"),
             "{t}"
         );
-        assert!(!t.contains("tabBar"));
+        assert!(!t.contains("tabBar") && !t.contains("tabSize"));
         assert!(t.contains("User keybindings: 3"));
         // Only the log folder is a path.
         assert_eq!(t.matches('/').count(), 2, "{t}");

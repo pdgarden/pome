@@ -697,9 +697,13 @@ fn show(v: &Value) -> String {
 /// `parse`, with the pre-0.3 theme settings translated first (in memory:
 /// the file itself is rewritten once at startup, `SettingsService::load`).
 pub fn parse_current(text: &str) -> Parsed {
+    parse(&current_text(text))
+}
+
+fn current_text(text: &str) -> std::borrow::Cow<'_, str> {
     match crate::theme_migration::migrate(text, &crate::theme_migration::os_dark) {
-        Some(m) => parse(&m.text),
-        None => parse(text),
+        Some(m) => m.text.into(),
+        None => text.into(),
     }
 }
 
@@ -724,8 +728,87 @@ fn flatten(prefix: &str, obj: Map<String, Value>, out: &mut Vec<(String, Value)>
             Value::Object(inner) if def(&key).is_none() && !inner.is_empty() => {
                 flatten(&key, inner, out);
             }
+            // `"preview": {}`: a group with nothing in it (left by a reset).
+            Value::Object(inner) if inner.is_empty() && is_group(&key) => {}
             v => out.push((key, v)),
         }
+    }
+}
+
+/// `key` starts the dotted name of some settings (`preview`).
+fn is_group(key: &str) -> bool {
+    DEFS.iter().any(|d| {
+        d.key
+            .strip_prefix(key)
+            .is_some_and(|rest| rest.starts_with('.'))
+    })
+}
+
+/// A setting that differs from its default, or whose value is wrong (its
+/// default is used).
+#[derive(Debug, Clone, Serialize, PartialEq)]
+pub struct Modified {
+    pub key: &'static str,
+    /// The value used; as written in the file for a wrong one.
+    pub value: Value,
+    pub default: Value,
+    pub invalid: bool,
+    /// 1-based line of the key in the file; `None` for a value that comes
+    /// from old theme keys the file still holds (`theme_migration`).
+    pub line: Option<usize>,
+}
+
+/// The modified settings of the text of `settings.json`, in the order of
+/// `DEFS` ("Show Modified Settings", "Reset Setting to Default…", Copy
+/// Diagnostics). Fails if the text can't be parsed: nothing in it applies.
+pub fn modified(text: &str) -> Result<Vec<Modified>, String> {
+    let current = current_text(text);
+    let parsed = parse(&current);
+    if let Some(e) = parsed.error {
+        return Err(e);
+    }
+    let mut flat = Vec::new();
+    if let Ok(Value::Object(root)) = serde_json::from_str(&jsonc::strip(&current)) {
+        flatten("", root, &mut flat);
+    }
+    let mut out = Vec::new();
+    for d in DEFS {
+        let default = d.kind.default_value();
+        let used = parsed.values.get(d.key).unwrap_or(&default);
+        let wrong = flat
+            .iter()
+            .rfind(|(k, v)| k == d.key && !d.kind.accepts(v))
+            .map(|(_, v)| v);
+        let (value, invalid) = match wrong {
+            _ if !same(used, &default) => (used.clone(), false),
+            Some(v) => (v.clone(), true),
+            None => continue,
+        };
+        // Written twice: the last value that is accepted counts.
+        let found = jsonc::occurrences(text, d.key)?;
+        let counts = |(_, v): &&(usize, String)| {
+            serde_json::from_str(v).is_ok_and(|v| d.kind.accepts(&v)) != invalid
+        };
+        let line = found.iter().rfind(counts).or(found.last()).map(|f| f.0);
+        out.push(Modified {
+            key: d.key,
+            value,
+            default,
+            invalid,
+            line,
+        });
+    }
+    Ok(out)
+}
+
+/// Equal as settings: `14` and `14.0` are the same number.
+fn same(a: &Value, b: &Value) -> bool {
+    match (a, b) {
+        (Value::Number(a), Value::Number(b)) => a.as_f64() == b.as_f64(),
+        (Value::Array(a), Value::Array(b)) => {
+            a.len() == b.len() && a.iter().zip(b).all(|(a, b)| same(a, b))
+        }
+        _ => a == b,
     }
 }
 
@@ -1278,6 +1361,70 @@ mod tests {
             current.replace("\r\n", "\n") == text,
             "stale: UPDATE_SCHEMA=1 cargo test -p pome schema_file"
         );
+    }
+
+    #[test]
+    fn modified_settings_with_their_lines() {
+        let list = |text: &str| -> Vec<(&str, String, bool, Option<usize>)> {
+            modified(text)
+                .unwrap()
+                .into_iter()
+                .map(|m| (m.key, show(&m.value), m.invalid, m.line))
+                .collect()
+        };
+        assert_eq!(list(""), []);
+        // Written with their default, unknown keys, empty groups: not modified.
+        assert_eq!(
+            list(r#"{"editor.fontSize": 14, "editor.rulers": [], "x": 1, "preview": {}}"#),
+            []
+        );
+        // At the root, nested, wrong.
+        let text = "// mine\n{\n  \"editor.tabSize\": \"big\", // t\n  \"editor\": {\n    \"fontSize\": 16\n  },\n\n  \"theme\": \"github-dark\"\n}\n";
+        let mut got = list(text);
+        got.sort();
+        assert_eq!(
+            got,
+            [
+                ("editor.fontSize", "16".into(), false, Some(5)),
+                ("editor.tabSize", "\"big\"".into(), true, Some(3)),
+                ("theme", "\"github-dark\"".into(), false, Some(8)),
+            ]
+        );
+        let m = modified(text).unwrap();
+        assert!(
+            m.iter()
+                .all(|m| m.default == def(m.key).unwrap().kind.default_value())
+        );
+        // Twice: the one that counts.
+        let twice = |a: &str, b: &str| {
+            list(&format!(
+                "{{ \"editor\": {{ \"fontSize\": {a} }},\n\"editor.fontSize\": {b} }}"
+            ))
+        };
+        let font =
+            |v: &str, invalid, line| vec![("editor.fontSize", v.into(), invalid, Some(line))];
+        assert_eq!(twice("16", "18"), font("18", false, 2));
+        assert_eq!(twice("16", "0"), font("16", false, 1));
+        assert_eq!(twice("0", "14"), font("0", true, 1));
+        assert_eq!(twice("16", "14"), []);
+        // Old theme keys: translated, no line of their own.
+        assert_eq!(
+            list("{\n\"theme\": \"dark\" }"),
+            [("theme", "\"github-dark\"".into(), false, Some(2))]
+        );
+        assert!(modified("{ nope").unwrap_err().contains("syntax error"));
+    }
+
+    #[test]
+    fn modified_settings_reset_one_by_one() {
+        let mut text = "{\n  // look\n  \"theme\": \"solarized-dark\", // dark\n  \"editor\": {\n    // big\n    \"fontSize\": 18\n  },\n  \"cycleViews\": [\n    \"zen\"\n  ]\n}\n".to_owned();
+        for left in (0..3).rev() {
+            let key = modified(&text).unwrap()[0].key;
+            text = jsonc::remove_key(&text, key).unwrap();
+            assert_eq!(modified(&text).unwrap().len(), left, "{text}");
+        }
+        assert_eq!(parse(&text), Parsed::defaults());
+        assert_eq!(text, "{\n  // look\n  \"editor\": {\n    // big\n  }\n}\n");
     }
 
     /// The cases shared with `app/src/settings-validate.test.ts`.

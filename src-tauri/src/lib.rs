@@ -437,6 +437,8 @@ fn run_app(request: Option<Request>, listener: Option<instance::Listener>) {
             window::move_window_in_bar,
             window::focus_window,
             app_commands::update_setting,
+            app_commands::reset_setting,
+            app_commands::modified_settings,
             app_commands::settings_schema,
             fonts::list_fonts,
             app_commands::open_settings,

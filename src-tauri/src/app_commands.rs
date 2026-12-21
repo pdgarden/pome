@@ -177,20 +177,62 @@ impl SettingsService {
 
     /// Writes one setting into the file, the rest kept.
     fn update(&self, key: &str, value: &Value) -> Result<(), String> {
-        if settings::def(key).is_none() {
-            return Err(format!("unknown setting {key}"));
-        }
+        check_key(key)?;
         self.prepare_files()?;
+        self.edit(|text| jsonc::set_key(text, key, &value.to_string()))
+    }
+
+    /// Takes one setting out of the file, wherever it is written.
+    fn reset(&self, key: &str) -> Result<(), String> {
+        check_key(key)?;
+        if let Some(m) = settings::dangling_message(&self.path) {
+            return Err(m);
+        }
+        if !self.path.exists() {
+            return Ok(());
+        }
+        self.edit(|text| {
+            if text.trim().is_empty() {
+                return Ok(text.to_owned());
+            }
+            jsonc::remove_key(text, key)
+        })
+    }
+
+    /// Rewrites the file through `change`, unless nothing changes.
+    fn edit(&self, change: impl FnOnce(&str) -> Result<String, String>) -> Result<(), String> {
         let text = std::fs::read_to_string(&self.path).map_err(|e| e.to_string())?;
-        let out = jsonc::set_key(&text, key, &value.to_string())?;
+        let out = change(&text)?;
         // Broken elsewhere: every default applies, the new value wouldn't.
         if let Some(e) = settings::parse_current(&out).error {
             return Err(e);
+        }
+        if out == text {
+            return Ok(());
         }
         self.written.record(content_hash(out.as_bytes()));
         write_file(&self.path, out.as_bytes())
             .map(|_| ())
             .map_err(|e| e.to_string())
+    }
+
+    /// The modified settings, from the file as it is now.
+    pub fn modified(&self) -> Result<Vec<settings::Modified>, String> {
+        if let Some(m) = settings::dangling_message(&self.path) {
+            return Err(m);
+        }
+        match std::fs::read_to_string(&self.path) {
+            Ok(text) => settings::modified(&text),
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(Vec::new()),
+            Err(e) => Err(e.to_string()),
+        }
+    }
+}
+
+fn check_key(key: &str) -> Result<(), String> {
+    match settings::def(key) {
+        Some(_) => Ok(()),
+        None => Err(format!("unknown setting {key}")),
     }
 }
 
@@ -292,6 +334,23 @@ pub async fn update_setting(
     value: Value,
 ) -> Result<(), String> {
     service.update(&key, &value)
+}
+
+/// Resets one setting: its key leaves `settings.json`, comments kept.
+#[tauri::command]
+pub async fn reset_setting(
+    service: tauri::State<'_, SettingsService>,
+    key: String,
+) -> Result<(), String> {
+    service.reset(&key)
+}
+
+/// The settings that differ from their default, with their lines (§11).
+#[tauri::command]
+pub async fn modified_settings(
+    service: tauri::State<'_, SettingsService>,
+) -> Result<Vec<settings::Modified>, String> {
+    service.modified()
 }
 
 #[tauri::command]
@@ -563,6 +622,44 @@ mod tests {
         std::fs::write(&path, broken).unwrap();
         let e = service.update("preview.toc", &true.into()).unwrap_err();
         assert!(e.contains("syntax error"), "{e}");
+        assert_eq!(read(), broken);
+    }
+
+    #[test]
+    fn reset_takes_the_key_out() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join(settings::FILE_NAME);
+        let service = SettingsService::load(dir.path().to_path_buf());
+        // No file: nothing to do, and none is made.
+        service.reset("theme").unwrap();
+        assert!(!path.exists() && service.modified().unwrap().is_empty());
+        assert!(service.reset("nope").is_err());
+
+        let read = || std::fs::read_to_string(&path).unwrap();
+        std::fs::write(&path, "\n").unwrap();
+        service.reset("theme").unwrap();
+        assert_eq!(read(), "\n");
+
+        std::fs::write(
+            &path,
+            "{\n  // mine\n  \"theme\": 1,\n  \"preview\": { \"toc\": false }\n}\n",
+        )
+        .unwrap();
+        assert_eq!(service.modified().unwrap().len(), 2);
+        service.reset("preview.toc").unwrap();
+        assert_eq!(read(), "{\n  // mine\n  \"theme\": 1\n}\n");
+        service.reset("theme").unwrap();
+        assert_eq!(read(), "{\n  // mine\n}\n");
+        assert!(service.reload().from_pome);
+
+        let broken = "{ \"theme\": sys }";
+        std::fs::write(&path, broken).unwrap();
+        for e in [
+            service.reset("editor.tabSize").unwrap_err(),
+            service.modified().unwrap_err(),
+        ] {
+            assert!(e.contains("syntax error"), "{e}");
+        }
         assert_eq!(read(), broken);
     }
 

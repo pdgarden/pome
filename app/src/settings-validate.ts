@@ -51,6 +51,25 @@ export interface SettingAt {
   invalid: boolean;
 }
 
+/**
+ * The value of `key` in `text`: the one that counts, or the last wrong one if
+ * no other does. `null` if the key isn't there or the text can't be parsed.
+ */
+export function valueRange(
+  text: string,
+  key: string,
+  schema: SettingsSchema,
+): { from: number; to: number } | null {
+  const parsed = parseJsonc(text);
+  if ('message' in parsed || !(parsed.root.value instanceof Map)) return null;
+  const p = property(schema, key);
+  const found = [...flatten('', parsed.root.value, schema)].flatMap(([k, m]) =>
+    k === key ? [m] : [],
+  );
+  const m = found.findLast((x) => p && accepts(p, x.value)) ?? found.at(-1);
+  return m ? parsed.at(m) : null;
+}
+
 /** The known setting whose key is at `pos` (hover). */
 export function settingAt(text: string, pos: number, schema: SettingsSchema): SettingAt | null {
   const parsed = parseJsonc(text);
@@ -87,7 +106,8 @@ function property(schema: SettingsSchema, key: string): SchemaProperty | undefin
 
 /**
  * `{"editor": {"fontSize": 14}}` → `editor.fontSize`; a known key whose value
- * is an object stays as is; `$schema` is skipped.
+ * is an object stays as is; `$schema` is skipped, and so is a group with
+ * nothing in it (`"preview": {}`, left by a reset).
  */
 function* flatten(
   prefix: string,
@@ -99,9 +119,13 @@ function* flatten(
     if (key === '$schema') continue;
     if (m.value instanceof Map && m.value.size && !property(schema, key))
       yield* flatten(key, m.value, schema);
-    else yield [key, m];
+    else if (!(m.value instanceof Map && !m.value.size && isGroup(schema, key))) yield [key, m];
   }
 }
+
+/** `key` starts the dotted name of some settings (`preview`). */
+const isGroup = (schema: SettingsSchema, key: string): boolean =>
+  Object.keys(schema.properties).some((k) => k.startsWith(`${key}.`));
 
 /** `v` is valid for `p`: the JSON schema keywords `settings.rs` writes. */
 function accepts(p: SchemaProperty, v: Json): boolean {

@@ -36,7 +36,10 @@ The user sees at a glance what they changed and can undo any of it: "Show Modifi
 
 ## Owner check
 
-- Show Modified Settings on your own file: is the list what you expect? Reset one, then undo it with `Mod+Z` in the settings tab if it's open.
+- Show Modified Settings (palette or pome menu) on your own file: is the list what you expect? `Enter` on one: the line, its value selected.
+- Reset one, then undo it with `Mod+Z` in the settings tab if it's open.
+- `Cmd+Backspace` resets the selected row, also after typing a query: while a modified setting is selected it doesn't clear the query. Fine, or another key?
+- Reset Setting to Default… stays open after `Enter`, to reset several. Fine?
 
 ## Finish
 

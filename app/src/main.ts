@@ -91,6 +91,8 @@ import {
 } from './perf';
 import { createPreviewCaches } from './lru';
 import { createPreview, LARGE_FILE, renderDocument, type Preview } from './preview';
+import type { SettingsPickOptions } from './change-setting';
+import type { SettingsSchema } from './settings-editor';
 import type { RichRenderHandle } from './tab';
 import { Tab } from './tab';
 import { ClosedTabs, previewsToRelease, TabList } from './tab-list';
@@ -175,7 +177,7 @@ const keyProblems = new ProblemToast(toasts, [
     run: () => commands.execute('settings.openKeybindings'),
   },
 ]);
-/** Told when settings are applied while "Change Setting…" is open. */
+/** Told when settings are applied while a settings pick is open (Change Setting…). */
 let settingsPick: (() => void) | undefined;
 /** `debug.perf` forced by the environment / command line, whatever the setting. */
 let perfForced = false;
@@ -701,6 +703,8 @@ function registerCommands(): void {
   );
   r('settings.open', 'Preferences: Open Settings (JSON)', openSettings);
   r('settings.change', 'Preferences: Change Setting…', changeSetting);
+  r('settings.showModified', 'Preferences: Show Modified Settings', () => modifiedSettings('show'));
+  r('settings.reset', 'Preferences: Reset Setting to Default…', () => modifiedSettings('reset'));
   r('settings.openDefaults', 'Preferences: Open Default Settings', openDefaultSettings);
   r('settings.openKeybindings', 'Preferences: Open Keyboard Shortcuts (JSON)', openKeybindingsFile);
   r('app.copyDiagnostics', 'Developer: Copy Diagnostics', copyDiagnostics);
@@ -2294,18 +2298,16 @@ async function openDefaultSettings(): Promise<void> {
   activate(tab);
 }
 
-/** "Preferences: Change Setting…" (§11). */
-async function changeSetting(): Promise<void> {
-  if (overlayFocused()) return;
-  const m = await import('./change-setting');
+/** What the settings picks (§11) need; `run` opens one. */
+async function settingsPicker(run: (o: SettingsPickOptions) => Promise<void>): Promise<void> {
   const tab = tabs.tabs.find((t) => t.session.configFile === 'settings' && t.session.dirty);
   const end = (): void => {
     settingsPick = undefined;
   };
-  await m.changeSetting({
+  await run({
     schema: () => invoke('settings_schema'),
-    values: () => settings as unknown as Record<string, unknown>,
-    write: (key, value) => invoke('update_setting', { key, value }),
+    modified: () => invoke('modified_settings'),
+    reset: (key) => invoke('reset_setting', { key }),
     onError: (e) => toasts.show(`Couldn’t change the setting: ${String(e)}`, { kind: 'error' }),
     unsaved: tab && {
       save: () => tab.session.save(false),
@@ -2316,8 +2318,57 @@ async function changeSetting(): Promise<void> {
       end();
       views?.focus(views.focused); // a setting may have changed the view
     },
+    mac,
   });
   end();
+}
+
+/** "Preferences: Change Setting…" (§11). */
+async function changeSetting(): Promise<void> {
+  if (overlayFocused()) return;
+  const m = await import('./change-setting');
+  await settingsPicker((o) =>
+    m.changeSetting({
+      ...o,
+      values: () => settings as unknown as Record<string, unknown>,
+      write: (key, value) => invoke('update_setting', { key, value }),
+    }),
+  );
+}
+
+/** "Preferences: Show Modified Settings", "Reset Setting to Default…" (§11). */
+async function modifiedSettings(enter: 'show' | 'reset'): Promise<void> {
+  if (overlayFocused()) return;
+  const m = await import('./modified-settings');
+  await settingsPicker((o) =>
+    m.modifiedSettings({
+      ...o,
+      enter,
+      open: showSetting,
+      onUnreadable: (e) =>
+        toasts.show(`Couldn’t list the modified settings: ${String(e)}`, { kind: 'error' }),
+    }),
+  );
+}
+
+/** `settings.json` in a tab at a setting's line, its value selected. */
+async function showSetting(
+  { key, line }: { key: string; line: number | null },
+  schema: SettingsSchema,
+): Promise<void> {
+  try {
+    const path = await invoke<string>('open_settings');
+    const { valueRange } = await import('./settings-validate');
+    const tab = (await openTargets([{ path, line: line ?? 1 }])).at(-1);
+    // After the cursor of a tab already open (`openTargets`).
+    setTimeout(() => {
+      if (!view || !tab?.active) return;
+      const range = valueRange(view.state.doc.toString(), key, schema);
+      if (range) view.dispatch({ selection: { anchor: range.from, head: range.to } });
+    });
+  } catch (e) {
+    toasts.show(`Couldn’t open the settings: ${String(e)}`, { kind: 'error' });
+  }
 }
 
 /** "Open disk version" (§4.4): a read-only tab `file.md (on disk)` after the active one. */
