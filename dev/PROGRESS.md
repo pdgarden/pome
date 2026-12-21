@@ -6,7 +6,7 @@ Living state of the implementation. Start every session with:
 
 ## Next step
 
-**Step 38**, schema sections / labels and the frontend validator (`dev/plan/38-settings-schema-validator.md`), on the local branch `feat/settings` (`AGENTS.md` → Git conventions: never pushed without the owner's approval).
+**Step 39**, lint and hover in `settings.json` / `keybindings.json`, toast only from outside (`dev/plan/39-settings-lint-hover.md`), on the local branch `feat/settings` (`AGENTS.md` → Git conventions: never pushed without the owner's approval).
 
 ## Sources of truth
 
@@ -74,7 +74,7 @@ Status: `todo` · `in progress` · `done` · `blocked` · `skipped`. Rows of fin
 | F1–F4 | **Phase 9**: finder (backend, popup replacing Quick Open, creation, Browse / Search modes, `.pomeignore` + `pome --suggest-ignore`, dot files), owner checks done | `dev/plan/F1`–`F4` | done | 2026-12-19 | `fix(files): folder preview follows all files` |
 | — | **Review gate Phase 9**: daily use by the owner, `v0.4.0` | | done | 2026-12-19 | `chore(release): v0.4.0` (#21) |
 | 37 | **Phase 9.5**: settings fixes (toast, no auto save, completion quotes, symlinks) | `dev/plan/37` | done | 2026-12-21 | `fix(settings): toast, no autosave, completion quotes, symlinks (step 37)` |
-| 38 | Schema sections / labels, frontend validator | `dev/plan/38` | todo | | |
+| 38 | Schema sections / labels, frontend validator | `dev/plan/38` | done | 2026-12-21 | `feat(settings): schema sections, labels and a frontend validator (step 38)` |
 | 39 | Lint + hover in `settings.json` / `keybindings.json`, toast only from outside | `dev/plan/39` | todo | | |
 | 40 | Better completion (values, fonts, languages, views) | `dev/plan/40` | todo | | |
 | 41 | "Change Setting…" quick pick | `dev/plan/41` | todo | | |
@@ -122,6 +122,7 @@ One line each, with the step that should handle it (or `?`). Removed when done.
 
 Newest first. Full logs (with each step's manual checks and numbers): `dev/archive/progress-phases-0-2.md`, `dev/archive/progress-phase-3.md`, `dev/archive/progress-phase-4.md`, `dev/archive/progress-phase-5.md`, `dev/archive/progress-phase-6.md`, `dev/archive/progress-phase-7.md`, `dev/archive/progress-phase-8.md`, `dev/archive/progress-phase-8.5.md`, `dev/archive/progress-phase-9.md`.
 
+- 2026-12-21 — **Step 38**: schema with sections, enum labels and expected texts; `settings-validate.ts` (same messages as Rust, with positions), shared cases. Not imported yet: enters the lazy settings chunk with 39. Deviation: section derived from the key, not a `Def` field.
 - 2026-12-21 — **Step 37**: one settings / keybindings toast replaced then removed, no auto save for the two config files, completion quotes, symlinks (links kept, dangling ones reported); E2E `settings-edit`. No deviation. Owner check passed.
 - 2026-12-21 — **Plan**: settings adopted as Phase 9.5 → `0.5.0` (steps 37–44, owner's approved brainstorm), Windows / Linux renumbered 45–47; briefs 37–44 and the E §4.2, §10, §11 edits written; local branch `feat/settings`.
 - 2026-12-19 — **Review gate 9 passed**; history rewritten one commit per step (PR #20, rebase-merged); **`v0.4.0` released** (PR #21, universal `.dmg`; owner skipped the smoke test, checksum / archs / version checked by Claude).

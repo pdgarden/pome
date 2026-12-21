@@ -8,14 +8,30 @@ import { autocompletion, type CompletionContext } from '@codemirror/autocomplete
 import { json } from '@codemirror/lang-json';
 import type { Extension } from '@codemirror/state';
 
+/** One setting in the schema (`schema` in `settings.rs`). */
 export interface SchemaProperty {
   type?: string;
   enum?: string[];
+  /** A short label for each value of `enum`. */
+  enumDescriptions?: string[];
   default?: unknown;
   description?: string;
+  /** Id of its section in `SettingsSchema.sections`. */
+  section?: string;
+  /** What it takes, in words: `a number from 6 to 72`. */
+  'x-expected'?: string;
+  minimum?: number;
+  maximum?: number;
+  minLength?: number;
+  pattern?: string;
+  items?: SchemaProperty;
+  minItems?: number;
+  uniqueItems?: boolean;
 }
 
 export interface SettingsSchema {
+  /** The sections, in display order. */
+  sections?: { id: string; title: string }[];
   properties: Record<string, SchemaProperty>;
 }
 

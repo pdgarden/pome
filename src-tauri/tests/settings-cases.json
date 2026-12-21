@@ -1,0 +1,595 @@
+[
+  {
+    "name": "empty file",
+    "text": "",
+    "problems": []
+  },
+  {
+    "name": "blank file",
+    "text": " \n\t\n",
+    "problems": []
+  },
+  {
+    "name": "empty object",
+    "text": "{}",
+    "problems": []
+  },
+  {
+    "name": "$schema is skipped",
+    "text": "{ \"$schema\": \"./settings.schema.json\" }",
+    "problems": []
+  },
+  {
+    "name": "a valid value of every kind",
+    "text": "{\n  \"editor.softWrap\": false,\n  \"theme\": \"github-dark\",\n  \"editor.fontSize\": 15.5,\n  \"editor.fontFamily\": \"Menlo\",\n  \"editor.rulers\": [80, 100.0],\n  \"editor.insertTrigger\": \"éé\",\n  \"cycleViews\": [\"rich\", \"split\"],\n  \"finder.extraExtensions\": [\"txt\", \"MDX\"]\n}",
+    "problems": []
+  },
+  {
+    "name": "comments and trailing commas",
+    "text": "// mine\n{\n  \"theme\": \"system\", // \"no\": 1\n  /* a\n  \"b\": 2 */ \"editor.rulers\": [80,],\n}\n",
+    "problems": []
+  },
+  {
+    "name": "limits and empty values",
+    "text": "{ \"editor.fontSize\": 6, \"editor.lineHeight\": 3, \"editor.wrapColumn\": 0, \"editor.rulers\": [], \"editor.insertTrigger\": \"\", \"finder.extraExtensions\": [] }",
+    "problems": []
+  },
+  {
+    "name": "nested objects",
+    "text": "{ \"editor\": { \"fontSize\": 18, \"softWrap\": false }, \"preview\": { \"toc\": false } }",
+    "problems": []
+  },
+  {
+    "name": "boolean",
+    "text": "{ \"editor.softWrap\": 1 }",
+    "problems": [
+      {
+        "key": "editor.softWrap",
+        "severity": "error",
+        "message": "\"editor.softWrap\": expected true or false, got 1; using true",
+        "at": "1"
+      }
+    ]
+  },
+  {
+    "name": "enum: unknown value",
+    "text": "{ \"theme\": \"blue\" }",
+    "problems": [
+      {
+        "key": "theme",
+        "severity": "error",
+        "message": "\"theme\": expected one of \"system\", \"github-light\", \"github-dark\", \"solarized-light\", \"solarized-dark\", got \"blue\"; using \"system\"",
+        "at": "\"blue\""
+      }
+    ]
+  },
+  {
+    "name": "enum: wrong type",
+    "text": "{ \"theme\": null }",
+    "problems": [
+      {
+        "key": "theme",
+        "severity": "error",
+        "message": "\"theme\": expected one of \"system\", \"github-light\", \"github-dark\", \"solarized-light\", \"solarized-dark\", got null; using \"system\"",
+        "at": "null"
+      }
+    ]
+  },
+  {
+    "name": "number: wrong type",
+    "text": "{ \"editor.fontSize\": \"big\" }",
+    "problems": [
+      {
+        "key": "editor.fontSize",
+        "severity": "error",
+        "message": "\"editor.fontSize\": expected a number from 6 to 72, got \"big\"; using 14",
+        "at": "\"big\""
+      }
+    ]
+  },
+  {
+    "name": "number: too big, written 73.0",
+    "text": "{ \"editor.fontSize\": 73.0 }",
+    "problems": [
+      {
+        "key": "editor.fontSize",
+        "severity": "error",
+        "message": "\"editor.fontSize\": expected a number from 6 to 72, got 73; using 14",
+        "at": "73.0"
+      }
+    ]
+  },
+  {
+    "name": "number: too small",
+    "text": "{ \"editor.lineHeight\": -0.5e-1 }",
+    "problems": [
+      {
+        "key": "editor.lineHeight",
+        "severity": "error",
+        "message": "\"editor.lineHeight\": expected a number from 1 to 3, got -0.05; using 1.6",
+        "at": "-0.5e-1"
+      }
+    ]
+  },
+  {
+    "name": "number: no exponent in the message",
+    "text": "{ \"editor.fontSize\": 1.5e22, \"editor.tabSize\": 1e-7 }",
+    "problems": [
+      {
+        "key": "editor.fontSize",
+        "severity": "error",
+        "message": "\"editor.fontSize\": expected a number from 6 to 72, got 15000000000000000000000; using 14",
+        "at": "1.5e22"
+      },
+      {
+        "key": "editor.tabSize",
+        "severity": "error",
+        "message": "\"editor.tabSize\": expected a number from 1 to 16, got 0.0000001; using 2",
+        "at": "1e-7"
+      }
+    ]
+  },
+  {
+    "name": "text: empty",
+    "text": "{ \"preview.language\": \"\" }",
+    "problems": [
+      {
+        "key": "preview.language",
+        "severity": "error",
+        "message": "\"preview.language\": expected a non-empty string, got \"\"; using \"en\"",
+        "at": "\"\""
+      }
+    ]
+  },
+  {
+    "name": "text: blank",
+    "text": "{ \"preview.language\": \" \\t\" }",
+    "problems": [
+      {
+        "key": "preview.language",
+        "severity": "error",
+        "message": "\"preview.language\": expected a non-empty string, got \" \\t\"; using \"en\"",
+        "at": "\" \\t\""
+      }
+    ]
+  },
+  {
+    "name": "columns: not a whole number",
+    "text": "{ \"editor.rulers\": [80.5] }",
+    "problems": [
+      {
+        "key": "editor.rulers",
+        "severity": "error",
+        "message": "\"editor.rulers\": expected a list of columns from 1 to 1000, e.g. [80, 100], got [80.5]; using []",
+        "at": "[80.5]"
+      }
+    ]
+  },
+  {
+    "name": "columns: out of range",
+    "text": "{ \"editor.rulers\": [ 80, 1001 ] }",
+    "problems": [
+      {
+        "key": "editor.rulers",
+        "severity": "error",
+        "message": "\"editor.rulers\": expected a list of columns from 1 to 1000, e.g. [80, 100], got [80,1001]; using []",
+        "at": "[ 80, 1001 ]"
+      }
+    ]
+  },
+  {
+    "name": "columns: not a list",
+    "text": "{ \"editor.rulers\": 80 }",
+    "problems": [
+      {
+        "key": "editor.rulers",
+        "severity": "error",
+        "message": "\"editor.rulers\": expected a list of columns from 1 to 1000, e.g. [80, 100], got 80; using []",
+        "at": "80"
+      }
+    ]
+  },
+  {
+    "name": "trigger: one character",
+    "text": "{ \"editor.insertTrigger\": \";\" }",
+    "problems": [
+      {
+        "key": "editor.insertTrigger",
+        "severity": "error",
+        "message": "\"editor.insertTrigger\": expected 2 or 3 characters without spaces, or \"\" (off), got \";\"; using \";;\"",
+        "at": "\";\""
+      }
+    ]
+  },
+  {
+    "name": "trigger: four characters",
+    "text": "{ \"editor.insertTrigger\": \";;;;\" }",
+    "problems": [
+      {
+        "key": "editor.insertTrigger",
+        "severity": "error",
+        "message": "\"editor.insertTrigger\": expected 2 or 3 characters without spaces, or \"\" (off), got \";;;;\"; using \";;\"",
+        "at": "\";;;;\""
+      }
+    ]
+  },
+  {
+    "name": "trigger: a space",
+    "text": "{ \"editor.insertTrigger\": \"; \" }",
+    "problems": [
+      {
+        "key": "editor.insertTrigger",
+        "severity": "error",
+        "message": "\"editor.insertTrigger\": expected 2 or 3 characters without spaces, or \"\" (off), got \"; \"; using \";;\"",
+        "at": "\"; \""
+      }
+    ]
+  },
+  {
+    "name": "views: empty",
+    "text": "{ \"cycleViews\": [] }",
+    "problems": [
+      {
+        "key": "cycleViews",
+        "severity": "error",
+        "message": "\"cycleViews\": expected a non-empty list of distinct views among \"editor\", \"rich\", \"split\", \"preview\", got []; using [\"rich\",\"preview\"]",
+        "at": "[]"
+      }
+    ]
+  },
+  {
+    "name": "views: repeated",
+    "text": "{ \"cycleViews\": [\"rich\",\"rich\"] }",
+    "problems": [
+      {
+        "key": "cycleViews",
+        "severity": "error",
+        "message": "\"cycleViews\": expected a non-empty list of distinct views among \"editor\", \"rich\", \"split\", \"preview\", got [\"rich\",\"rich\"]; using [\"rich\",\"preview\"]",
+        "at": "[\"rich\",\"rich\"]"
+      }
+    ]
+  },
+  {
+    "name": "views: not a view",
+    "text": "{ \"cycleViews\": [\"zen\"] }",
+    "problems": [
+      {
+        "key": "cycleViews",
+        "severity": "error",
+        "message": "\"cycleViews\": expected a non-empty list of distinct views among \"editor\", \"rich\", \"split\", \"preview\", got [\"zen\"]; using [\"rich\",\"preview\"]",
+        "at": "[\"zen\"]"
+      }
+    ]
+  },
+  {
+    "name": "views: not a list",
+    "text": "{ \"cycleViews\": \"rich\" }",
+    "problems": [
+      {
+        "key": "cycleViews",
+        "severity": "error",
+        "message": "\"cycleViews\": expected a non-empty list of distinct views among \"editor\", \"rich\", \"split\", \"preview\", got \"rich\"; using [\"rich\",\"preview\"]",
+        "at": "\"rich\""
+      }
+    ]
+  },
+  {
+    "name": "extensions: with a dot",
+    "text": "{ \"finder.extraExtensions\": [\".txt\"] }",
+    "problems": [
+      {
+        "key": "finder.extraExtensions",
+        "severity": "error",
+        "message": "\"finder.extraExtensions\": expected a list of file extensions without the dot, e.g. [\"txt\", \"mdx\"], got [\".txt\"]; using []",
+        "at": "[\".txt\"]"
+      }
+    ]
+  },
+  {
+    "name": "extensions: with a separator",
+    "text": "{ \"finder.extraExtensions\": [\"a/b\"] }",
+    "problems": [
+      {
+        "key": "finder.extraExtensions",
+        "severity": "error",
+        "message": "\"finder.extraExtensions\": expected a list of file extensions without the dot, e.g. [\"txt\", \"mdx\"], got [\"a/b\"]; using []",
+        "at": "[\"a/b\"]"
+      }
+    ]
+  },
+  {
+    "name": "extensions: empty",
+    "text": "{ \"finder.extraExtensions\": [\"\"] }",
+    "problems": [
+      {
+        "key": "finder.extraExtensions",
+        "severity": "error",
+        "message": "\"finder.extraExtensions\": expected a list of file extensions without the dot, e.g. [\"txt\", \"mdx\"], got [\"\"]; using []",
+        "at": "[\"\"]"
+      }
+    ]
+  },
+  {
+    "name": "extensions: not a string",
+    "text": "{ \"finder.extraExtensions\": [1] }",
+    "problems": [
+      {
+        "key": "finder.extraExtensions",
+        "severity": "error",
+        "message": "\"finder.extraExtensions\": expected a list of file extensions without the dot, e.g. [\"txt\", \"mdx\"], got [1]; using []",
+        "at": "[1]"
+      }
+    ]
+  },
+  {
+    "name": "object for a known key",
+    "text": "{ \"editor.fontSize\": { \"b\": 1.0, \"a\": [true] } }",
+    "problems": [
+      {
+        "key": "editor.fontSize",
+        "severity": "error",
+        "message": "\"editor.fontSize\": expected a number from 6 to 72, got {\"b\":1,\"a\":[true]}; using 14",
+        "at": "{ \"b\": 1.0, \"a\": [true] }"
+      }
+    ]
+  },
+  {
+    "name": "unknown key",
+    "text": "{\n  \"editor.fontSiz\": 18\n}",
+    "problems": [
+      {
+        "key": "editor.fontSiz",
+        "severity": "warning",
+        "message": "unknown setting \"editor.fontSiz\"",
+        "at": "\"editor.fontSiz\""
+      }
+    ]
+  },
+  {
+    "name": "unknown key: not an object's own property",
+    "text": "{ \"toString\": 1 }",
+    "problems": [
+      {
+        "key": "toString",
+        "severity": "warning",
+        "message": "unknown setting \"toString\"",
+        "at": "\"toString\""
+      }
+    ]
+  },
+  {
+    "name": "nested: unknown and wrong",
+    "text": "{\n  \"editor\": {\n    \"fontSiz\": 18,\n    \"fontSize\": \"é\"\n  }\n}",
+    "problems": [
+      {
+        "key": "editor.fontSiz",
+        "severity": "warning",
+        "message": "unknown setting \"editor.fontSiz\"",
+        "at": "\"fontSiz\""
+      },
+      {
+        "key": "editor.fontSize",
+        "severity": "error",
+        "message": "\"editor.fontSize\": expected a number from 6 to 72, got \"é\"; using 14",
+        "at": "\"é\""
+      }
+    ]
+  },
+  {
+    "name": "nested: empty object, nested $schema",
+    "text": "{ \"preview\": {}, \"a\": { \"$schema\": \"x\" } }",
+    "problems": [
+      {
+        "key": "preview",
+        "severity": "warning",
+        "message": "unknown setting \"preview\"",
+        "at": "\"preview\""
+      },
+      {
+        "key": "a.$schema",
+        "severity": "warning",
+        "message": "unknown setting \"a.$schema\"",
+        "at": "\"$schema\""
+      }
+    ]
+  },
+  {
+    "name": "a key given twice: the last value counts",
+    "text": "{ \"theme\": \"blue\", \"editor.tabSize\": 4, \"theme\": \"red\" }",
+    "problems": [
+      {
+        "key": "theme",
+        "severity": "error",
+        "message": "\"theme\": expected one of \"system\", \"github-light\", \"github-dark\", \"solarized-light\", \"solarized-dark\", got \"red\"; using \"system\"",
+        "at": "\"red\""
+      }
+    ]
+  },
+  {
+    "name": "a key given twice: a wrong value replaced",
+    "text": "{ \"theme\": \"blue\", \"theme\": \"system\" }",
+    "problems": []
+  },
+  {
+    "name": "several, after non-ASCII comments",
+    "text": "// é 🎉\n{\n  /* 日本 */ \"theme\": 1,\n  \"nope\": true\n}",
+    "problems": [
+      {
+        "key": "theme",
+        "severity": "error",
+        "message": "\"theme\": expected one of \"system\", \"github-light\", \"github-dark\", \"solarized-light\", \"solarized-dark\", got 1; using \"system\"",
+        "at": "1"
+      },
+      {
+        "key": "nope",
+        "severity": "warning",
+        "message": "unknown setting \"nope\"",
+        "at": "\"nope\""
+      }
+    ]
+  },
+  {
+    "name": "syntax: missing comma",
+    "text": "{\n  \"theme\": \"system\"\n  \"x\": 1\n}",
+    "problems": [
+      {
+        "severity": "error",
+        "message": "syntax error line 3, column 3: expected `,` or `}`",
+        "at": "\""
+      }
+    ]
+  },
+  {
+    "name": "syntax: only the first problem is reported",
+    "text": "{ \"nope\": 1, \"theme\": tru }",
+    "problems": [
+      {
+        "severity": "error",
+        "message": "syntax error line 1, column 26: expected ident",
+        "at": "u"
+      }
+    ]
+  },
+  {
+    "name": "syntax: missing colon",
+    "text": "{ \"theme\" \"system\" }",
+    "problems": [
+      {
+        "severity": "error",
+        "message": "syntax error line 1, column 11: expected `:`",
+        "at": "\""
+      }
+    ]
+  },
+  {
+    "name": "syntax: missing value",
+    "text": "{ \"theme\": }",
+    "problems": [
+      {
+        "severity": "error",
+        "message": "syntax error line 1, column 12: expected value",
+        "at": "}"
+      }
+    ]
+  },
+  {
+    "name": "syntax: key without quotes",
+    "text": "{ theme: \"system\" }",
+    "problems": [
+      {
+        "severity": "error",
+        "message": "syntax error line 1, column 3: key must be a string",
+        "at": "t"
+      }
+    ]
+  },
+  {
+    "name": "syntax: object not closed",
+    "text": "{\n  \"editor.tabSize\": 4\n",
+    "problems": [
+      {
+        "severity": "error",
+        "message": "syntax error line 3, column 0: EOF while parsing an object",
+        "at": "4"
+      }
+    ]
+  },
+  {
+    "name": "syntax: string not closed",
+    "text": "{ \"theme\": \"system }",
+    "problems": [
+      {
+        "severity": "error",
+        "message": "syntax error line 1, column 20: EOF while parsing a string",
+        "at": "}"
+      }
+    ]
+  },
+  {
+    "name": "syntax: line break in a string",
+    "text": "{ \"theme\": \"sys\n\" }",
+    "problems": [
+      {
+        "severity": "error",
+        "message": "syntax error line 2, column 0: control character (\\u0000-\\u001F) found while parsing a string",
+        "at": "s"
+      }
+    ]
+  },
+  {
+    "name": "syntax: bad escape",
+    "text": "{ \"theme\": \"\\x\" }",
+    "problems": [
+      {
+        "severity": "error",
+        "message": "syntax error line 1, column 14: invalid escape",
+        "at": "x"
+      }
+    ]
+  },
+  {
+    "name": "syntax: bad number",
+    "text": "{ \"editor.tabSize\": 04 }",
+    "problems": [
+      {
+        "severity": "error",
+        "message": "syntax error line 1, column 22: invalid number",
+        "at": "4"
+      }
+    ]
+  },
+  {
+    "name": "syntax: number out of range",
+    "text": "{ \"editor.tabSize\": 1e999 }",
+    "problems": [
+      {
+        "severity": "error",
+        "message": "syntax error line 1, column 25: number out of range",
+        "at": "9"
+      }
+    ]
+  },
+  {
+    "name": "syntax: text after the object",
+    "text": "{} x",
+    "problems": [
+      {
+        "severity": "error",
+        "message": "syntax error line 1, column 4: trailing characters",
+        "at": "x"
+      }
+    ]
+  },
+  {
+    "name": "syntax: after non-ASCII text (columns in bytes)",
+    "text": "{ \"é\": 1 \"a\": 2 }",
+    "problems": [
+      {
+        "severity": "error",
+        "message": "syntax error line 1, column 11: expected `,` or `}`",
+        "at": "\""
+      }
+    ]
+  },
+  {
+    "name": "only a comment",
+    "text": "// nothing\n",
+    "problems": [
+      {
+        "severity": "error",
+        "message": "syntax error line 2, column 0: EOF while parsing a value"
+      }
+    ]
+  },
+  {
+    "name": "not an object",
+    "text": " [1] ",
+    "problems": [
+      {
+        "severity": "error",
+        "message": "the file must hold a JSON object `{ … }`",
+        "at": "[1]"
+      }
+    ]
+  }
+]
