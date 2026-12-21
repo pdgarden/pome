@@ -2,6 +2,30 @@
 
 All notable changes to pome. Versions follow [SemVer](https://semver.org); release candidates are tagged `vX.Y.Z-rc.N`. Sections after the first are generated from the commit log by `npm run release:prepare` (git-cliff), then edited.
 
+## 0.5.0 — 2026-12-21
+
+Settings: easier to edit in `settings.json`, or changed from a list. macOS only (12+, universal). Not notarized: see [First open](docs/guide.md#first-open).
+
+### Features
+
+- **Change Setting…** (menu **pome**): every setting with its value and description; `Return` turns it over or asks for the new value, applied at once. Your comments in the file are kept. See [Settings](docs/guide.md#settings).
+- **Mistakes underlined** as you type in `settings.json` and `keybindings.json`; point at one to see what is wrong, or at a setting's name for its description, values and default.
+- **Better suggestions** in `settings.json`: a setting is written with its default value, ready to be replaced; installed fonts, languages and views are suggested.
+- **Default Settings**: every setting with its description and default, in a read-only tab.
+- **Modified Settings** and **Reset Setting to Default…**: the settings you changed; `⌘⌫` puts a default back.
+- **View menu**: line numbers, heading sizes, whitespace and Rich markers can be switched there, checked when on, with word wrap and scroll sync.
+
+### Changed
+
+- `settings.json` and `keybindings.json` are no longer auto saved: changes apply when you save (`⌘S`).
+- A new `settings.json` starts nearly empty; the full list is in Default Settings.
+
+### Fixes
+
+- The message about a wrong setting goes away once the setting is fixed, and no longer piles up.
+- Picking a suggestion in `settings.json` no longer leaves a stray quote.
+- A `settings.json` or `keybindings.json` that is a symbolic link stays one; a link to a missing file is reported.
+
 ## 0.4.0 — 2026-12-19
 
 The finder: one popup to find, browse, preview, open and create files, in place of Quick Open. macOS only (12+, universal). Not notarized: see [First open](docs/guide.md#first-open).
