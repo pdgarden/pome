@@ -3,7 +3,7 @@
 SemVer; release candidates `vX.Y.Z-rc.N`, tags on `main` only (no release branch). The `.dmg` is universal, ad hoc signed, not notarized (no Apple account).
 
 1. `main` green (CI), up to date locally; `brew install git-cliff` once.
-2. On a branch `chore/release-X.Y.Z`: `npm run release:prepare -- X.Y.Z` writes the version to `Cargo.toml`, `Cargo.lock`, `package.json`, `package-lock.json` (check: `npm run set-version`) and prepends a `CHANGELOG.md` section from the commits since the last tag. Edit the section: user-facing wording, drop noise.
+2. On a branch `chore/release-X.Y.Z`: `npm run release:prepare -- X.Y.Z` writes the version to `Cargo.toml`, `Cargo.lock`, `package.json`, `package-lock.json` (check: `npm run set-version`) and prepends a `CHANGELOG.md` section from the commits since the last tag. Edit the section: user-facing wording, drop noise. If the UI changed visibly, refresh the README images (`assets/readme/`).
 3. Commit `chore(release): vX.Y.Z`, PR, squash-merge once green.
 4. Tag the merge commit and push the tag: `git checkout main && git pull && git tag vX.Y.Z && git push origin vX.Y.Z`.
 5. `.github/workflows/release.yml` checks that the tag matches the version files, runs every check, builds the universal `.dmg` and opens a **draft** Release (pre-release for `-rc.N`) with the `.dmg`, its `.sha256` and the changelog section.
