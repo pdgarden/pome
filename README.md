@@ -1,48 +1,93 @@
+<div align="center">
+
+<img src="assets/app-icon.svg" width="96" alt="">
+
 # pome
 
+**Markdown that renders as you write it.**<br>
+A fast, offline editor. Your files stay plain markdown.
+
+[![Release](https://img.shields.io/github/v/release/pdgarden/pome)](https://github.com/pdgarden/pome/releases/latest)
+[![macOS 12+](https://img.shields.io/badge/macOS-12%2B-blue)](#install)
+[![License: MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 [![CI](https://github.com/pdgarden/pome/actions/workflows/ci.yml/badge.svg)](https://github.com/pdgarden/pome/actions/workflows/ci.yml)
 
-A fast, offline desktop markdown editor: a CodeMirror 6 source editor next to a live, GitHub-style preview, in a small Tauri 2 app with a pure Rust renderer.
+[Download](https://github.com/pdgarden/pome/releases/latest) · [Guide](docs/guide.md) · [Shortcuts](docs/shortcuts.md) · [Changelog](CHANGELOG.md)
 
-**Status:** early and fast-moving (0.x): macOS only for now, settings and shortcuts may still change between releases. Windows and Linux come later.
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/readme/rich-dark.webp">
+  <img src="assets/readme/rich-light.webp" width="800" alt="A travel note in pome's Rich view: headings, a table, checkboxes and a tip, all rendered while editing">
+</picture>
 
-![pome in Split view: markdown source on the left, live preview on the right](assets/screenshot.png)
+</div>
 
-- Editor, Split, Preview and Zen views; scroll and cursor sync between source and preview.
-- GitHub-flavored markdown: tables, task lists, alerts, footnotes, math (Temml), Mermaid, highlighted code.
-- Tabs, windows, a file finder with preview, a command palette for every action, a `pome` command line tool.
-- No network at runtime: every library is bundled.
+## Features
+
+### Write in the rendered document
+
+The **Rich view** draws headings, tables, math and diagrams while you type in them. Markers like `**` appear only where the cursor is. Tables edit as a grid, and `/` inserts a table, a to-do, a code block…
+
+Supports GitHub-flavored markdown: tables, task lists, alerts, footnotes, math, Mermaid diagrams and highlighted code.
+
+<p align="center">
+  <img src="assets/readme/slash-menu.webp" width="600" alt="The slash menu open in the Rich view, listing link, image, table, code block and more">
+</p>
+
+### Find, preview and create files
+
+The **finder** browses one folder or searches them all, with a preview. Type a new path to create the file.
+
+<p align="center">
+  <img src="assets/readme/finder.webp" width="600" alt="The finder: a list of markdown files with a preview of the selected one">
+</p>
+
+### Made for the keyboard
+
+- Every action is in the command palette, with its [shortcut](docs/shortcuts.md).
+- Change any shortcut in `keybindings.json`, in VS Code's format.
+- Open files from the terminal with the `pome` command: `pome notes.md:42`.
+
+### Offline
+
+Everything is bundled, with no CDN. The app itself only uses the network to load images, video and audio your documents link to on the web, and [a setting](docs/guide.md#files-pome-keeps) can block the images.
 
 ## Install
 
-macOS 12 or later, Apple Silicon or Intel.
+For macOS 12 or later, Apple Silicon or Intel.
 
-Download the `.dmg` from the [latest release](https://github.com/pdgarden/pome/releases), open it, drag pome to Applications.
+1. Download the `.dmg` from the [latest release](https://github.com/pdgarden/pome/releases/latest).
+2. Open it and drag pome to Applications.
+3. Open pome, and allow it the first time (below).
 
-pome isn't notarized by Apple (no paid developer account), so macOS blocks its first open: open it once, then **System Settings → Privacy & Security → Open Anyway** (macOS 12–14: right-click → Open), or run `xattr -dr com.apple.quarantine /Applications/pome.app`.
+> [!NOTE]
+> pome isn't notarized by Apple (no paid developer account), so macOS blocks its first open.
+> - **macOS 15 and later:** open it once, then **System Settings → Privacy & Security → Open Anyway**.
+> - **macOS 12–14:** right-click pome → **Open**.
+> - **Or in a terminal:** `xattr -dr com.apple.quarantine /Applications/pome.app`
 
-Then: [the guide](docs/guide.md) (the `pome` command, views, settings, `keybindings.json`) and [the keyboard shortcuts](docs/shortcuts.md), also in the app's Help menu. Changes: [CHANGELOG.md](CHANGELOG.md).
+## Under the hood
+
+A [CodeMirror 6](https://codemirror.net) editor in a small [Tauri 2](https://tauri.app) app, with a pure Rust markdown renderer.
+
+## Status
+
+Early and fast-moving (0.x): settings and shortcuts may still change between releases. macOS only for now; Windows and Linux come later.
 
 ## Build from source
 
-Requirements: Rust (stable, via rustup), Node ≥ 22, Xcode command line tools.
+You need Rust (stable, via rustup), Node ≥ 22 and the Xcode command line tools.
 
 ```sh
 npm install
 npm run tauri dev      # run the app
-npm test               # frontend tests (vitest)
-cargo test --workspace # Rust tests
 npm run tauri build    # release .app in target/release/bundle/macos/
 ```
 
 ## Contributing
 
-The project is built step by step, mostly by coding agents, from written specs and plans:
-
-- [`AGENTS.md`](AGENTS.md): commands, layout, rules, git conventions (Conventional Commits, trunk-based).
-- [`dev/spec/`](dev/spec/): target behavior ([`EDITOR_SPEC.md`](dev/spec/EDITOR_SPEC.md), [`RENDERING_SPEC.md`](dev/spec/RENDERING_SPEC.md)).
-- [`dev/PLAN.md`](dev/PLAN.md) (phases, steps) · [`dev/PROGRESS.md`](dev/PROGRESS.md) (status, next step) · [`dev/plan/`](dev/plan/) (step briefs) · [`dev/notes/`](dev/notes/) (decisions, measurements).
+pome is built mostly by coding agents, from written specs and plans.
+See [CONTRIBUTING.md](CONTRIBUTING.md) for how that works, the tests and the conventions.
 
 ## License
 
-[MIT](LICENSE).
+[MIT](LICENSE)

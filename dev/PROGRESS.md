@@ -97,6 +97,7 @@ One line each, with the step that should handle it (or `?`). Removed when done.
 - vitest `rich/grid.test.ts` "a picked cell: arrows pick…" failed once in a full run (F2, file untouched), passed 12 / 12 alone; parsing cut short under load? → watch.
 - `Ctrl+PageDown` from a focused preview scrolled it by a page (seen in part 1); not reproduced in 22 with real key events → watch.
 - `settings.json` / `keybindings.json` turned into a symlink (or re-pointed) while pome runs: later changes of the new target are seen only after a restart (watcher resolves the link at launch) → `?`.
+- Remote `<video>` / `<audio>` (and `poster`) load even with `preview.remoteImages: "block"`, which covers images only; the guide and `EDITOR_SPEC.md` §7 / §13.3 say images are the only requests → block them too, or correct both → `?`.
 - Print (WebKit limits): no code block backgrounds, a heading can end a page → accept or revisit after 0.1.
 - Raw HTML can forge `class="code"` / `data-*` (treated as hints only); single-line `$$x$$` renders inline → `?`.
 - Scroll sync maps top-level blocks only (linear inside long lists / tables) → revisit if the owner sees drift.
@@ -114,6 +115,7 @@ One line each, with the step that should handle it (or `?`). Removed when done.
 
 Newest first. Full logs (with each step's manual checks and numbers): `dev/archive/progress-phases-0-2.md`, `dev/archive/progress-phase-3.md`, `dev/archive/progress-phase-4.md`, `dev/archive/progress-phase-5.md`, `dev/archive/progress-phase-6.md`, `dev/archive/progress-phase-7.md`, `dev/archive/progress-phase-8.md`, `dev/archive/progress-phase-8.5.md`, `dev/archive/progress-phase-9.md`, `dev/archive/progress-phase-9.5.md`.
 
+- 2026-12-22 — README redone around the Rich view (new images in `assets/readme/`), contributor notes moved to `CONTRIBUTING.md`; no version bump.
 - 2026-12-22 — **Review gate 9.5 passed**; history rewritten one commit per step (PR #23, rebase-merged); **`v0.5.0` released** (PR #24, universal `.dmg`; no smoke test, checksum / archs / version checked by Claude).
 - 2026-12-21 — **Review gate 9.5**: owner tested the phase, happy, no notes; phase compacted.
 - **Phase 9.5 — settings (steps 37–44, 2026-12-21), owner checks passed.** One toast per config file, no auto save for them, symlinks kept; schema with sections / labels and a frontend validator giving Rust's answers (shared fixtures); squiggles and hover in `settings.json` / `keybindings.json`; completion with values, fonts, languages; "Change Setting…", "Open Default Settings", "Show Modified Settings", "Reset Setting to Default…"; toggles in the View menu; guide rewritten. Deviations: main bundle +8.7 KB in 39 (`@codemirror/view` hover / panel code); Default Settings is a tab, not side by side. Details: `dev/archive/progress-phase-9.5.md`.
