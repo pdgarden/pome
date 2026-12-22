@@ -6,7 +6,7 @@ Living state of the implementation. Start every session with:
 
 ## Next step
 
-**Review gate Phase 9.5, finish**: owner use passed (2026-12-21). Left: push `feat/settings` (owner's approval), PR, rebase-merge; then release `v0.5.0` (`dev/RELEASE.md`), mark the gate done, then write the Phase 10 briefs.
+**Write Phase 10 briefs** (Windows & Linux, steps 45–47): no brief exists yet, so follow step 2 of the procedure below (briefs from `dev/plan/_TEMPLATE.md`, show them to the owner, stop).
 
 ## Sources of truth
 
@@ -74,7 +74,7 @@ Status: `todo` · `in progress` · `done` · `blocked` · `skipped`. Rows of fin
 | F1–F4 | **Phase 9**: finder (backend, popup replacing Quick Open, creation, Browse / Search modes, `.pomeignore` + `pome --suggest-ignore`, dot files), owner checks done | `dev/plan/F1`–`F4` | done | 2026-12-19 | `fix(files): folder preview follows all files` |
 | — | **Review gate Phase 9**: daily use by the owner, `v0.4.0` | | done | 2026-12-19 | `chore(release): v0.4.0` (#21) |
 | 37–44 | **Phase 9.5**: settings (fixes, schema + validator, squiggles / hover, completion, Change Setting, default settings tab, modified / reset, toggles), owner checks passed | `dev/plan/37`–`44` | done | 2026-12-21 | `feat(settings): common toggles, settings guide (step 44)` |
-| — | **Review gate Phase 9.5**: owner use (passed), PR from `feat/settings`, `v0.5.0` | | in progress | 2026-12-21 | `docs(dev): phase 9.5 review gate` |
+| — | **Review gate Phase 9.5**: owner use, `v0.5.0` | | done | 2026-12-22 | `chore(release): v0.5.0` (#24) |
 | 45–47 | **Phase 10**: Windows & Linux hardening, CI / E2E, packaging (were 37–39) | — | todo | | |
 
 Backlog items pulled into a release get a row here (e.g. `B1`) placed where they'll be done.
@@ -114,6 +114,7 @@ One line each, with the step that should handle it (or `?`). Removed when done.
 
 Newest first. Full logs (with each step's manual checks and numbers): `dev/archive/progress-phases-0-2.md`, `dev/archive/progress-phase-3.md`, `dev/archive/progress-phase-4.md`, `dev/archive/progress-phase-5.md`, `dev/archive/progress-phase-6.md`, `dev/archive/progress-phase-7.md`, `dev/archive/progress-phase-8.md`, `dev/archive/progress-phase-8.5.md`, `dev/archive/progress-phase-9.md`, `dev/archive/progress-phase-9.5.md`.
 
+- 2026-12-22 — **Review gate 9.5 passed**; history rewritten one commit per step (PR #23, rebase-merged); **`v0.5.0` released** (PR #24, universal `.dmg`; no smoke test, checksum / archs / version checked by Claude).
 - 2026-12-21 — **Review gate 9.5**: owner tested the phase, happy, no notes; phase compacted.
 - **Phase 9.5 — settings (steps 37–44, 2026-12-21), owner checks passed.** One toast per config file, no auto save for them, symlinks kept; schema with sections / labels and a frontend validator giving Rust's answers (shared fixtures); squiggles and hover in `settings.json` / `keybindings.json`; completion with values, fonts, languages; "Change Setting…", "Open Default Settings", "Show Modified Settings", "Reset Setting to Default…"; toggles in the View menu; guide rewritten. Deviations: main bundle +8.7 KB in 39 (`@codemirror/view` hover / panel code); Default Settings is a tab, not side by side. Details: `dev/archive/progress-phase-9.5.md`.
 - 2026-12-19 — **Review gate 9 passed**; history rewritten one commit per step (PR #20, rebase-merged); **`v0.4.0` released** (PR #21, universal `.dmg`; owner skipped the smoke test, checksum / archs / version checked by Claude).
