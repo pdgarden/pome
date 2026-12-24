@@ -6,7 +6,7 @@ Living state of the implementation. Start every session with:
 
 ## Next step
 
-**Review gate Phase 9.6, finish**: owner use passed (2026-12-24), history rewritten on the local branch `feat/phase-9.6-polish`. Left: push it (owner's approval), PR (CI confirms the visual baselines made locally in P4, P5, P9), rebase-merge; then release `v0.6.0` (`dev/RELEASE.md`), mark the gate done, then write the Phase 10 briefs.
+**Write Phase 10 briefs** (Windows & Linux, steps 45–47): no brief exists yet, so follow step 2 of the procedure below (briefs from `dev/plan/_TEMPLATE.md`, show them to the owner, stop).
 
 ## Sources of truth
 
@@ -76,7 +76,7 @@ Status: `todo` · `in progress` · `done` · `blocked` · `skipped`. Rows of fin
 | 37–44 | **Phase 9.5**: settings (fixes, schema + validator, squiggles / hover, completion, Change Setting, default settings tab, modified / reset, toggles), owner checks passed | `dev/plan/37`–`44` | done | 2026-12-21 | `feat(settings): common toggles, settings guide (step 44)` |
 | — | **Review gate Phase 9.5**: owner use, `v0.5.0` | | done | 2026-12-22 | `chore(release): v0.5.0` (#24) |
 | P4–P10 | **Phase 9.6**: polish (fixes, `Mod+A` by block, front matter comments, recent folders, outline panel, theme definitions, six new themes, theme picker), owner checks passed | `dev/plan/P4`–`P10` | done | 2026-12-24 | `feat(app): theme picker with live preview (step P10)` |
-| — | **Review gate Phase 9.6**: owner use (passed), PR from `feat/phase-9.6-polish`, `v0.6.0` | | in progress | 2026-12-24 | `docs(dev): phase 9.6 review gate` |
+| — | **Review gate Phase 9.6**: owner use, `v0.6.0` | | done | 2026-12-24 | `chore(release): v0.6.0` (#28) |
 | 45–47 | **Phase 10**: Windows & Linux hardening, CI / E2E, packaging (were 37–39) | — | todo | | |
 
 Backlog items pulled into a release get a row here (e.g. `B1`) placed where they'll be done.
@@ -112,9 +112,10 @@ One line each, with the step that should handle it (or `?`). Removed when done.
 
 Newest first. Full logs (with each step's manual checks and numbers): `dev/archive/progress-phases-0-2.md`, `dev/archive/progress-phase-3.md`, `dev/archive/progress-phase-4.md`, `dev/archive/progress-phase-5.md`, `dev/archive/progress-phase-6.md`, `dev/archive/progress-phase-7.md`, `dev/archive/progress-phase-8.md`, `dev/archive/progress-phase-8.5.md`, `dev/archive/progress-phase-9.md`, `dev/archive/progress-phase-9.5.md`, `dev/archive/progress-phase-9.6.md`.
 
+- 2026-12-24 — **Review gate 9.6 passed**; history rewritten one commit per step (PR #27, rebase-merged); **`v0.6.0` released** (PR #28, universal `.dmg`; no smoke test, checksum / archs / version checked by Claude).
 - 2026-12-24 — Gate PR: flaky `select-block` test fixed (the parse budget ran out on a busy runner): `stopClock()` in `test-state.ts`, in `md-lists` too, the other suite exposed to it.
 - 2026-12-24 — **Review gate 9.6**: owner used the phase, happy, no notes; phase compacted.
-- **Phase 9.6 — polish (steps P4–P10, 2026-12-23 → 24), owner checks passed.** Links never navigate the window, find highlights repainted whole, remote media held back, hidden files by full path in the finder; `Mod+A` by block (`<details>` too), front matter comments; `Mod+R` lists the closed folders, `window.reopenClosed`; outline panel (`Mod+Shift+E`, resizable) in Editor and Rich; a theme is 16 colors with generated stylesheets, Catppuccin / Flexoki / Gruvbox, Change Color Theme… with live preview, Toggle Light / Dark. Deviations: `Mod+R` has folders only (brief: files too), outline resizable (brief: fixed width). To confirm by CI at the gate PR: visual baselines made locally (`rich-90-readme-mdv`, `20` / `21`, 36 of the new themes). Details: `dev/archive/progress-phase-9.6.md`.
+- **Phase 9.6 — polish (steps P4–P10, 2026-12-23 → 24), owner checks passed.** Links never navigate the window, find highlights repainted whole, remote media held back, hidden files by full path in the finder; `Mod+A` by block (`<details>` too), front matter comments; `Mod+R` lists the closed folders, `window.reopenClosed`; outline panel (`Mod+Shift+E`, resizable) in Editor and Rich; a theme is 16 colors with generated stylesheets, Catppuccin / Flexoki / Gruvbox, Change Color Theme… with live preview, Toggle Light / Dark. Deviations: `Mod+R` has folders only (brief: files too), outline resizable (brief: fixed width). Visual baselines made locally confirmed by CI. Details: `dev/archive/progress-phase-9.6.md`.
 - 2026-12-22 — README redone around the Rich view (new images in `assets/readme/`), contributor notes moved to `CONTRIBUTING.md`; no version bump.
 - 2026-12-22 — **Review gate 9.5 passed**; history rewritten one commit per step (PR #23, rebase-merged); **`v0.5.0` released** (PR #24, universal `.dmg`; no smoke test, checksum / archs / version checked by Claude).
 - 2026-12-21 — **Review gate 9.5**: owner tested the phase, happy, no notes; phase compacted.
