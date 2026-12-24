@@ -49,7 +49,7 @@ Full step tables: `dev/archive/plan-phases-0-2.md`, `dev/archive/plan-phase-3.md
 | 8.5 — Polish (owner's notes) | P1–P3 | tab / window keys `Mod+1`–`4`, window bar, selection info, auto save delay; one color theme list (breaking, migrated), emoji popup; visual flake fixed → **✅ `v0.3.0`** |
 | 9 — Finder (`FINDER_SPEC.md`) | F1–F4 | one popup to find, browse, preview, open and create files (replaces Quick Open), Browse / Search modes, `.pomeignore` + `pome --suggest-ignore` → **✅ `v0.4.0`** |
 | 9.5 — Settings (`EDITOR_SPEC.md` §11) | 37–44 | squiggles, hover and better completion in `settings.json` / `keybindings.json`, Change Setting quick pick, default settings tab, modified / reset, common toggles; no form page (owner) → **✅ `v0.5.0`** |
-| 9.6 — Polish (owner's notes) | P4–P10 | fixes (links in Rich, find traces, remote media, hidden files in the finder), `Mod+A` by block, front matter comments, recent folders + Reopen Closed Window, outline panel, one definition per color theme, Catppuccin / Flexoki / Gruvbox, theme picker with live preview → `v0.6.0` |
+| 9.6 — Polish (owner's notes) | P4–P10 | fixes (links in Rich, find traces, remote media, hidden files in the finder), `Mod+A` by block, front matter comments, recent folders + Reopen Closed Window, outline panel, one definition per color theme, Catppuccin / Flexoki / Gruvbox, theme picker with live preview → **✅ `v0.6.0`** |
 
 ### Phase 10 — Windows & Linux
 
