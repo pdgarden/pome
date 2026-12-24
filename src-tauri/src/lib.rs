@@ -24,6 +24,7 @@ mod os_open;
 mod perf;
 mod preview;
 mod quit;
+mod recent;
 mod requests;
 mod resources;
 mod settings;
@@ -424,8 +425,10 @@ fn run_app(request: Option<Request>, listener: Option<instance::Listener>) {
             requests::open_in_new_window,
             keybindings::open_keybindings,
             diagnostics::copy_diagnostics,
-            app_commands::recent_files,
-            app_commands::clear_recent,
+            recent::recent_folders,
+            recent::open_recent_folder,
+            recent::reopen_closed_window,
+            recent::clear_recent,
             file_commands::save_document,
             file_commands::read_document,
             file_commands::write_backup,
@@ -539,6 +542,8 @@ fn window_destroyed(window: &tauri::Window) {
     let code = if requests::QUITTING.load(Ordering::Acquire) {
         2
     } else {
+        // Its folder can be reopened now.
+        menu::refresh_recent(window.app_handle());
         0
     };
     window.state::<Waits>().closed(&ids, code);

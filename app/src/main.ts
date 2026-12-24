@@ -91,6 +91,7 @@ import {
 } from './perf';
 import { createPreviewCaches } from './lru';
 import { createPreview, LARGE_FILE, renderDocument, type Preview } from './preview';
+import type { RecentFolder } from './recent-pick';
 import type { SettingsPickOptions } from './change-setting';
 import type { SettingsSchema } from './settings-editor';
 import type { RichRenderHandle } from './tab';
@@ -775,7 +776,7 @@ function registerCommands(): void {
   r('file.quickOpen', 'Go to File…', () => openFinder());
   r('file.newInFolder', 'File: New File in Folder…', newInFolder);
   r('file.goToCurrentFolder', 'Go to Current File’s Folder', goToCurrentFolder);
-  r('file.openRecent', 'File: Open Recent…', openRecent);
+  r('file.openRecent', 'File: Open Recent Folder…', openRecent);
   r('file.clearRecent', 'File: Clear Recently Opened', clearRecent);
   r('window.openFolder', 'File: Open Other Folder… (Window Root)', openOtherFolder);
   r('file.close', 'File: Close Tab', () => void closeTab(cur()));
@@ -784,6 +785,7 @@ function registerCommands(): void {
   r('window.switch', 'Window: Switch Window…', switchWindow);
   r('window.next', 'Window: Next Window', () => void stepWindowCmd(1));
   r('window.previous', 'Window: Previous Window', () => void stepWindowCmd(-1));
+  r('window.reopenClosed', 'Window: Reopen Closed Window', reopenClosedWindow);
   r(
     'window.revealRoot',
     `Reveal Window Root Folder in ${mac ? 'Finder' : 'File Manager'}`,
@@ -2275,29 +2277,34 @@ async function openOtherFolder(): Promise<void> {
   await openFinder();
 }
 
-/** `Mod+R` (§4.2): the last 30 files, most recent first; `Mod+Enter` = new window. */
+/** `Mod+R` (§4.2): the closed folders and the last 30 files; `Mod+Enter` = file in a new window. */
 async function openRecent(): Promise<void> {
   if (overlayFocused()) return;
   const restoreFocus = focusRestorer();
-  const [m, files, home] = await Promise.all([
+  const [m, folders, home] = await Promise.all([
     import('./recent-pick'),
-    invoke<string[]>('recent_files').catch(() => [] as string[]),
+    invoke<RecentFolder[]>('recent_folders').catch((): RecentFolder[] => []),
     homeFolder(),
   ]);
-  if (!files.length) {
-    toasts.show('No recently opened files', { durationMs: 2500 });
+  if (!folders.length) {
+    toasts.show('No recently closed folders', { durationMs: 2500 });
     return;
   }
-  const open = new Set(openPaths());
-  const picked = await m.recentPick(files, { home, open, mac, restoreFocus });
-  if (!picked) return;
-  if (picked.newWindow) await openInNewWindow({ path: picked.path });
-  else await openTargets([{ path: picked.path }]);
+  const path = await m.recentPick(folders, { home, mac, restoreFocus });
+  if (path === undefined) return;
+  if (!(await invoke<boolean>('open_recent_folder', { path })))
+    toasts.show(`${path} is no longer there`, { kind: 'error' });
+}
+
+/** "Reopen Closed Window" (§4.1): the folder closed last, with its tabs. */
+async function reopenClosedWindow(): Promise<void> {
+  if (!(await invoke<boolean>('reopen_closed_window')))
+    toasts.show('No closed window to reopen', { durationMs: 2500 });
 }
 
 async function clearRecent(): Promise<void> {
   await invoke('clear_recent').catch(() => undefined);
-  toasts.show('Recently opened files cleared', { durationMs: 2000 });
+  toasts.show('Recently opened files and folders cleared', { durationMs: 2000 });
 }
 
 /** `Mod+,` (§11): `settings.json` in a tab (created the first time). */

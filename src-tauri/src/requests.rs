@@ -226,7 +226,6 @@ fn unreadable(path: &Path) -> bool {
 
 /// Serves one command line. `conn` (forwarded commands) gets the replies.
 pub fn handle(app: &AppHandle, req: Request, mut conn: Option<Conn>) {
-    let start = std::time::Instant::now();
     let mut reply = |r: &Reply| {
         if let Some(c) = conn.as_mut() {
             c.reply(r);
@@ -256,6 +255,24 @@ pub fn handle(app: &AppHandle, req: Request, mut conn: Option<Conn>) {
         (true, Some(mut c)) => Some(app.state::<Waits>().start(move |r| c.reply(r))),
         _ => None,
     };
+    serve(app, &cli, req, wait);
+}
+
+/// `pome dir/` from the app itself (Open Recent, Reopen Closed Window): the
+/// window rooted at `folder` comes forward, else a new one opens with its
+/// last tabs.
+pub fn open_folder(app: &AppHandle, folder: &Path) {
+    let cli = cli::Cli {
+        folder: Some(folder.to_path_buf()),
+        ..cli::Cli::default()
+    };
+    serve(app, &cli, Request::default(), None);
+}
+
+/// Opens what `cli` asks for, by the rules of §3; `req` = where it comes from
+/// (folder, stdin).
+fn serve(app: &AppHandle, cli: &cli::Cli, req: Request, wait: Option<u64>) {
+    let start = std::time::Instant::now();
     let mut targets: Vec<Target> = cli
         .targets
         .iter()
@@ -344,12 +361,12 @@ pub fn handle(app: &AppHandle, req: Request, mut conn: Option<Conn>) {
         Choice::New => {
             let first = !STARTED.swap(true, Ordering::AcqRel);
             let (mut docs, active) = match &folder {
-                Some(f) => folder_documents(app, &cli, f),
+                Some(f) => folder_documents(app, cli, f),
                 None => (Vec::new(), None),
             };
             let restored = !docs.is_empty();
             let mut more = if first && targets.is_empty() {
-                open::startup_documents(&cli, &app.state::<FileState>().backups)
+                open::startup_documents(cli, &app.state::<FileState>().backups)
             } else {
                 docs_for(app, &targets, notice)
             };
@@ -432,7 +449,10 @@ fn folder_documents(
 
 /// The saved tabs that are still files, and the index of the active one
 /// among them (if it is).
-fn folder_tabs(saved: &FolderTabs, is_file: impl Fn(&str) -> bool) -> (Vec<String>, Option<usize>) {
+pub fn folder_tabs(
+    saved: &FolderTabs,
+    is_file: impl Fn(&str) -> bool,
+) -> (Vec<String>, Option<usize>) {
     let mut seen = HashSet::new();
     let paths: Vec<String> = saved
         .tabs
@@ -555,6 +575,8 @@ fn create_window_with(
         app.state::<Windows>().remove(&label);
         return Err(e);
     }
+    // Its folder is open: no longer one to reopen.
+    crate::menu::refresh_recent(app);
     logs::info(&format!("window created ({label})"));
     Ok(label)
 }
@@ -663,9 +685,8 @@ pub fn new_window(window: tauri::WebviewWindow) -> Result<(), String> {
         .map_err(|e| e.to_string())
 }
 
-/// The finder (`Mod+Shift+Enter`), Open Recent (`Mod+Enter`): the file in a new
-/// window rooted at its git repository or folder (or focused where it is
-/// already open).
+/// The finder (`Mod+Shift+Enter`): the file in a new window rooted at its git
+/// repository or folder (or focused where it is already open).
 #[tauri::command]
 pub fn open_in_new_window(window: tauri::WebviewWindow, target: Target) -> Result<(), String> {
     let app = window.app_handle();

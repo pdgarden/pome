@@ -274,13 +274,18 @@ pub fn root_for_folder(cwd: &Path, last: impl FnOnce() -> Option<PathBuf>) -> Pa
     cwd.to_path_buf()
 }
 
-/// The last folder used (`folders`: most recent first) still there. Never the
-/// home folder: a launch that fell back to it would make it stick.
+/// A folder to open again without being asked for by name: still there, and
+/// not the home folder (a launch that fell back to it would make it stick).
+pub fn reopenable(dir: &Path) -> bool {
+    !holds_home(dir) && dir.is_dir()
+}
+
+/// The last folder used (`folders`: most recent first) that is `reopenable`.
 pub fn last_folder<'a>(folders: impl IntoIterator<Item = &'a str>) -> Option<PathBuf> {
     folders
         .into_iter()
         .map(PathBuf::from)
-        .find(|f| !holds_home(f) && f.is_dir())
+        .find(|f| reopenable(f))
 }
 
 /// Cascade step (logical px): a new window at the same place as another moves

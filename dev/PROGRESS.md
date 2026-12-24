@@ -6,7 +6,7 @@ Living state of the implementation. Start every session with:
 
 ## Next step
 
-**P6 — Recent folders, Reopen Closed Window** (`dev/plan/P6-recent-folders.md`), on the local branch `feat/phase-9.6` (never pushed, `AGENTS.md` → Git conventions). Phase 10 (Windows & Linux) comes after the Phase 9.6 gate.
+**P7 — Outline panel in Editor and Rich** (`dev/plan/P7-outline.md`), on the local branch `feat/phase-9.6` (never pushed, `AGENTS.md` → Git conventions). Phase 10 (Windows & Linux) comes after the Phase 9.6 gate.
 
 ## Sources of truth
 
@@ -77,7 +77,7 @@ Status: `todo` · `in progress` · `done` · `blocked` · `skipped`. Rows of fin
 | — | **Review gate Phase 9.5**: owner use, `v0.5.0` | | done | 2026-12-22 | `chore(release): v0.5.0` (#24) |
 | P4 | **Phase 9.6**: fixes (links in Rich, find traces, remote media, finder hidden files, visual flake) | `dev/plan/P4-fixes.md` | done (owner check passed) | 2026-12-23 | `fix(app): links, find traces, remote media, finder hidden files (step P4)` |
 | P5 | `Mod+A` by block, front matter comments | `dev/plan/P5-select-block-front-matter.md` | done (owner check passed) | 2026-12-23 | `feat(editor): select all by block, front matter comments (step P5)` |
-| P6 | Recent folders, Reopen Closed Window | `dev/plan/P6-recent-folders.md` | todo | | |
+| P6 | Recent folders, Reopen Closed Window | `dev/plan/P6-recent-folders.md` | done (owner check passed) | 2026-12-23 | `feat(app): recent folders, reopen closed window (step P6)` |
 | P7 | Outline panel in Editor and Rich | `dev/plan/P7-outline.md` | todo | | |
 | — | **Review gate Phase 9.6**: owner use, `v0.6.0` | | todo | | |
 | 45–47 | **Phase 10**: Windows & Linux hardening, CI / E2E, packaging (were 37–39) | — | todo | | |
@@ -105,17 +105,20 @@ One line each, with the step that should handle it (or `?`). Removed when done.
 - A new window with keep running (no window open) paints the editor in ~300 ms vs the §13 150 ms (new tab: 35 ms) → pre-warmed window (MAY, backlog) if the owner wants it.
 - WebKitGTK typing / IME / scroll unchecked → owner's VM list (brief 32 Owner check), else 45.
 - Rich: tables / `$$` inside list items or quotes stay styled source (only top-level render blocks drawn) → owner's call after 34's check.
-- E2E `crash-backup` timed out once in a full run (36), passed alone twice → watch.
 - Rich: ordered list numbers ≥ 10 overflow the marker slot; code lines in lists use the code font's `em` for their indent → watch.
 - Fence grammars: ~45 languages in the editor (hand list), the rest plain (preview has all 193) → add on request.
 - Main bundle 716 KB (+23.7 in 20, +28 in 21 vs ~10 target): `StreamLanguage` (~8 KB) rides in `@codemirror/language`; dropping legacy modes (shell, TOML…) or lazy palette-only table / list ops (~4 KB) would trim it; startup A/B shows no regression → `?`.
 - `pome` with no app running but another pome of the same bundle id open (an old build, a dev `POME_INSTANCE`): `open -a` activates that one and the command times out → not seen in 31; watch (remove old `.app` copies when installing the rc).
+- `select-block.test.ts` "an end past the parsed part of the document" failed once with a cargo build running alongside, passed since (the command's own parse budget runs out under load?) → watch.
 - Once in step 06, `rou` appeared at the top of a file during scripted key tests; never reproduced → watch.
 
 ## Log
 
 Newest first. Full logs (with each step's manual checks and numbers): `dev/archive/progress-phases-0-2.md`, `dev/archive/progress-phase-3.md`, `dev/archive/progress-phase-4.md`, `dev/archive/progress-phase-5.md`, `dev/archive/progress-phase-6.md`, `dev/archive/progress-phase-7.md`, `dev/archive/progress-phase-8.md`, `dev/archive/progress-phase-8.5.md`, `dev/archive/progress-phase-9.md`, `dev/archive/progress-phase-9.5.md`.
 
+- 2026-12-24 — P6 owner check passed; no default key for Reopen Closed Window. File → Open Recent with no window open wasn't tested by the owner.
+- 2026-12-24 — P6 fix-up (owner check): `Mod+R` lists the closed folders only; the recent files stay in File → Open Recent and the finder.
+- 2026-12-23 — **P6**: closed folders above the files in `Mod+R` and File → Open Recent, `window.reopenClosed` (palette, Window menu), clearing forgets the folders; same code path as `pome dir/` (`recent.rs`). New E2E `recent-folders`.
 - 2026-12-23 — P5 owner check passed, with the fix-up asked there: `<details>` is a `Mod+A` level (code in it, the whole `<details>`, the document).
 - 2026-12-23 — **P5**: `Mod+A` by block (`select-block.ts`; cell, table, document in Rich), front matter comments after the values (YAML, TOML), checked by parsing again without them. New visual baselines `20` / `21` made locally, to confirm on CI at the gate.
 - 2026-12-23 — P4 owner check passed, find highlights included.

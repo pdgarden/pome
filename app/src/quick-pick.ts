@@ -75,8 +75,6 @@ export interface QuickPickOptions<T> {
   escape?: T;
   /** Gives the focus back; the element focused before by default. `value` = the answer. */
   restoreFocus?: (value: T | undefined) => void;
-  /** `Mod+Enter` chooses `modEnter(value)` (Open Recent: a new window). */
-  modEnter?: (value: T) => T;
   /** `true` on macOS (`Mod` = `Cmd`). */
   mac?: boolean;
   /** Extra class on the dialog (`recent-pick`: name, then its folder). */
@@ -225,9 +223,9 @@ export function quickPick<T>(
     };
     const act = (item: QuickPickItem<T>): void =>
       o.onAction?.(item.value, { query: input.value, update });
-    const choose = (item: QuickPickItem<T>, mod = false): void => {
+    const choose = (item: QuickPickItem<T>): void => {
       if (item.disabled || o.onEnter?.(item.value, { query: input.value, update })) return;
-      done(mod && o.modEnter ? o.modEnter(item.value) : item.value);
+      done(item.value);
     };
 
     let closed = false;
@@ -291,7 +289,7 @@ export function quickPick<T>(
       else if (e.key === 'Enter') {
         e.preventDefault();
         const item = shown[active]?.item;
-        if (item) choose(item, o.mac ? e.metaKey : e.ctrlKey);
+        if (item) choose(item);
       } else if (e.key === 'Backspace' && (o.mac ? e.metaKey : e.ctrlKey)) {
         // On a row without an action: the field's own (delete to the start).
         const item = shown[active]?.item;

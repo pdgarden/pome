@@ -28,7 +28,7 @@ release, then the second.
 | `⌘O` | File: Open… |
 | `⌘P` | Go to File… |
 | `⌥⌘K N` | File: New File in Folder… |
-| `⌘R` | File: Open Recent… |
+| `⌘R` | File: Open Recent Folder… |
 | `⌘W` | File: Close Tab |
 | `⇧⌘W` | Close Window |
 | `⌃W` | Window: Switch Window… |

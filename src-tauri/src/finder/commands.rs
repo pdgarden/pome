@@ -184,6 +184,7 @@ fn change_window_root(window: &WebviewWindow, root: PathBuf) -> String {
     window.state::<Windows>().set_root(window.label(), root);
     window.state::<Registry>().release(window.label());
     crate::window::emit_windows(window.app_handle());
+    crate::menu::refresh_recent(window.app_handle());
     logs::info(&format!("window root changed ({})", window.label()));
     shown
 }
