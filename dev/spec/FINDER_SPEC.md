@@ -303,7 +303,7 @@ Shape (a guide, not a contract):
 | `src-tauri/src/finder/` | `filter` (rules of §5), `index`, `watch`, `tracked`, `list`, `search`, `create`, `preview`, `paths`; per-root registry from `quick_open.rs` |
 | commands | `finder_query(query, search, showAll, current, open)` → the mode's rows (`open` tags included), parent column, create plan · `finder_preview(path)` · `finder_create(query)` · `finder_place(file, dir, showAll, changeRoot)` → where a file is (`Ctrl+G`, `file.newInFolder`) · `finder_history()`, `finder_record(query)` · `finder_status()` · `finder_path(path, open)` → the absolute path to open, the open tab's own spelling if there is one · `finder_open_external(path)` |
 | `app/src/finder/` | `popup.ts` (DOM, keys), `logic.ts` (pure, tested), `icons.ts`, `finder.css` |
-| removed | `quick-open.ts`, `path-fuzzy.ts`, `quick_open.rs`. Open Recent (`Mod+R`) keeps the quick pick: `recentPick` moves out first |
+| removed | `quick-open.ts`, `path-fuzzy.ts`, `quick_open.rs`. Open Recent (`Mod+R`; folders only since P6) keeps the quick pick: `recentPick` moves out first |
 
 ## 13. Spec and doc edits when adopted
 

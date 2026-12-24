@@ -17,6 +17,7 @@
 
 use crate::state::StateStore;
 use std::collections::HashMap;
+use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Mutex, PoisonError};
 use tauri::menu::{CheckMenuItem, Menu, MenuItem, PredefinedMenuItem, Submenu};
 use tauri::{AppHandle, Emitter, Manager, Wry};
@@ -31,7 +32,8 @@ pub enum Entry {
     Sep,
     /// An AppKit item (About, Services, Hide, Copy…).
     Native(Native),
-    /// File → Open Recent: the recent files and "Clear Recently Opened".
+    /// File → Open Recent: the closed folders, the recent files and "Clear
+    /// Recently Opened".
     Recent,
 }
 
@@ -61,6 +63,10 @@ const RICH_IDS: [&str; 2] = ["view.rich", "rich.toggleRevealAll"];
 pub const QUIT_ID: &str = "app.quit";
 /// Open Recent items: this prefix + the file's path.
 const RECENT_PREFIX: &str = "recent:";
+/// … + the folder's path.
+const RECENT_FOLDER_PREFIX: &str = "recent-folder:";
+/// Opens a window itself, so it is done here with no window (keep running).
+const REOPEN_CLOSED_ID: &str = "window.reopenClosed";
 /// "Clear Recently Opened" (done here: it works with no window too).
 const CLEAR_RECENT_ID: &str = "recent-clear";
 
@@ -245,6 +251,7 @@ pub fn model() -> Vec<(&'static str, Vec<Entry>)> {
                 Cmd("window.switch", "Switch Window…"),
                 Cmd("window.previous", "Previous Window"),
                 Cmd("window.next", "Next Window"),
+                Cmd(REOPEN_CLOSED_ID, "Reopen Closed Window"),
                 Sep,
                 Cmd("tab.moveLeft", "Move Tab Left"),
                 Cmd("tab.moveRight", "Move Tab Right"),
@@ -416,32 +423,68 @@ pub fn install(app: &AppHandle) -> tauri::Result<()> {
     }
     refresh_recent(app);
     app.on_menu_event(|app, event| {
-        let id = event.id().as_ref();
-        if id == QUIT_ID {
-            crate::quit::request_quit(app);
-        } else if let Some(path) = id.strip_prefix(RECENT_PREFIX) {
-            crate::requests::open_recent(app, path);
-        } else if id == CLEAR_RECENT_ID {
-            app.state::<StateStore>().clear_recent();
-            refresh_recent(app);
-        } else if id.contains('.') {
-            run_in_focused(app, id);
-            // AppKit toggled the checkmark on the click: the window's state
-            // decides (it sends it again if the command changed it).
-            restore_check(app, id);
+        match action(event.id().as_ref()) {
+            Action::Quit => crate::quit::request_quit(app),
+            Action::File(path) => crate::requests::open_recent(app, path),
+            Action::Folder(path) => {
+                let path = std::path::PathBuf::from(path);
+                in_background(app, move |app| {
+                    if !crate::recent::open_folder(app, &path) {
+                        crate::logs::warn("open recent: the folder is gone");
+                    }
+                });
+            }
+            Action::ClearRecent => crate::recent::clear(app),
+            Action::Command(id) => {
+                run_in_focused(app, id);
+                // AppKit toggled the checkmark on the click: the window's state
+                // decides (it sends it again if the command changed it).
+                restore_check(app, id);
+            }
+            Action::None => {}
         }
     });
     Ok(())
 }
 
-/// The recent files that still exist, most recent first (§4.2: the last 30).
-pub fn recent_files(store: &StateStore) -> Vec<String> {
-    store
-        .snapshot()
-        .recent
-        .into_iter()
-        .filter(|p| std::path::Path::new(p).is_file())
-        .collect()
+/// What a menu item does, from its id.
+#[derive(Debug, PartialEq, Eq)]
+enum Action<'a> {
+    Quit,
+    /// Open Recent: a file, a folder.
+    File(&'a str),
+    Folder(&'a str),
+    ClearRecent,
+    Command(&'a str),
+    /// AppKit's own items.
+    None,
+}
+
+fn action(id: &str) -> Action<'_> {
+    if id == QUIT_ID {
+        Action::Quit
+    } else if let Some(path) = id.strip_prefix(RECENT_PREFIX) {
+        Action::File(path)
+    } else if let Some(path) = id.strip_prefix(RECENT_FOLDER_PREFIX) {
+        Action::Folder(path)
+    } else if id == CLEAR_RECENT_ID {
+        Action::ClearRecent
+    } else if id.contains('.') {
+        Action::Command(id)
+    } else {
+        Action::None
+    }
+}
+
+/// Runs `f` off the main thread (it reads the disk).
+fn in_background(app: &AppHandle, f: impl FnOnce(&AppHandle) + Send + 'static) {
+    let app = app.clone();
+    let spawned = std::thread::Builder::new()
+        .name("pome-recent".into())
+        .spawn(move || f(&app));
+    if let Err(e) = spawned {
+        crate::logs::warn(&format!("open recent thread: {e}"));
+    }
 }
 
 /// `~/x/a.md` for a path under the home folder.
@@ -454,12 +497,33 @@ fn tilde(path: &str) -> String {
     }
 }
 
-/// Refills File → Open Recent (after a file is opened or saved, or the list
-/// is cleared).
+/// The last `refresh_recent` asked for: the older ones give up.
+static REFRESH: AtomicU64 = AtomicU64::new(0);
+
+/// Refills File → Open Recent (after a file is opened or saved, a window
+/// opens, closes or changes root, or the list is cleared). The disk is read
+/// in the background, the menu changed on the main thread.
 pub fn refresh_recent(app: &AppHandle) {
     if !cfg!(target_os = "macos") {
         return;
     }
+    let asked = REFRESH.fetch_add(1, Ordering::AcqRel) + 1;
+    let current = move || REFRESH.load(Ordering::Acquire) == asked;
+    in_background(app, move |app| {
+        if !current() {
+            return;
+        }
+        let list = crate::recent::list(app);
+        let handle = app.clone();
+        let _ = app.run_on_main_thread(move || {
+            if current() {
+                fill_recent(&handle, &list);
+            }
+        });
+    });
+}
+
+fn fill_recent(app: &AppHandle, list: &crate::recent::Recent) {
     let state = app.state::<MenuKeys>();
     let recent = state
         .0
@@ -470,23 +534,31 @@ pub fn refresh_recent(app: &AppHandle) {
     let Some(sub) = recent else {
         return;
     };
-    let files = recent_files(&app.state::<StateStore>());
+    // Also what isn't listed (open or missing folders…).
+    let clearable = app.state::<StateStore>().has_recent();
+    let folders = list.folders.iter().map(|f| f.path.as_str()).collect();
+    let files = list.files.iter().map(String::as_str).collect();
+    let groups: [(&str, Vec<&str>); 2] = [(RECENT_FOLDER_PREFIX, folders), (RECENT_PREFIX, files)];
     let fill = || -> tauri::Result<()> {
         for item in sub.items()? {
             sub.remove(&item)?;
         }
-        for p in &files {
-            let id = format!("{RECENT_PREFIX}{p}");
-            sub.append(&MenuItem::with_id(app, id, tilde(p), true, None::<&str>)?)?;
-        }
-        if !files.is_empty() {
-            sub.append(&PredefinedMenuItem::separator(app)?)?;
+        for (prefix, paths) in &groups {
+            for p in paths {
+                // A lone `&` would mark a mnemonic and disappear.
+                let label = tilde(p).replace('&', "&&");
+                let id = format!("{prefix}{p}");
+                sub.append(&MenuItem::with_id(app, id, label, true, None::<&str>)?)?;
+            }
+            if !paths.is_empty() {
+                sub.append(&PredefinedMenuItem::separator(app)?)?;
+            }
         }
         sub.append(&MenuItem::with_id(
             app,
             CLEAR_RECENT_ID,
             "Clear Recently Opened",
-            !files.is_empty(),
+            clearable,
             None::<&str>,
         )?)?;
         Ok(())
@@ -515,6 +587,11 @@ fn run_in_focused(app: &AppHandle, id: &str) {
             "run-command",
             id,
         );
+    } else if id == REOPEN_CLOSED_ID {
+        // Nothing to reopen: nothing happens, there is no window to say it in.
+        in_background(app, |app| {
+            crate::recent::reopen_closed(app);
+        });
     } else if let Some((_, run)) = WINDOWLESS.iter().find(|(c, _)| *c == id) {
         crate::requests::windowless(app, run.then_some(id));
     }
@@ -640,6 +717,21 @@ mod tests {
             assert!(id.contains('.'), "{id}: menu ids are commands");
         }
         assert!(ids.contains(&"window.new"));
+    }
+
+    #[test]
+    fn item_ids() {
+        let path = "/Users/zoé/a: b/recent:été";
+        let (file, folder) = (
+            format!("{RECENT_PREFIX}{path}"),
+            format!("{RECENT_FOLDER_PREFIX}{path}"),
+        );
+        assert_eq!(action(&file), Action::File(path));
+        assert_eq!(action(&folder), Action::Folder(path));
+        assert_eq!(action(CLEAR_RECENT_ID), Action::ClearRecent);
+        assert_eq!(action(QUIT_ID), Action::Quit);
+        assert_eq!(action("file.new"), Action::Command("file.new"));
+        assert_eq!(action("42"), Action::None);
     }
 
     #[test]

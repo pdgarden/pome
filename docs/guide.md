@@ -72,11 +72,11 @@ Front matter shows as a table, folded to its title. A comment after a value is s
 
 **Themes**: System (GitHub, light or dark as macOS is), GitHub Light, GitHub Dark, Solarized Light, Solarized Dark. **Theme: Choose Color Theme…** in the palette (`⇧⌘P`) lists them; `⌥⌘K` then `T` (or `D` in the preview) goes to the next one.
 
-`⌘P` opens the [finder](#finder) on the window's folder, `⌘R` a recent file.
+`⌘P` opens the [finder](#finder) on the window's folder, `⌘R` a recent folder. Recent files are in the finder (`⌘P` `⌘U`), and in **File → Open Recent** for every folder.
 
 ## Tabs and windows
 
-`⌘1` / `⌘2` go to the previous / next tab (left to right, wrapping); `⌃1`…`⌃9` to a tab by its place. Bottom left, the status bar lists your windows by their folder, in the order you opened them, this one shaded: click one to go to it, drag one to reorder them, `⌘3` / `⌘4` for the previous / next one (**Window → Previous / Next Window**), `⌃W` to pick one from a list. With many windows, `‹ 2` / `3 ›` count the ones not shown. Select text and the status bar shows how many characters and lines it holds, next to the cursor position.
+`⌘1` / `⌘2` go to the previous / next tab (left to right, wrapping); `⌃1`…`⌃9` to a tab by its place. Bottom left, the status bar lists your windows by their folder, in the order you opened them, this one shaded: click one to go to it, drag one to reorder them, `⌘3` / `⌘4` for the previous / next one (**Window → Previous / Next Window**), `⌃W` to pick one from a list. A closed window comes back with its tabs: `⌘R` lists the folders closed last, so `⌘R` `Return` reopens the last one (also **File → Open Recent**), and **Window → Reopen Closed Window** reopens the last one at once. With many windows, `‹ 2` / `3 ›` count the ones not shown. Select text and the status bar shows how many characters and lines it holds, next to the cursor position.
 
 ## Finder
 
@@ -109,7 +109,7 @@ It opens in browse; set `"finder.defaultMode": "search"` to open it in search.
 
 **Current file.** `⌃G` (or `⌘P` again) selects the current file in its folder. If it is outside the root, the root becomes its git repository, or its folder without one.
 
-**Suggestions.** The end of a path opened before shows in grey: `→` accepts it, `⌥→` up to the next `/`. **File → Open Recent → Clear Recently Opened** forgets them.
+**Suggestions.** The end of a path opened before shows in grey: `→` accepts it, `⌥→` up to the next `/`. **File → Open Recent → Clear Recently Opened** forgets them, with the recent files and folders.
 
 Only markdown files are listed, without hidden files, `node_modules` and what git ignores. A hidden folder or file still shows once its whole path is typed. To list more:
 

@@ -43,6 +43,8 @@ Reopening a closed window: `Mod+R` and File → Open Recent list the folders who
 - Close a project window, then `⌘R`: is the folder where you look for it? Reopen it.
 - Close every window, then File → Open Recent → the folder.
 - "Reopen Closed Window" from the palette: worth a default key?
+- Your own `⌘R` list: are the folders the ones you expect (no stray ones from single files you opened), and does having them above the files get in the way?
+- Clear Recently Opened now forgets the folders' tabs too: fine for you?
 
 ## Notes and pitfalls
 

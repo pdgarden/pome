@@ -166,6 +166,7 @@ impl State {
     /// "Clear Recently Opened" (§4.2).
     fn clear_recent(&mut self) {
         self.recent.clear();
+        self.folders.clear();
         self.finder_queries.clear();
     }
 
@@ -189,8 +190,8 @@ struct Changes {
     window_maximized: Option<bool>,
     layout: Option<Value>,
     zoom: Option<f64>,
-    /// "Clear Recently Opened": the lists on disk are emptied before `recent`
-    /// and `finder_queries`.
+    /// "Clear Recently Opened": the lists on disk are emptied before `recent`,
+    /// `folders` and `finder_queries`.
     clear_recent: bool,
     recent: Vec<String>,
     files: Vec<(String, Value)>,
@@ -384,15 +385,22 @@ impl StateStore {
         });
     }
 
-    /// "Clear Recently Opened" (§4.2): the recent files and the finder's past
-    /// queries, which name files too.
+    /// "Clear Recently Opened" (§4.2): the recent files, the folders with their
+    /// tabs, and the finder's past queries, which name files too.
     pub fn clear_recent(&self) {
         self.change(|i| {
             i.state.clear_recent();
             i.changes.recent.clear();
+            i.changes.folders.clear();
             i.changes.finder_queries.clear();
             i.changes.clear_recent = true;
         });
+    }
+
+    /// There is something for `clear_recent` to forget.
+    pub fn has_recent(&self) -> bool {
+        let s = &self.lock().state;
+        !(s.recent.is_empty() && s.folders.is_empty() && s.finder_queries.is_empty())
     }
 
     pub fn add_closed_tab(&self, path: &str) {
@@ -693,6 +701,33 @@ mod tests {
         let s = read(&path).unwrap();
         assert_eq!(s.folders.len(), 2);
         assert_eq!(s.folder("/x"), Some(&tabs("/x")));
+    }
+
+    #[test]
+    fn clear_recent_forgets_folders_of_every_process() {
+        let tabs = |root: &str| FolderTabs {
+            root: root.into(),
+            tabs: vec![format!("{root}/a.md")],
+            active: None,
+        };
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join(FILE_NAME);
+        let a = StateStore::open(path.clone(), |e| panic!("{e}"));
+        let b = StateStore::open(path.clone(), |e| panic!("{e}"));
+        a.set_folder(tabs("/a"));
+        a.flush();
+        b.set_folder(tabs("/b"));
+        b.clear_recent();
+        assert!(b.snapshot().folders.is_empty());
+        // A quit right after: nothing to raise, so nothing comes back.
+        b.raise_folder("/b");
+        b.flush();
+        assert!(read(&path).unwrap().folders.is_empty());
+        // Windows closed since are kept.
+        b.clear_recent();
+        b.set_folder(tabs("/c"));
+        b.flush();
+        assert_eq!(read(&path).unwrap().folders, [tabs("/c")]);
     }
 
     #[test]

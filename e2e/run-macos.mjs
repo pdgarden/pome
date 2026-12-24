@@ -34,6 +34,7 @@ const ORDER = [
   'finder-create',
   'finder-current',
   'dock-launch',
+  'recent-folders',
   'layout-keys',
   'theme',
   'settings-edit',

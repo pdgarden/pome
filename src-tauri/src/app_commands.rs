@@ -521,19 +521,6 @@ pub async fn uninstall_cli() -> Result<Vec<String>, String> {
     Err("Linux and Windows packages put pome on the PATH".into())
 }
 
-/// Open Recent (§4.2): the recent files still on disk, most recent first.
-#[tauri::command]
-pub fn recent_files(store: tauri::State<'_, StateStore>) -> Vec<String> {
-    crate::menu::recent_files(&store)
-}
-
-/// "Clear Recently Opened" (palette; the menu item does the same).
-#[tauri::command]
-pub fn clear_recent(app: AppHandle, store: tauri::State<'_, StateStore>) {
-    store.clear_recent();
-    crate::menu::refresh_recent(&app);
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;

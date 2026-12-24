@@ -910,7 +910,7 @@ body.dragging .pane {
   display: none;
 }
 
-/* Open Recent (§4.2): the file name, then its folder, muted, cut at the end. */
+/* Open Recent Folder (§4.2): the name, then where it is, muted, cut at the end. */
 .recent-pick .label {
   flex: 0 1 auto;
 }
