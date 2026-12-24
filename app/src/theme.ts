@@ -1,16 +1,64 @@
 /**
  * App-wide color theme (EDITOR_SPEC §10, RENDERING_SPEC §3): one list,
- * `system` (GitHub light or dark, following the OS) and four fixed themes,
+ * `system` (GitHub light or dark, following the OS) and fixed themes,
  * for the window chrome, the editor and the preview. An entry resolves to
  * an appearance and a palette: the shell's colors are CSS variables keyed on
  * `<html data-theme data-palette>`; the preview applies the same theme
  * inside its iframe (`preview/theme.ts`).
  */
 
-export type ThemeName =
-  'system' | 'github-light' | 'github-dark' | 'solarized-light' | 'solarized-dark';
 export type Appearance = 'light' | 'dark';
+/** A theme's family: `<html data-palette>`, with colors for each appearance. */
 export type Palette = 'github' | 'solarized';
+
+interface ThemeEntry {
+  name: string;
+  label: string;
+  palette: Palette;
+  appearance: Appearance;
+  /** Id of the command choosing it. */
+  command: string;
+}
+
+/**
+ * The fixed themes, in the order of the list. Their colors: `themes/colors.ts`
+ * (GitHub's: the stylesheets' defaults); the values allowed in the settings:
+ * `THEMES` in `settings.rs`.
+ */
+const FIXED = [
+  {
+    name: 'github-light',
+    label: 'GitHub Light',
+    palette: 'github',
+    appearance: 'light',
+    command: 'theme.githubLight',
+  },
+  {
+    name: 'github-dark',
+    label: 'GitHub Dark',
+    palette: 'github',
+    appearance: 'dark',
+    command: 'theme.githubDark',
+  },
+  {
+    name: 'solarized-light',
+    label: 'Solarized Light',
+    palette: 'solarized',
+    appearance: 'light',
+    command: 'theme.solarizedLight',
+  },
+  {
+    name: 'solarized-dark',
+    label: 'Solarized Dark',
+    palette: 'solarized',
+    appearance: 'dark',
+    command: 'theme.solarizedDark',
+  },
+] as const satisfies readonly ThemeEntry[];
+
+export type FixedTheme = (typeof FIXED)[number]['name'];
+export type ThemeName = 'system' | FixedTheme;
+
 /**
  * How the preview's stylesheets take the theme (`preview/theme.ts`): `auto`
  * keeps their `prefers-color-scheme` rules (`system`), `light` / `dark`
@@ -19,36 +67,25 @@ export type Palette = 'github' | 'solarized';
 export type ThemeMode = 'auto' | Appearance;
 
 /** The list, in the order `theme.cycle` steps through (§10). */
-export const THEMES: readonly ThemeName[] = [
-  'system',
-  'github-light',
-  'github-dark',
-  'solarized-light',
-  'solarized-dark',
-];
+export const THEMES: readonly ThemeName[] = ['system', ...FIXED.map((t) => t.name)];
 
-export const THEME_LABEL: Record<ThemeName, string> = {
-  system: 'System',
-  'github-light': 'GitHub Light',
-  'github-dark': 'GitHub Dark',
-  'solarized-light': 'Solarized Light',
-  'solarized-dark': 'Solarized Dark',
-};
+const ENTRY = Object.fromEntries(FIXED.map((t) => [t.name, t])) as unknown as Record<
+  FixedTheme,
+  ThemeEntry
+>;
 
-/** Command ids choosing one entry (palette, status bar menu). */
-export const THEME_COMMAND: Record<ThemeName, string> = {
-  system: 'theme.system',
-  'github-light': 'theme.githubLight',
-  'github-dark': 'theme.githubDark',
-  'solarized-light': 'theme.solarizedLight',
-  'solarized-dark': 'theme.solarizedDark',
-};
+export const themeLabel = (name: ThemeName): string =>
+  name === 'system' ? 'System' : ENTRY[name].label;
+
+/** Id of the command choosing an entry. */
+export const themeCommand = (name: ThemeName): string =>
+  name === 'system' ? 'theme.system' : ENTRY[name].command;
 
 export function isThemeName(v: unknown): v is ThemeName {
   return typeof v === 'string' && (THEMES as readonly string[]).includes(v);
 }
 
-/** Cycle order of §10: system → GitHub light / dark → Solarized light / dark → system. */
+/** The next entry of the list, back to `system` after the last (§10). */
 export function nextTheme(name: ThemeName): ThemeName {
   return THEMES[(THEMES.indexOf(name) + 1) % THEMES.length] as ThemeName;
 }
@@ -62,7 +99,7 @@ export function resolveTheme(
     const appearance = osDark ? 'dark' : 'light';
     return { appearance, palette: 'github', mode: 'auto' };
   }
-  const [palette, appearance] = name.split('-') as [Palette, Appearance];
+  const { palette, appearance } = ENTRY[name];
   return { appearance, palette, mode: appearance };
 }
 

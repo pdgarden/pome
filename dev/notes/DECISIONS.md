@@ -47,3 +47,6 @@
 - 2026-12-24 · P7 · Toggling it in Zen answers with a toast, elsewhere in the status bar · Zen hides the status bar · `EDITOR_SPEC.md` §5.6
 - 2026-12-24 · P7 · The outline is resizable (owner check; the brief had a fixed 240 px): `editor.outlineWidth`, 180–400, at least 480 px left to the text, saved when the drag ends · a setting, as `editor.outline`: shared by every window, and settable without a mouse · `EDITOR_SPEC.md` §5.6, §11
 - 2026-12-24 · planning · P8–P10: Catppuccin, Flexoki, Gruvbox (among 26 mockups); `system` stays GitHub only; official accents kept even below 4.5:1 (Catppuccin Latte 4.3), as Solarized · owner
+- 2026-12-24 · P8 · A theme = 16 colors (`themes/colors.ts`), every token derived (`tokens.ts`), exceptions as `overrides`; stylesheets generated and committed, a test fails when stale · static CSS as before: nothing in the main bundle, no flash; Solarized's values checked equal one by one
+- 2026-12-24 · P8 · GitHub stays the stylesheets' default, not a definition · its colors live in vendored CSS (`github-markdown.css`, highlight.js) and in the media rules `system` needs
+- 2026-12-24 · P8 · Code colors of the other themes: highlight.js's base16 roles filled from the definition (`css.ts`), `hljs-solarized.css` dropped · one mapping for every theme

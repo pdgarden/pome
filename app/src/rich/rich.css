@@ -1,7 +1,8 @@
 /* The Rich view (RICH_SPEC §8): the Preview's look (github-markdown.css +
    mdv.css tokens) for the editor's text, scoped to `.cm-rich` (the editor
    root in Rich). Font, size, column: `editor-display.ts` (`richDisplay`).
-   Indents: `decorate.ts` (LIST_EM, QUOTE_EM). Loaded with the Rich chunk. */
+   Indents: `decorate.ts` (LIST_EM, QUOTE_EM). Loaded with the Rich chunk.
+   Themes other than GitHub: themes/rich.gen.css. */
 
 .cm-rich {
   --rich-fg: #1f2328;
@@ -42,26 +43,6 @@
   --rich-block-bg: #151b23;
   --rich-code-line-bg: rgba(45, 57, 71, 0.25);
 }
-:root[data-palette='solarized'] .cm-rich {
-  --rich-fg: #073642;
-  --rich-muted: #586e75;
-  --rich-link: #268bd2;
-  --rich-border: #ddd6c1;
-  --rich-border-muted: rgba(221, 214, 193, 0.7);
-  --rich-code-bg: rgba(147, 161, 161, 0.22);
-  --rich-block-bg: #eee8d5;
-  --rich-code-line-bg: rgba(193, 190, 171, 0.25);
-}
-:root[data-palette='solarized'][data-theme='dark'] .cm-rich {
-  --rich-fg: #93a1a1;
-  --rich-muted: #839496;
-  --rich-border: #1c4752;
-  --rich-border-muted: rgba(28, 71, 82, 0.7);
-  --rich-code-bg: rgba(147, 161, 161, 0.16);
-  --rich-block-bg: #073642;
-  --rich-code-line-bg: rgba(28, 87, 102, 0.25);
-}
-
 .cm-rich .cm-content {
   color: var(--rich-fg);
 }

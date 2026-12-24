@@ -6,7 +6,7 @@ Living state of the implementation. Start every session with:
 
 ## Next step
 
-**P8** (`dev/plan/P8-theme-definitions.md`), then P9 and P10. P4–P7 are done, all owner checks passed. After P10: **review gate Phase 9.6** (→ `0.6.0`), where the phase is compacted and the history of the local branch `feat/phase-9.6` rewritten on a new one (never pushed without asking, `AGENTS.md` → Git conventions). Phase 10 (Windows \& Linux) comes after it.
+**P9** (`dev/plan/P9-new-themes.md`), then P10. P4–P8 are done, all owner checks passed. After P10: **review gate Phase 9.6** (→ `0.6.0`), where the phase is compacted and the history of the local branch `feat/phase-9.6` rewritten on a new one (never pushed without asking, `AGENTS.md` → Git conventions). Phase 10 (Windows \& Linux) comes after it.
 
 ## Sources of truth
 
@@ -79,7 +79,7 @@ Status: `todo` · `in progress` · `done` · `blocked` · `skipped`. Rows of fin
 | P5 | `Mod+A` by block, front matter comments | `dev/plan/P5-select-block-front-matter.md` | done (owner check passed) | 2026-12-23 | `feat(editor): select all by block, front matter comments (step P5)` |
 | P6 | Recent folders, Reopen Closed Window | `dev/plan/P6-recent-folders.md` | done (owner check passed) | 2026-12-23 | `feat(app): recent folders, reopen closed window (step P6)` |
 | P7 | Outline panel in Editor and Rich | `dev/plan/P7-outline.md` | done (owner check passed) | 2026-12-24 | `feat(editor): outline panel (step P7)` |
-| P8 | One definition per color theme | `dev/plan/P8-theme-definitions.md` | todo | | |
+| P8 | One definition per color theme | `dev/plan/P8-theme-definitions.md` | done (nothing to check) | 2026-12-24 | `refactor(app): one definition per color theme (step P8)` |
 | P9 | Catppuccin, Flexoki, Gruvbox | `dev/plan/P9-new-themes.md` | todo | | |
 | P10 | Theme picker with live preview, light / dark toggle | `dev/plan/P10-theme-picker.md` | todo | | |
 | — | **Review gate Phase 9.6**: owner use, `v0.6.0` | | todo | | |
@@ -119,6 +119,7 @@ One line each, with the step that should handle it (or `?`). Removed when done.
 
 Newest first. Full logs (with each step's manual checks and numbers): `dev/archive/progress-phases-0-2.md`, `dev/archive/progress-phase-3.md`, `dev/archive/progress-phase-4.md`, `dev/archive/progress-phase-5.md`, `dev/archive/progress-phase-6.md`, `dev/archive/progress-phase-7.md`, `dev/archive/progress-phase-8.md`, `dev/archive/progress-phase-8.5.md`, `dev/archive/progress-phase-9.md`, `dev/archive/progress-phase-9.5.md`.
 
+- 2026-12-24 — **P8**: a theme is 16 colors in `app/src/themes/colors.ts`; stylesheets generated (`npm run gen:themes`), Mermaid from the same. Solarized identical, baselines untouched.
 - 2026-12-24 — Color themes added to the phase by the owner (P8–P10, before the gate); briefs written.
 - 2026-12-24 — P7 fix-up (resizable outline) checked by the owner, happy: P7 closed.
 - 2026-12-24 — P7 owner check passed (zoom viewer checked by Claude); fix-up asked there: the panel's right edge resizes it (`editor.outlineWidth`), real mouse drag in the E2E `outline`.

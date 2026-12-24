@@ -54,8 +54,8 @@ export function setTheme(m: ThemeMode, appearance: Appearance, palette: Palette 
   for (const [media, original] of rules) media.mediaText = forcedMedia(original, m);
   for (const [link, original] of links) link.media = forcedMedia(original, m);
   document.documentElement.dataset.theme = appearance;
-  // Solarized (EDITOR_SPEC §10): `css/solarized.css` overrides the tokens
-  // and highlight.js colors under `[data-palette='solarized']`.
+  // Not GitHub (EDITOR_SPEC §10): `css/themes.gen.css` overrides the tokens
+  // and highlight.js colors under `[data-palette][data-theme]`.
   document.documentElement.dataset.palette = palette;
   document.documentElement.style.colorScheme = appearance;
 }
