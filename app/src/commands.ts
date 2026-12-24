@@ -21,6 +21,8 @@ export interface Command {
   run: () => void | Promise<void>;
   /** Enablement clause (see `evaluateWhen`); always enabled when absent. */
   when?: string;
+  /** Not in the palette: for keybindings only (one theme, chosen from the theme list). */
+  unlisted?: boolean;
 }
 
 /**

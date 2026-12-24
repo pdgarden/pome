@@ -72,7 +72,7 @@ The status bar shows the tab's view: click it for the list of views. Every view 
 
 Front matter shows as a table, folded to its title. A comment after a value is shown in grey: in YAML, `color: #fff` is a comment, so the value is empty; write `color: "#fff"`.
 
-**Themes**: System (GitHub, light or dark as macOS is), and a light and a dark side of GitHub, Solarized, Catppuccin (Latte / Mocha), Flexoki and Gruvbox. **Theme: Choose Color Theme…** in the palette (`⇧⌘P`) lists them; `⌥⌘K` then `T` (or `D` in the preview) goes to the next one.
+**Themes**: System (GitHub, light or dark as macOS is), and a light and a dark side of GitHub, Solarized, Catppuccin (Latte / Mocha), Flexoki and Gruvbox. **Theme: Change Color Theme…** in the palette (`⇧⌘P`) lists them: the window takes each one as you move through the list, `Return` keeps it, `Esc` goes back to yours. `⌥⌘K` then `T` (or `D` in the preview) switches between the light and the dark side of your theme. To give one theme a key, add it in `keybindings.json` (below), e.g. `{ "key": "cmd+alt+g", "command": "theme.gruvboxDark" }`.
 
 `⌘P` opens the [finder](#finder) on the window's folder, `⌘R` a recent folder. Recent files are in the finder (`⌘P` `⌘U`), and in **File → Open Recent** for every folder.
 

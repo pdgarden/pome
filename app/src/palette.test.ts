@@ -25,6 +25,12 @@ describe('paletteItems', () => {
     expect(ro.map((i) => i.value)).toEqual(['preview.toggleToc', 'view.split']);
   });
 
+  it('commands for keybindings only are not listed, even used recently', () => {
+    const all = [...commands, { ...cmd('theme.nord', 'Theme: Nord'), unlisted: true }];
+    const ids = paletteItems(all, { view: 'split' }, ['theme.nord'], () => undefined);
+    expect(ids.map((i) => i.value)).not.toContain('theme.nord');
+  });
+
   it('recently used first (most recent on top), then alphabetical; keys shown', () => {
     const items = paletteItems(
       commands,

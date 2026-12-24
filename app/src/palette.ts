@@ -20,7 +20,9 @@ export function paletteItems(
   recent: readonly string[],
   keyFor: (id: string) => string | undefined,
 ): QuickPickItem<string>[] {
-  const enabled = commands.filter((c) => !HIDDEN.has(c.id) && evaluateWhen(c.when, ctx));
+  const enabled = commands.filter(
+    (c) => !HIDDEN.has(c.id) && !c.unlisted && evaluateWhen(c.when, ctx),
+  );
   const byId = new Map(enabled.map((c) => [c.id, c]));
   const first = recent.flatMap((id) => byId.get(id) ?? []);
   const seen = new Set(first.map((c) => c.id));

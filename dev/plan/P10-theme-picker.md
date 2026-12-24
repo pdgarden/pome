@@ -37,6 +37,11 @@ With eleven themes, stepping through the list or reading names isn't a way to ch
 - "change theme" in the palette, then the arrows: quick enough on your documents? `Esc` brings the old theme back.
 - `⌥⌘K` `T` twice in the theme you use; `d` in the Preview.
 
+Checked by Claude in the release `.app` (E2E `theme`): the toggle both ways, a preview that writes nothing, `Esc`, `Enter`, comments kept in `settings.json`. A held arrow applies only the last theme (unit test). Left to you:
+
+- The list on a document with many diagrams: not measured on a heavy one.
+- The picker in Rich, and with two windows open (only the front one should change before `Return`).
+
 ## Finish
 
 - Spec E §10, R §3, §16; `docs/guide.md`; `npm run docs:shortcuts`; `DECISIONS.md`; `PROGRESS.md`, next step **Review gate Phase 9.6**. Rebuild the release `.app`. Commit: `feat(app): theme picker with live preview (step P10)`. Don't push.

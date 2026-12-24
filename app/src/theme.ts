@@ -108,7 +108,7 @@ export type ThemeName = 'system' | FixedTheme;
  */
 export type ThemeMode = 'auto' | Appearance;
 
-/** The list, in the order `theme.cycle` steps through (§10). */
+/** Every entry, in the order of the settings' list (§10). */
 export const THEMES: readonly ThemeName[] = ['system', ...FIXED.map((t) => t.name)];
 
 const ENTRY = Object.fromEntries(FIXED.map((t) => [t.name, t])) as unknown as Record<
@@ -127,11 +127,6 @@ export function isThemeName(v: unknown): v is ThemeName {
   return typeof v === 'string' && (THEMES as readonly string[]).includes(v);
 }
 
-/** The next entry of the list, back to `system` after the last (§10). */
-export function nextTheme(name: ThemeName): ThemeName {
-  return THEMES[(THEMES.indexOf(name) + 1) % THEMES.length] as ThemeName;
-}
-
 /** An entry's appearance and palette; `system` with the OS side. */
 export function resolveTheme(
   name: ThemeName,
@@ -143,6 +138,13 @@ export function resolveTheme(
   }
   const { palette, appearance } = ENTRY[name];
   return { appearance, palette, mode: appearance };
+}
+
+/** The other side of an entry's family; of GitHub, from the side shown, for `system` (§10). */
+export function otherSide(name: ThemeName, osDark: boolean): FixedTheme {
+  const { palette, appearance } = resolveTheme(name, osDark);
+  const other = FIXED.find((t) => t.palette === palette && t.appearance !== appearance);
+  return (other ?? FIXED[0]).name;
 }
 
 export type ThemeListener = (mode: ThemeMode, appearance: Appearance, palette: Palette) => void;
@@ -162,6 +164,11 @@ export class Theme {
 
   private get resolved(): ReturnType<typeof resolveTheme> {
     return resolveTheme(this.name, this.os.matches);
+  }
+
+  /** The theme `theme.cycle` switches to. */
+  get otherSide(): FixedTheme {
+    return otherSide(this.name, this.os.matches);
   }
 
   get appearance(): Appearance {
