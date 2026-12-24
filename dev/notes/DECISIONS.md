@@ -46,3 +46,4 @@
 - 2026-12-24 · P7 · The panel parses the rest of a big document itself, 15 ms at a time, once typing pauses; the old list stays until it is done · CodeMirror stops parsing ~100 000 characters after the viewport, the last headings would be missing
 - 2026-12-24 · P7 · Toggling it in Zen answers with a toast, elsewhere in the status bar · Zen hides the status bar · `EDITOR_SPEC.md` §5.6
 - 2026-12-24 · P7 · The outline is resizable (owner check; the brief had a fixed 240 px): `editor.outlineWidth`, 180–400, at least 480 px left to the text, saved when the drag ends · a setting, as `editor.outline`: shared by every window, and settable without a mouse · `EDITOR_SPEC.md` §5.6, §11
+- 2026-12-24 · planning · P8–P10: Catppuccin, Flexoki, Gruvbox (among 26 mockups); `system` stays GitHub only; official accents kept even below 4.5:1 (Catppuccin Latte 4.3), as Solarized · owner
