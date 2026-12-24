@@ -50,6 +50,12 @@ pub const THEMES: &[&str] = &[
     "github-dark",
     "solarized-light",
     "solarized-dark",
+    "catppuccin-latte",
+    "catppuccin-mocha",
+    "flexoki-light",
+    "flexoki-dark",
+    "gruvbox-light",
+    "gruvbox-dark",
 ];
 
 const THEME_LABELS: &[&str] = &[
@@ -58,6 +64,12 @@ const THEME_LABELS: &[&str] = &[
     "GitHub dark",
     "Solarized light",
     "Solarized dark",
+    "Catppuccin Latte",
+    "Catppuccin Mocha",
+    "Flexoki light",
+    "Flexoki dark",
+    "Gruvbox light",
+    "Gruvbox dark",
 ];
 
 /// The four views (EDITOR_SPEC §6).

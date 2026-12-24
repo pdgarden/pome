@@ -1,6 +1,6 @@
 // Rich view screenshots (RICH_SPEC §8): each corpus document in the Rich
 // harness (`app/visual/rich.html`, the app's editor + Rich extension), GitHub
-// light / dark, Solarized on the Preview's few documents. Baselines:
+// light / dark, the other themes on the Preview's few documents. Baselines:
 // `rich-<doc>-<theme>.png`; CI (macOS) makes the reference ones at the Rich
 // gate (`update-visual`), local ones are written when missing and ignored
 // by git until then (`.gitignore`).
@@ -16,14 +16,18 @@ const THEMES = [
   { name: 'light', appearance: 'light', palette: 'github' },
   { name: 'dark', appearance: 'dark', palette: 'github' },
 ];
-const SOLARIZED = [
-  { name: 'solarized-light', appearance: 'light', palette: 'solarized' },
-  { name: 'solarized-dark', appearance: 'dark', palette: 'solarized' },
-];
-const SOLARIZED_DOCS = new Set(['01-gfm-basics', '04-alerts', '07-mermaid-code']);
+/** The other families, light and dark. */
+const OTHERS = ['solarized', 'catppuccin', 'flexoki', 'gruvbox'].flatMap((palette) =>
+  ['light', 'dark'].map((appearance) => ({
+    name: `${palette}-${appearance}`,
+    appearance,
+    palette,
+  })),
+);
+const OTHERS_DOCS = new Set(['01-gfm-basics', '04-alerts', '07-mermaid-code']);
 
 for (const [name, doc] of Object.entries(corpus)) {
-  const themes = SOLARIZED_DOCS.has(name) ? [...THEMES, ...SOLARIZED] : THEMES;
+  const themes = OTHERS_DOCS.has(name) ? [...THEMES, ...OTHERS] : THEMES;
   for (const theme of themes) {
     test(`rich · ${name} · ${theme.name}`, async ({ page }) => {
       await page.emulateMedia({ colorScheme: theme.appearance });

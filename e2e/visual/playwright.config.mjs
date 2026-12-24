@@ -1,6 +1,6 @@
 // Visual baselines of the preview (EDITOR_SPEC §13.4): Playwright's WebKit
 // renders `preview.html` (the Vite build) with each corpus document, in the
-// GitHub light / dark and Solarized light / dark themes; the same for the
+// GitHub themes, and a few in every other theme; the same for the
 // Rich view (RICH_SPEC §8) through its harness (`app/visual/rich.html`). Baselines are made
 // on macOS (fonts): CI runs this on a macOS runner.
 //

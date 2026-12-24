@@ -7,16 +7,20 @@ import { sizeToContent } from './settle.mjs';
 
 const corpus = JSON.parse(readFileSync(CORPUS_JSON, 'utf8'));
 
-/** GitHub light / dark for every document; Solarized on a few rich ones. */
+/** GitHub light / dark for every document; the other themes on a few rich ones. */
 const THEMES = [
   { name: 'light', appearance: 'light', palette: 'github' },
   { name: 'dark', appearance: 'dark', palette: 'github' },
 ];
-const SOLARIZED = [
-  { name: 'solarized-light', appearance: 'light', palette: 'solarized' },
-  { name: 'solarized-dark', appearance: 'dark', palette: 'solarized' },
-];
-const SOLARIZED_DOCS = new Set(['01-gfm-basics', '04-alerts', '07-mermaid-code']);
+/** The other families, light and dark. */
+const OTHERS = ['solarized', 'catppuccin', 'flexoki', 'gruvbox'].flatMap((palette) =>
+  ['light', 'dark'].map((appearance) => ({
+    name: `${palette}-${appearance}`,
+    appearance,
+    palette,
+  })),
+);
+const OTHERS_DOCS = new Set(['01-gfm-basics', '04-alerts', '07-mermaid-code']);
 
 /** The app's default preview settings (EDITOR_SPEC §7, `settings.rs`). */
 const PREFS = {
@@ -31,7 +35,7 @@ const PREFS = {
 };
 
 for (const [name, render] of Object.entries(corpus)) {
-  const themes = SOLARIZED_DOCS.has(name) ? [...THEMES, ...SOLARIZED] : THEMES;
+  const themes = OTHERS_DOCS.has(name) ? [...THEMES, ...OTHERS] : THEMES;
   for (const theme of themes) {
     test(`${name} · ${theme.name}`, async ({ page }) => {
       await page.emulateMedia({ colorScheme: theme.appearance });
