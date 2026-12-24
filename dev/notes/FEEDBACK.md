@@ -89,3 +89,12 @@ One note per session, in order G2 → G3 → G4 → G1; each edits its spec sect
 ## Phase 9.5 gate (2026-12-21)
 
 - 2026-12-21 · settings phase tested, happy, no notes · gate passed
+
+## Before Phase 10 (2026-12-23) — handled by Phase 9.6
+
+- 2026-12-23 · Rich: a click on an image that links to a web page (README badges) freezes pome · bug: the page loads over the app → P4
+- 2026-12-23 · find in the Preview leaves traces of the previous values · bug, not reproduced yet → P4
+- 2026-12-23 · `Cmd+A` in a block should select the block before the document · → **decided**: code / math / front matter content, whole alert / quote, cell then table; paragraphs and lists as today → P5
+- 2026-12-23 · front matter: what is written after a value as a comment doesn't show · normal in YAML (`#` starts a comment) → **decided**: shown in muted text → P5
+- 2026-12-23 · open a recent window · → **decided**: a closed folder window, with its tabs → P6
+- 2026-12-23 · table of contents / minimap of the Preview in Rich too · → **decided**: an outline panel in Rich and Editor, off by default, h1–h3, not in Zen or Split; no minimap → P7
