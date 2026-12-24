@@ -1,0 +1,46 @@
+---
+source: crates/pome-render/tests/corpus.rs
+expression: snapshot_text(&text)
+input_file: crates/pome-render/tests/corpus/20-front-matter-comments.md
+---
+<details class="front-matter" data-src-line="1" data-src-end="11"><summary>Colors # and comments</summary>
+<table>
+<tbody>
+<tr><th>title</th><td>Colors # and comments <span class="front-matter-comment"># shown after the value</span></td></tr>
+<tr><th>status</th><td>draft <span class="front-matter-comment"># to review &lt;soon&gt;</span></td></tr>
+<tr><th>color</th><td><span class="front-matter-comment">#fff</span></td></tr>
+<tr><th>anchor</th><td>page#top</td></tr>
+<tr><th>tags</th><td><code>["a","b # c"]</code> <span class="front-matter-comment"># a list</span></td></tr>
+<tr><th>author</th><td><code>{"name":"Ada"}</code> <span class="front-matter-comment"># who</span></td></tr>
+<tr><th>note</th><td>text # kept
+</td></tr>
+</tbody>
+</table>
+</details>
+
+<p data-src-line="12" data-src-end="12">Body after front matter with comments.</p>
+----- metadata -----
+{
+  "frontMatter": {
+    "format": "yaml",
+    "raw": "title: \"Colors # and comments\" # shown after the value\nstatus: draft # to review <soon>\ncolor: #fff\nanchor: page#top\ntags: [a, \"b # c\"] # a list\nauthor: # who\n  name: Ada # not shown\nnote: |\n  text # kept\n",
+    "lineCount": 11,
+    "data": {
+      "title": "Colors # and comments",
+      "status": "draft",
+      "color": null,
+      "anchor": "page#top",
+      "tags": [
+        "a",
+        "b # c"
+      ],
+      "author": {
+        "name": "Ada"
+      },
+      "note": "text # kept\n"
+    },
+    "error": null
+  },
+  "headings": [],
+  "footnotes": []
+}

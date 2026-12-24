@@ -66,6 +66,10 @@ The status bar shows the tab's view: click it for the list of views. Every view 
 
 `F6` moves the focus between panes. In the preview, single keys work: `T` contents, `J` / `K` headings, `/` find, `?` all of them. `⌘`-click in the preview jumps to the source line. Type `;;` in the editor to insert a table, a link, a code block…; type `:` and two letters of an emoji's name (`:tad`) to pick an emoji, written as its shortcode (`:tada:`, drawn by the preview and Rich).
 
+`⌘A` selects the block around the cursor first (the content of a code block, a math block or the front matter; a whole table, quote, alert or `<details>`), then the document when pressed again. In a Rich table: the cell, the table, the document.
+
+Front matter shows as a table, folded to its title. A comment after a value is shown in grey: in YAML, `color: #fff` is a comment, so the value is empty; write `color: "#fff"`.
+
 **Themes**: System (GitHub, light or dark as macOS is), GitHub Light, GitHub Dark, Solarized Light, Solarized Dark. **Theme: Choose Color Theme…** in the palette (`⇧⌘P`) lists them; `⌥⌘K` then `T` (or `D` in the preview) goes to the next one.
 
 `⌘P` opens the [finder](#finder) on the window's folder, `⌘R` a recent file.

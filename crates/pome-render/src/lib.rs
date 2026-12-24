@@ -12,6 +12,7 @@
 
 mod format;
 mod front_matter;
+mod front_matter_comments;
 mod positions;
 mod sanitize;
 

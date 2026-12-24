@@ -453,6 +453,9 @@
   white-space: nowrap;
   color: var(--rich-muted);
 }
+.cm-rich .cm-rich-block details.front-matter .front-matter-comment {
+  color: var(--rich-muted);
+}
 .cm-rich .cm-rich-block details.front-matter tr {
   background: none;
 }

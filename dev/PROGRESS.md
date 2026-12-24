@@ -6,7 +6,7 @@ Living state of the implementation. Start every session with:
 
 ## Next step
 
-**P5 — `Mod+A` by block, front matter comments** (`dev/plan/P5-select-block-front-matter.md`), on the local branch `feat/phase-9.6` (never pushed, `AGENTS.md` → Git conventions). Phase 10 (Windows & Linux) comes after the Phase 9.6 gate.
+**P6 — Recent folders, Reopen Closed Window** (`dev/plan/P6-recent-folders.md`), on the local branch `feat/phase-9.6` (never pushed, `AGENTS.md` → Git conventions). Phase 10 (Windows & Linux) comes after the Phase 9.6 gate.
 
 ## Sources of truth
 
@@ -76,7 +76,7 @@ Status: `todo` · `in progress` · `done` · `blocked` · `skipped`. Rows of fin
 | 37–44 | **Phase 9.5**: settings (fixes, schema + validator, squiggles / hover, completion, Change Setting, default settings tab, modified / reset, toggles), owner checks passed | `dev/plan/37`–`44` | done | 2026-12-21 | `feat(settings): common toggles, settings guide (step 44)` |
 | — | **Review gate Phase 9.5**: owner use, `v0.5.0` | | done | 2026-12-22 | `chore(release): v0.5.0` (#24) |
 | P4 | **Phase 9.6**: fixes (links in Rich, find traces, remote media, finder hidden files, visual flake) | `dev/plan/P4-fixes.md` | done (owner check passed) | 2026-12-23 | `fix(app): links, find traces, remote media, finder hidden files (step P4)` |
-| P5 | `Mod+A` by block, front matter comments | `dev/plan/P5-select-block-front-matter.md` | todo | | |
+| P5 | `Mod+A` by block, front matter comments | `dev/plan/P5-select-block-front-matter.md` | done (owner check passed) | 2026-12-23 | `feat(editor): select all by block, front matter comments (step P5)` |
 | P6 | Recent folders, Reopen Closed Window | `dev/plan/P6-recent-folders.md` | todo | | |
 | P7 | Outline panel in Editor and Rich | `dev/plan/P7-outline.md` | todo | | |
 | — | **Review gate Phase 9.6**: owner use, `v0.6.0` | | todo | | |
@@ -116,6 +116,8 @@ One line each, with the step that should handle it (or `?`). Removed when done.
 
 Newest first. Full logs (with each step's manual checks and numbers): `dev/archive/progress-phases-0-2.md`, `dev/archive/progress-phase-3.md`, `dev/archive/progress-phase-4.md`, `dev/archive/progress-phase-5.md`, `dev/archive/progress-phase-6.md`, `dev/archive/progress-phase-7.md`, `dev/archive/progress-phase-8.md`, `dev/archive/progress-phase-8.5.md`, `dev/archive/progress-phase-9.md`, `dev/archive/progress-phase-9.5.md`.
 
+- 2026-12-23 — P5 owner check passed, with the fix-up asked there: `<details>` is a `Mod+A` level (code in it, the whole `<details>`, the document).
+- 2026-12-23 — **P5**: `Mod+A` by block (`select-block.ts`; cell, table, document in Rich), front matter comments after the values (YAML, TOML), checked by parsing again without them. New visual baselines `20` / `21` made locally, to confirm on CI at the gate.
 - 2026-12-23 — P4 owner check passed, find highlights included.
 - 2026-12-23 — P4 fix-up (owner check): strips of old find highlights left above / below the words in the Preview: the article is repainted when the marks change.
 - 2026-12-23 — P4 fix-up (owner): flaky `rich/grid` / `rich/decorate` tests: states parsed whole by `parsed()` (`app/src/test-state.ts`), in every suite that reads the syntax tree.

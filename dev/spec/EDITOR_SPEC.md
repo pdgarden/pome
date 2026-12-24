@@ -186,6 +186,7 @@ Behavior follows VS Code defaults (with Sublime equivalents where they differ an
 | Undo last cursor operation | `Mod+U` | `Ctrl+U` |
 | Back to a single cursor | `Esc` | `Esc` |
 | Expand / shrink selection (word → inline span → line → block → section) | `Ctrl+Shift+→/←` | `Shift+Alt+→/←` |
+| Select all, by block (P5, below) | `Mod+A` | `Ctrl+A` |
 | Select line (again: extends to the next line) | `Mod+L` | `Ctrl+L` |
 | Move to the previous / next blank line (block boundary) | `Cmd+↑/↓` | `Ctrl+↑/↓` |
 | Select to the previous / next blank line | `Cmd+Shift+↑/↓` | `Ctrl+Shift+↑/↓` |
@@ -195,6 +196,7 @@ Note: block moves stop at the next line that is empty or whitespace only (a run 
 
 Note: VS Code's `Alt+Shift+I` is used for "cursor at each line end" on all platforms (Sublime uses `Mod+Shift+L`, which is taken by "select all occurrences").
 
+- **Select All by block** (P5): with a single selection inside a block, `Mod+A` selects that block, and each further press the next level around it, up to the document. The levels, innermost first: a fenced code, Mermaid or math block and the front matter → what is between their fences (skipped when empty; a cursor on a fence line counts as inside); indented code, a table, a quote or alert → the whole block, `>` included (nested quotes: the outermost only); a `<details>` → the whole of it, tags included (nested ones: each is a level; unclosed: none); in a Rich table, the cell before the table (`RICH_SPEC.md` §6). Anywhere else (paragraph, heading, list, other raw HTML), with several cursors, or with a selection reaching outside the block: the document at once.
 - `Mod+D` with an empty cursor selects the word; following presses are case-sensitive and whole-word if started from an empty cursor, plain substring otherwise.
 - Every editing command (typing, delete, paste, line operations, formatting, completion) MUST apply to all cursors.
 - Pasting N lines into N cursors puts one line per cursor.
@@ -339,7 +341,7 @@ The preview MUST implement `RENDERING_SPEC.md` fully, with the adaptations of it
 - **Raw HTML**: rendered, but sanitized on the Rust side (**ammonia**, §8.1): no scripts, no event handlers, no `iframe` / `object` / `embed`, no remote content other than images and media; `data:` URLs only as `<img src>` of PNG / JPEG / GIF / WebP / AVIF (inline base64 images; never SVG, links or other media). Strict CSP on the window and the iframe (`script-src` limited to the app's own bundles).
 - **Remote images and media** (badges, screenshots in READMEs; the `src` / `poster` of `<video>`, `<audio>`, their `<source>` and `<track>`): setting `preview.remoteImages`: `allow` (default), `block` (nothing requested; placeholder with "Load remote images", which loads the media too, in a banner for this document, or beside the placeholder in Rich). These are the only network requests the app makes by default (§13.3); they reveal to the image host that the document was opened, as in any browser.
 - **Mermaid** runs with `securityLevel: 'strict'` (no HTML labels, no click handlers / JS in diagrams).
-- **Front matter**: a leading YAML (`---`) or TOML (`+++`) block is not parsed as markdown. It is rendered at the top of the preview as a compact two-column key / value table like GitHub's (nested values shown as inline code), collapsed by default to one line (`title` value if present, else "Front matter"), click to expand; invalid YAML / TOML falls back to a plain code block. Excluded from TOC, find counts and minimap text.
+- **Front matter**: a leading YAML (`---`) or TOML (`+++`) block is not parsed as markdown. It is rendered at the top of the preview as a compact two-column key / value table like GitHub's (nested values shown as inline code), collapsed by default to one line (`title` value if present, else "Front matter"), click to expand; invalid YAML / TOML falls back to a plain code block. A comment ending the line of a top-level key is shown after its value, muted, with its `#` (P5: `color: #fff` is a comment in YAML, hence an empty value); comments alone on their line, in nested values and in TOML tables are not. Excluded from TOC, find counts and minimap text.
 - **Dialect additions** to `RENDERING_SPEC.md` §1 (GitHub supports them): math in `` $`…`$ `` and in ```` ```math ```` fences; emoji shortcodes (`:tada:`).
 - **Task list checkboxes** (SHOULD): clicking a checkbox in the preview toggles `[ ]` / `[x]` in the source (single undo step). Otherwise read-only per `RENDERING_SPEC.md`.
 
