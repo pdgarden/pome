@@ -125,7 +125,7 @@ import { ScrollSync } from './scroll-sync';
 import { StatusBar, VIEW_LABELS } from './statusbar';
 import { selectionInfo, selectionText } from './selection-info';
 import { stepWindow, type WindowItem } from './window-bar';
-import { THEMES, Theme, nextTheme, themeCommand, themeLabel, type ThemeName } from './theme';
+import { THEMES, Theme, themeCommand, themeLabel, type ThemeName } from './theme';
 import { ProblemToast, Toasts } from './toast';
 import { ViewSwitcher } from './view-switch';
 import { Views } from './views';
@@ -731,16 +731,23 @@ function registerCommands(): void {
   r('edit.followLink', 'Follow Link', followLinkAtCursor, editor);
   r('go.back', 'Go Back', () => travel(-1), editor);
   r('go.forward', 'Go Forward', () => travel(1), editor);
-  r('theme.cycle', 'Theme: Next Color Theme', () => {
-    setTheme(nextTheme(theme.name));
+  r('theme.cycle', 'Theme: Toggle Light / Dark', () => {
+    setTheme(theme.otherSide);
     // From the preview (`d`, toolbar): confirmed there like its other toggles.
     if (views?.focused === 'preview')
       curPreview()
         ?.page()
         ?.toast(`Theme: ${themeLabel(theme.name)}`);
   });
-  r('theme.choose', 'Theme: Choose Color Theme…', () => void chooseTheme());
-  for (const t of THEMES) r(themeCommand(t), `Theme: ${themeLabel(t)}`, () => setTheme(t));
+  r('theme.choose', 'Theme: Change Color Theme…', () => void chooseTheme());
+  // For keybindings: the palette has the list above.
+  for (const t of THEMES)
+    commands.register({
+      id: themeCommand(t),
+      title: `Theme: ${themeLabel(t)}`,
+      run: () => setTheme(t),
+      unlisted: true,
+    });
   r(
     'file.editAnyway',
     'File: Edit Anyway (Leave Read-Only)',
@@ -919,21 +926,26 @@ function setTheme(name: ThemeName): void {
   writeSetting('theme', name, 'theme');
 }
 
-/** "Theme: Choose Color Theme…" (§10): a quick pick of the list. */
+/** The theme list is open: this window shows the highlighted theme, not the setting. */
+let choosingTheme = false;
+
+/** "Theme: Change Color Theme…" (§10): the list, each theme shown as it is highlighted. */
 async function chooseTheme(): Promise<void> {
   if (overlayFocused()) return;
   const restoreFocus = focusRestorer();
-  const { quickPick } = await import('./quick-pick');
-  const current = theme.name;
-  const choice = await quickPick(
-    THEMES.map((t) => ({
-      label: themeLabel(t),
-      description: t === 'system' ? 'GitHub, following the OS' : undefined,
-      value: t,
-    })),
-    { placeholder: 'Color theme', active: current, restoreFocus, mac },
-  );
-  if (choice && choice !== theme.name) setTheme(choice);
+  const { pickTheme } = await import('./theme-pick');
+  // The theme shown before; the setting itself once it is known.
+  const before = theme.name;
+  choosingTheme = true;
+  const choice = await pickTheme({
+    saved: () => settings?.theme ?? before,
+    show: (t) => theme.set(t),
+    restoreFocus,
+    mac,
+  }).finally(() => {
+    choosingTheme = false;
+  });
+  if (choice) setTheme(choice);
 }
 
 /**
@@ -1496,7 +1508,7 @@ const isJson = (path: string | null): boolean => /\.json$/i.test(path ?? '');
 function applySettings(p: SettingsPayload): void {
   const before = settings;
   settings = p.values;
-  theme.set(settings.theme);
+  if (!choosingTheme) theme.set(settings.theme);
   const tab = cur();
   if (before && before['rich.enabled'] && !settings['rich.enabled']) leaveRich();
   applyDisplay();

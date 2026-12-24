@@ -41,7 +41,7 @@ Relative image paths MUST resolve against the markdown file's folder.
 
 ## 3. Theme
 
-- One list of color themes (`EDITOR_SPEC.md` §10, P2): **system** (GitHub light or dark, following the OS, live when the OS theme changes), **GitHub light**, **GitHub dark**, **Solarized light**, **Solarized dark**, **Catppuccin Latte** (light), **Catppuccin Mocha** (dark), **Flexoki light**, **Flexoki dark**, **Gruvbox light**, **Gruvbox dark**. Cycle order: that of this list, then back to system. Each entry resolves to an appearance (light / dark: the stylesheets' own media rules for `system`, forced otherwise) and a palette.
+- One list of color themes (`EDITOR_SPEC.md` §10, P2): **system** (GitHub light or dark, following the OS, live when the OS theme changes), **GitHub light**, **GitHub dark**, **Solarized light**, **Solarized dark**, **Catppuccin Latte** (light), **Catppuccin Mocha** (dark), **Flexoki light**, **Flexoki dark**, **Gruvbox light**, **Gruvbox dark**. `d` switches light / dark within the family (`EDITOR_SPEC.md` §10). Each entry resolves to an appearance (light / dark: the stylesheets' own media rules for `system`, forced otherwise) and a palette.
 - Colors are defined as tokens for both themes (page background, text, muted, accent, border, UI background, hover, shadow, rulers, find highlights, minimap colors). Light theme = GitHub light, dark = GitHub dark (`#0d1117` background, `#4493f8` accent). The other entries use the same tokens with their palette's values: highlight.js's base16 roles in its colors, Mermaid's `base` theme with its variables.
 - The theme applies to everything: prose, syntax highlighting (highlight.js GitHub / GitHub Dark), Mermaid diagrams (re-rendered with `default` / `dark` theme), minimap.
 - A forced theme MUST be applied before the first paint (no flash of the wrong theme).
@@ -164,7 +164,7 @@ VS Code-like overview of the whole document, on the right (`≥ 1000px`, toggle 
 | `l` | toggle line numbers in code |
 | `w` | code blocks: scroll → wrap → full width |
 | `e` | tables: text width ↔ full width |
-| `d` | next color theme (the list of §3, in order) |
+| `d` | light / dark side of the color theme (§3) |
 | `?` | help |
 | `Esc` | close, in priority order: zoom, help, find |
 

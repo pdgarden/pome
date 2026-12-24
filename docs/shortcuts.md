@@ -121,7 +121,7 @@ release, then the second.
 | `⌘;` | View: Cycle Views |
 | `F6` | Focus Next Pane |
 | `⇧F6` | Focus Previous Pane |
-| `⌥⌘K T` | Theme: Next Color Theme |
+| `⌥⌘K T` | Theme: Toggle Light / Dark |
 | `⌥Z` | View: Toggle Word Wrap |
 | `⌥⌘K Z` | View: Toggle Zen |
 | `⇧⌘E` | View: Toggle Outline |
@@ -154,7 +154,7 @@ release, then the second.
 | `L` | Preview: Toggle Line Numbers in Code |
 | `W` | Preview: Code Blocks Scroll / Wrap / Full Width |
 | `E` | Preview: Toggle Full-Width Tables |
-| `D` | Theme: Next Color Theme |
+| `D` | Theme: Toggle Light / Dark |
 | `?` | Preview: Keyboard Shortcuts |
 
 ## Markdown syntax

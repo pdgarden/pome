@@ -43,7 +43,7 @@ pub enum Kind {
     Extensions,
 }
 
-/// The color themes (EDITOR_SPEC §10), in the order `theme.cycle` steps through.
+/// The color themes (EDITOR_SPEC §10), as in the frontend (`theme.ts`).
 pub const THEMES: &[&str] = &[
     "system",
     "github-light",

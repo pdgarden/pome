@@ -1,16 +1,20 @@
 import { describe, expect, it } from 'vitest';
-import { nextTheme, resolveTheme, THEMES, type ThemeName } from '../src/theme';
+import { otherSide, resolveTheme } from '../src/theme';
 import { forcedMedia } from './theme';
 
 describe('theme', () => {
-  it('cycles through the list in order, back to system', () => {
-    const seen: ThemeName[] = [];
-    let t: ThemeName = 'system';
-    for (let i = 0; i <= THEMES.length; i++) {
-      seen.push(t);
-      t = nextTheme(t);
-    }
-    expect(seen).toEqual([...THEMES, 'system']);
+  it('light / dark within the family, from system the side not shown', () => {
+    for (const [from, to] of [
+      ['github-light', 'github-dark'],
+      ['solarized-dark', 'solarized-light'],
+      ['catppuccin-latte', 'catppuccin-mocha'],
+      ['catppuccin-mocha', 'catppuccin-latte'],
+      ['flexoki-dark', 'flexoki-light'],
+      ['gruvbox-light', 'gruvbox-dark'],
+    ] as const)
+      for (const osDark of [true, false]) expect(otherSide(from, osDark)).toBe(to);
+    expect(otherSide('system', true)).toBe('github-light');
+    expect(otherSide('system', false)).toBe('github-dark');
   });
 
   it('an entry whose name does not say its side', () => {

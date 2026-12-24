@@ -215,7 +215,7 @@ pub fn model() -> Vec<(&'static str, Vec<Entry>)> {
                 Cmd("view.zoomOut", "Zoom Out"),
                 Cmd("view.zoomReset", "Reset Zoom"),
                 Sep,
-                Cmd("theme.cycle", "Next Color Theme"),
+                Cmd("theme.cycle", "Toggle Light / Dark"),
                 Sep,
                 Cmd("preview.toggleToc", "Preview Table of Contents"),
                 Cmd("preview.toggleMinimap", "Preview Minimap"),

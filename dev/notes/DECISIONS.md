@@ -52,3 +52,6 @@
 - 2026-12-24 · P8 · Code colors of the other themes: highlight.js's base16 roles filled from the definition (`css.ts`), `hljs-solarized.css` dropped · one mapping for every theme
 - 2026-12-24 · P9 · Catppuccin, Flexoki, Gruvbox values checked against their repositories (all MIT); not official: Flexoki's faint shade, one or two steps stronger (comments), and every tint derived · `EDITOR_SPEC.md` §10
 - 2026-12-24 · P9 · Gantt: active and done bars are tints in the new themes · Mermaid writes on them in the text color, unreadable on a full accent (Solarized kept as it was)
+- 2026-12-24 · P10 · The theme list previews on the window 60 ms after the highlight stops moving · a held arrow would restyle everything and redraw each diagram at every row · `EDITOR_SPEC.md` §10
+- 2026-12-24 · P10 · `theme.cycle` = light / dark within the family (id kept); from `system` the side not shown, `system` itself only from the list · stepping through eleven themes is no use; owner · `EDITOR_SPEC.md` §10, `RENDERING_SPEC.md` §3, §16
+- 2026-12-24 · P10 · One command per theme stays, `unlisted`: not in the palette · eleven rows hid "Change Color Theme…"; existing keybindings keep working · `EDITOR_SPEC.md` §10
