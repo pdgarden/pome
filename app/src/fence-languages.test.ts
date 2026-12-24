@@ -1,14 +1,14 @@
-import { ensureSyntaxTree, syntaxTree } from '@codemirror/language';
+import { syntaxTree } from '@codemirror/language';
 import { EditorState } from '@codemirror/state';
 import { describe, expect, it } from 'vitest';
 import { markdownSupport } from './editor';
 import { FENCE_LANGUAGES, fenceLanguage } from './fence-languages';
 import { frontMatterLength } from './front-matter';
+import { parsed } from './test-state';
 
 /** Node names at every position, embedded (mounted) languages included. */
 function names(text: string): Set<string> {
-  const s = EditorState.create({ doc: text, extensions: markdownSupport() });
-  ensureSyntaxTree(s, s.doc.length, 5000);
+  const s = parsed(EditorState.create({ doc: text, extensions: markdownSupport() }));
   const tree = syntaxTree(s);
   const out = new Set<string>();
   for (let pos = 0; pos <= s.doc.length; pos++)
@@ -77,9 +77,8 @@ describe('front matter', () => {
       doc: '+++\ntitle = "x"\n+++\n',
       extensions: markdownSupport(),
     });
-    ensureSyntaxTree(toml, toml.doc.length, 5000);
     // The content is the TOML mode's tree, mounted over the markdown node.
-    const inner = syntaxTree(toml).resolveInner(5, 1);
+    const inner = syntaxTree(parsed(toml)).resolveInner(5, 1);
     expect(inner.name).not.toMatch(/FrontMatter|Paragraph|Document/);
     // Not closed: a thematic break and a paragraph.
     expect(names('---\ntitle: x\n').has('FrontMatter')).toBe(false);

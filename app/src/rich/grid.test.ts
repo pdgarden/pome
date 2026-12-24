@@ -5,13 +5,12 @@
  * grouping, the source fallbacks.
  */
 import { history, undo } from '@codemirror/commands';
-import { ensureSyntaxTree } from '@codemirror/language';
 import { EditorSelection, EditorState, type Transaction } from '@codemirror/state';
 import { describe, expect, it } from 'vitest';
 import { markdownSupport } from '../editor';
 import { selectAllScoped } from '../edit-commands';
 import { editTableAsSource } from '../md-table';
-import { show, st } from '../test-state';
+import { parsed, show, st } from '../test-state';
 import {
   activeGridFrom,
   cellAt,
@@ -40,7 +39,7 @@ import {
 class Host implements Target {
   constructor(public state: EditorState) {}
   dispatch = (tr: Transaction): void => {
-    this.state = tr.state;
+    this.state = parsed(tr.state);
   };
   get text(): string {
     return show(this.state);
@@ -75,8 +74,9 @@ function host(marked: string): Host {
       richGrid(),
     ],
   });
-  ensureSyntaxTree(state, state.doc.length, 5000);
-  return new Host(state);
+  // The grid was looked for in the first, maybe partial, tree: look again
+  // (`filter: false`: the caret stays where the test put it).
+  return new Host(parsed(state).update({ selection: s.selection, filter: false }).state);
 }
 
 /** The grid at `pos` (fails the test if there is none). */

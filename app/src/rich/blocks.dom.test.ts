@@ -5,13 +5,14 @@
  * edit, widget reuse across renders, arrows into a replaced block,
  * large-file gating, inline math and images.
  */
-import { ensureSyntaxTree } from '@codemirror/language';
 import { EditorSelection, EditorState } from '@codemirror/state';
 import { EditorView } from '@codemirror/view';
 import { afterEach, describe, expect, it } from 'vitest';
 import type { Block, ResourceResolver } from '../bridge';
 import { markdownSupport } from '../editor';
+import { parsed } from '../test-state';
 import { applyRender, richExtension } from './index';
+import { blockLinkNavigation } from '../webview-guard';
 import { kindOf, placeBlocks } from './place';
 import { richOptions } from './test-options';
 import type { RichOptions } from './index';
@@ -77,8 +78,7 @@ function richView(doc: string, cursor = 0, o: Partial<RichOptions> = {}): Editor
       richExtension(richOptions({ engines: { math: fakeMath }, ...o })),
     ],
   });
-  ensureSyntaxTree(state, doc.length, 5000);
-  return new EditorView({ state, parent: document.body });
+  return new EditorView({ state: parsed(state), parent: document.body });
 }
 
 const render = (view: EditorView, text = view.state.doc.toString()): void =>
@@ -265,6 +265,39 @@ describe('Rich block widgets (Rich §5)', () => {
     view.destroy();
   });
 
+  it('a click on a linked image (README badge) never navigates; `Mod+Click` follows it', () => {
+    const doc = '<p><a href="https://x.org"><img alt="b"></a></p>\n\nend';
+    const followed: string[] = [];
+    const view = richView(doc, doc.length, { followHref: (_v, href) => followed.push(href) });
+    blockLinkNavigation(view.dom);
+    applyRender(view, doc, [{ key: 'b1', line: 1, end: 1, html: doc.split('\n')[0] ?? '' }], res);
+    const img = widgets(view)[0]?.querySelector('a[href] img');
+    expect(img).toBeTruthy();
+    for (const metaKey of [false, true]) {
+      const init = { button: 0, detail: 1, bubbles: true, cancelable: true, metaKey };
+      img?.dispatchEvent(new MouseEvent('mousedown', init));
+      const click = new MouseEvent('click', init);
+      img?.dispatchEvent(click);
+      expect(click.defaultPrevented).toBe(true);
+      expect(followed).toEqual(metaKey ? ['https://x.org'] : []);
+    }
+    view.destroy();
+  });
+
+  it('a click on a link inside a shadow root (diagram) never navigates', () => {
+    const box = document.createElement('div');
+    const holder = document.createElement('div');
+    box.append(holder);
+    document.body.append(box);
+    const root = holder.attachShadow({ mode: 'open' });
+    root.innerHTML = '<a href="https://x.org"><b>x</b></a>';
+    blockLinkNavigation(box);
+    const click = new MouseEvent('click', { bubbles: true, cancelable: true, composed: true });
+    root.querySelector('b')?.dispatchEvent(click);
+    expect(click.defaultPrevented).toBe(true);
+    box.remove();
+  });
+
   it('a click on a `<details>` summary toggles it, keeps the cursor, stays open', () => {
     const doc = '<details>\n<summary>More</summary>\n\nBody.\n\n</details>\n\nend';
     const view = richView(doc, doc.length);
@@ -335,6 +368,19 @@ describe('Rich inline math and images (Rich §4)', () => {
 });
 
 describe('Rich HTML blocks (Rich §10 security)', () => {
+  it('holds back remote media, with the action to load them', () => {
+    const doc = '<div><video></video></div>\n\nend';
+    const view = richView(doc, doc.length, { blockRemote: () => true });
+    const html =
+      '<div><video poster="https://x.org/p.png"><source src="https://x.org/v.mp4"></video></div>';
+    applyRender(view, doc, [{ key: 'h', line: 1, end: 1, html }], res);
+    const w = widgets(view)[0];
+    expect(w?.querySelector('[src], [poster]')).toBeNull();
+    const b = w?.querySelector<HTMLElement>('video + .cm-rich-remote');
+    expect(b?.title).toBe('https://x.org/v.mp4');
+    view.destroy();
+  });
+
   it('inserts only the render’s sanitized HTML, never the source', () => {
     const doc = '<div onclick="x()">\n<script>alert(1)</script>\n</div>\n\nend';
     const view = richView(doc, doc.length);

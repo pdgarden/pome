@@ -337,7 +337,7 @@ The preview MUST implement `RENDERING_SPEC.md` fully, with the adaptations of it
 - **Relative resources**: images, and links to local files, resolve against the document's folder through a custom protocol (`pome-file://`), with image / media MIME types for embedding. It serves only files **under the document's folder or the window root** (after resolving symlinks and `..`), and only media / image types for embedding; anything else is refused. Untitled documents resolve against the window root. SVG is served as an image (`<img>`), never inlined, so its scripts never run.
 - **Links in the preview**: `#anchor` scrolls the preview; a local markdown file (relative, absolute or `file:`, with an optional `#anchor`) opens in pome (§4.2; a link to the current file just scrolls); `http(s)` / `mailto` open in the system browser / mail app; any other local file is revealed in Finder / Explorer / the file manager, never opened or executed; other schemes do nothing (toast). The preview never navigates away.
 - **Raw HTML**: rendered, but sanitized on the Rust side (**ammonia**, §8.1): no scripts, no event handlers, no `iframe` / `object` / `embed`, no remote content other than images and media; `data:` URLs only as `<img src>` of PNG / JPEG / GIF / WebP / AVIF (inline base64 images; never SVG, links or other media). Strict CSP on the window and the iframe (`script-src` limited to the app's own bundles).
-- **Remote images** (badges, screenshots in READMEs): setting `preview.remoteImages`: `allow` (default), `block` (placeholder with "Load remote images" in a banner for this document). These are the only network requests the app makes by default (§13.3); they reveal to the image host that the document was opened, as in any browser.
+- **Remote images and media** (badges, screenshots in READMEs; the `src` / `poster` of `<video>`, `<audio>`, their `<source>` and `<track>`): setting `preview.remoteImages`: `allow` (default), `block` (nothing requested; placeholder with "Load remote images", which loads the media too, in a banner for this document, or beside the placeholder in Rich). These are the only network requests the app makes by default (§13.3); they reveal to the image host that the document was opened, as in any browser.
 - **Mermaid** runs with `securityLevel: 'strict'` (no HTML labels, no click handlers / JS in diagrams).
 - **Front matter**: a leading YAML (`---`) or TOML (`+++`) block is not parsed as markdown. It is rendered at the top of the preview as a compact two-column key / value table like GitHub's (nested values shown as inline code), collapsed by default to one line (`title` value if present, else "Front matter"), click to expand; invalid YAML / TOML falls back to a plain code block. Excluded from TOC, find counts and minimap text.
 - **Dialect additions** to `RENDERING_SPEC.md` §1 (GitHub supports them): math in `` $`…`$ `` and in ```` ```math ```` fences; emoji shortcodes (`:tada:`).
@@ -432,7 +432,7 @@ Tested with HTML snapshot tests on a corpus of documents (GFM spec examples, rea
   - digits are matched on the physical key (`Digit1`…), since on AZERTY they need `Shift`;
   - **AltGr**: on Windows / Linux, a `Ctrl+Alt+key` combination that produces a printable character on the current layout is text input, never a shortcut. Default bindings avoid `Ctrl+Alt+<character>` on Windows / Linux (only arrows, `PageUp/Down` and the `Mod+Alt+K` chord prefix use it); users of layouts where `AltGr+K` types a letter (e.g. Hungarian) rebind the prefix;
   - on macOS, `Option+key` without `Cmd` / `Ctrl` types characters (dead keys) and is never a default shortcut, except `Alt+Z`, `Alt+↑/↓` and `Alt+Click`, as in VS Code.
-- **Webview defaults disabled**: the built-in shortcuts of the webviews MUST be disabled so they can't reload or break the app: reload (`F5`, `Mod+R`, `Mod+Shift+R`), print dialog (`Mod+P`), WebView2's own find bar (`Mod+F`), browser zoom (`Mod+wheel`, replaced by the app's UI zoom §13.5), back / forward navigation (`Alt+←/→`, mouse buttons 4 / 5), devtools (except in debug builds), and the default context menu (replaced by the app's).
+- **Webview defaults disabled**: the built-in shortcuts of the webviews MUST be disabled so they can't reload or break the app: reload (`F5`, `Mod+R`, `Mod+Shift+R`), print dialog (`Mod+P`), WebView2's own find bar (`Mod+F`), browser zoom (`Mod+wheel`, replaced by the app's UI zoom §13.5), back / forward navigation (`Alt+←/→`, mouse buttons 4 / 5), devtools (except in debug builds), and the default context menu (replaced by the app's). A window MUST NOT navigate away from the app's own pages: links never load in it (click handler), and the shell refuses any other URL.
 
 ## 13. Performance, reliability, accessibility
 
@@ -495,7 +495,7 @@ Tested with HTML snapshot tests on a corpus of documents (GFM spec examples, rea
 
 ### 13.3 Privacy and network
 
-- Fully offline; no telemetry. No network access except remote images in the preview (§7, can be blocked) and an optional update check (off by default).
+- Fully offline; no telemetry. No network access except the remote images and media of a document (§7, can be blocked) and an optional update check (off by default).
 
 ### 13.4 Testing
 

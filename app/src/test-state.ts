@@ -1,8 +1,19 @@
 /** Test helpers: editor states written with selection markers. */
 import { markdown, markdownLanguage } from '@codemirror/lang-markdown';
 import { history } from '@codemirror/commands';
+import { ensureSyntaxTree } from '@codemirror/language';
 import { EditorSelection, EditorState, type TransactionSpec } from '@codemirror/state';
 import { selectionMemo } from './edit-commands';
+
+/**
+ * `state` with its whole syntax tree. A new state parses for 20 ms at most, so
+ * a busy machine leaves it a partial tree; `ensureSyntaxTree` finishes the
+ * parse, but only a state derived after it shows the result.
+ */
+export function parsed(state: EditorState): EditorState {
+  if (!ensureSyntaxTree(state, state.doc.length, 5000)) throw new Error('parse not finished');
+  return state.update({}).state;
+}
 
 /**
  * A state from text with markers: `¦` a cursor, `«…»` a selection (anchor
@@ -36,7 +47,7 @@ export function st(marked: string, extra: TransactionSpec[] = []): EditorState {
     ],
   });
   for (const spec of extra) state = state.update(spec).state;
-  return state;
+  return parsed(state);
 }
 
 /** The text with the selection markers back in. */

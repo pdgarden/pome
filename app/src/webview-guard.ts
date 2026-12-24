@@ -1,6 +1,7 @@
 /**
  * Disables the webview's built-in shortcuts and gestures (EDITOR_SPEC §12):
- * reload, print, browser find, browser zoom, back / forward, context menu.
+ * reload, print, browser find, browser zoom, back / forward, context menu,
+ * and following links (a page loaded in the window replaces the app).
  *
  * Keys are checked in the bubble phase on `window`, after the editor had its
  * turn: CodeMirror ignores events that are already `defaultPrevented`, so a
@@ -39,11 +40,27 @@ export function isWebviewShortcut(e: KeyLike, mac: boolean): boolean {
   return false;
 }
 
+/**
+ * Links drawn in the shell (the Rich view's HTML blocks) never navigate: a
+ * `mousedown` handler can't stop that, the webview follows them on `click`.
+ */
+export function blockLinkNavigation(target: Window | HTMLElement): void {
+  for (const type of ['click', 'auxclick'] as const) {
+    target.addEventListener(type, (e) => {
+      // The real target: diagrams are in shadow roots, which `e.target` hides.
+      const t = e.composedPath()[0];
+      // `a` without `[href]`: SVG links may use `xlink:href`.
+      if (t instanceof Element && t.closest('a, area')) e.preventDefault();
+    });
+  }
+}
+
 export function installWebviewGuard(target: Window = window): void {
   const mac = isMac();
   target.addEventListener('keydown', (e) => {
     if (!e.defaultPrevented && isWebviewShortcut(e, mac)) e.preventDefault();
   });
+  blockLinkNavigation(target);
   // App context menu comes later (§10); never the browser's.
   target.addEventListener('contextmenu', (e) => e.preventDefault());
   // Mouse buttons 4 / 5 = back / forward.

@@ -43,6 +43,7 @@ const ORDER = [
   'settings-toggles',
   'rich-views',
   'rich-edit',
+  'rich-link',
 ];
 
 requireApp();

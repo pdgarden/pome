@@ -12,13 +12,13 @@ import {
   sizedTable,
 } from './insert-picker';
 import { insertPicker, insertSession, slashMenu, startInsertSession } from './insert-trigger';
-import { show } from './test-state';
+import { parsed, show } from './test-state';
 
 /** A state with the cursor at `¦` (or the end), markdown + front matter, picker on `trigger`. */
 function make(marked: string, trigger = ';;', slash = false): EditorState {
   const at = marked.indexOf('¦');
   const doc = marked.replace('¦', '');
-  return EditorState.create({
+  const state = EditorState.create({
     doc,
     selection: EditorSelection.cursor(at < 0 ? doc.length : at),
     extensions: [
@@ -29,6 +29,7 @@ function make(marked: string, trigger = ';;', slash = false): EditorState {
       slash ? slashMenu.of(true) : [],
     ],
   });
+  return parsed(state);
 }
 
 /** Rich with the slash menu on (RICH_SPEC §7). */
@@ -38,11 +39,12 @@ const rich = (marked: string): EditorState => make(marked, ';;', true);
 function type(state: EditorState, text: string): EditorState {
   for (const ch of text) {
     const head = state.selection.main.head;
-    state = state.update({
+    const tr = state.update({
       changes: { from: head, insert: ch },
       selection: { anchor: head + ch.length },
       userEvent: 'input.type',
-    }).state;
+    });
+    state = parsed(tr.state);
   }
   return state;
 }

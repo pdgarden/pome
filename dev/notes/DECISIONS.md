@@ -26,3 +26,11 @@
 
 - 2026-12-23 · planning · polish phase P4–P7 (→ `0.6.0`) before Windows / Linux; the badge fix waits for it, no `0.5.1` · owner
 - 2026-12-23 · planning · outline panel for Editor and Rich, no minimap in Rich · Rich draws only the visible lines, a minimap needs its own drawing; owner · backlog
+- 2026-12-23 · P4 · Links in the shell never navigate: `click` guard + Rust `on_navigation` allowlist · a click on a README badge in Rich loaded GitHub over the app · `EDITOR_SPEC.md` §12
+- 2026-12-23 · P4 · Find keeps its two `Highlight` objects and changes them in place · WebKit doesn't repaint the ranges of one replaced in, or deleted from, `CSS.highlights` (reproduced in the `.app`)
+- 2026-12-23 · P4 · `preview.remoteImages: "block"` holds back media too, one URL at a time (a local video with a remote poster still plays); the setting keeps its name · `EDITOR_SPEC.md` §7, §13.3
+- 2026-12-23 · P4 · Finder Search: a hidden or unlisted file only when its whole path is typed · read from the disk, the index doesn't hold it · `FINDER_SPEC.md` §4.2
+- 2026-12-23 · P4 · Rich visual harness parses the whole text before measuring (`forceParsing`) · CodeMirror's idle parser stops after 3 s of work without focus, reached under load
+- 2026-12-23 · P4 · Baselines `rich-90-readme-mdv-*` replaced: the committed ones (CI, gate Rich) were themselves captured half parsed (no code colors, last bullets as source) · made locally, CI confirms at the gate PR
+- 2026-12-23 · P4 · Find also repaints the whole article when its marks change (an invisible `background-position`) · WebKit draws a highlight at the line's height but repaints only the text box of a cleared range: strips stayed above and below (owner check)
+- 2026-12-23 · P4 · Tests build editor states through `parsed()` (`test-state.ts`) · a new state parses for 20 ms at most: under load, a partial tree and random failures (30 tests fail with a clock that always cuts it)

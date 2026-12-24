@@ -12,6 +12,7 @@ import { EditorSelection, EditorState } from '@codemirror/state';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { emojiTriggerAt } from './completion';
 import { markdownSupport } from './editor';
+import { parsed } from './test-state';
 
 const TABLE: [string, string][] = [
   ['smile', '😄'],
@@ -37,13 +38,14 @@ function make(marked: string): EditorState {
   const cursors: number[] = [];
   let at = 0;
   for (const p of parts.slice(0, -1)) cursors.push((at += p.length));
-  return EditorState.create({
+  const state = EditorState.create({
     doc,
     selection: cursors.length
       ? EditorSelection.create(cursors.map((c) => EditorSelection.cursor(c)))
       : EditorSelection.cursor(doc.length),
     extensions: [EditorState.allowMultipleSelections.of(true), markdownSupport()],
   });
+  return parsed(state);
 }
 
 /** What the source answers at the cursor: the labels, or `null`. */

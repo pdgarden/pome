@@ -1,6 +1,6 @@
 // Sizes a visual test page to its drawn content (P3): math and Mermaid are
 // drawn after `show` / `load` and change the page's height (Mermaid source
-// text → diagrams, TeX → MathML), and CodeMirror only draws lines near its
+// text → diagrams, TeX → MathML), code colors come with the parsed text, and CodeMirror only draws lines near its
 // viewport (estimated heights elsewhere). So: wait for every block drawn and
 // the fonts, wait for a height equal over two frames, set the viewport to it
 // (up to the cap), and repeat until the viewport already fits.
@@ -31,10 +31,11 @@ export async function sizeToContent(page, { editor = false, root = '' } = {}) {
   throw new Error(`page height not stable after ${ROUNDS} resizes`);
 }
 
-/** Every math / Mermaid block under `root` drawn (or failed). */
+/** The text parsed (Rich), every math / Mermaid block under `root` drawn (or failed). */
 function drawn(root) {
   const q = (sel) => [...document.querySelectorAll(`${root} ${sel}`.trim())];
   return (
+    (!window.pomeRich || window.pomeRich.parsed()) &&
     !document.querySelector('.cm-rich-math-pending') &&
     q('.math[data-math]').every(
       (m) => m.dataset.drawn !== undefined || m.classList.contains('math-error'),

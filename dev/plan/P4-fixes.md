@@ -44,6 +44,10 @@ The bugs come first. A click on a README badge in Rich no longer replaces pome w
 - Preview, `/`: type a word, change it, delete it letter by letter. No leftover highlight.
 - `⌘P`, `⌘U`, the full name of a dot file or an ignored file.
 
+Checked by Claude in the release `.app` (not needed again): find traces before / after (reproduced on 0.5.0, gone now), badge click and middle click, `Cmd+Click` on a badge linking to a local `.md`, `ideas.txt` in Search opened with `Enter`; no request with `"block"` (Playwright WebKit, Preview and Rich); the dev build loads under the guard; the Rich baseline 60 / 60 under load.
+
+Left for the owner: `Cmd+Click` on a badge with a web link (the browser opens), a document with a remote video and `"preview.remoteImages": "block"` (look of the placeholder, then "Load remote images").
+
 ## Notes and pitfalls
 
 - `on_navigation` also sees the iframe: `preview.html`, `about:blank` and `about:srcdoc` must pass. `tauri.localhost` (Windows) is checked for real in 45.

@@ -14,7 +14,7 @@ use crate::open::{self, Opened, Target};
 use crate::resources::ResourceRoots;
 use crate::state::{FolderTabs, Geometry, StateStore};
 use crate::windows::{self, Ask, Choice, Windows};
-use crate::{logs, perf};
+use crate::{links, logs, perf};
 use serde::Serialize;
 use serde_json::Value;
 use std::collections::{HashMap, HashSet};
@@ -521,7 +521,15 @@ fn create_window_with(
     let mut b = WebviewWindowBuilder::new(app, &label, WebviewUrl::App("index.html".into()))
         .title("pome")
         .min_inner_size(480.0, 320.0)
-        .visible(false);
+        .visible(false)
+        .on_navigation(|url| {
+            let ok = links::is_app_page(url, tauri::is_dev());
+            if !ok {
+                // The scheme only: a link target is document content (§13.6).
+                logs::info(&format!("navigation blocked ({}:)", url.scheme()));
+            }
+            ok
+        });
     let g = snapshot
         .window
         .filter(|g| g.width >= 480.0 && g.height >= 320.0)

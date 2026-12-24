@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-import { codeFolding, ensureSyntaxTree, foldable, foldedRanges } from '@codemirror/language';
+import { codeFolding, foldable, foldedRanges } from '@codemirror/language';
 import { EditorState } from '@codemirror/state';
 import { EditorView } from '@codemirror/view';
 import { describe, expect, it } from 'vitest';
@@ -11,13 +11,10 @@ import {
   headingFoldRanges,
   unfoldEverything,
 } from './folding';
+import { parsed } from './test-state';
 
 function state(text: string): EditorState {
-  const s = EditorState.create({ doc: text, extensions: [markdownSupport(), codeFolding()] });
-  ensureSyntaxTree(s, s.doc.length, 5000);
-  // `syntaxTree(state)` (the heading fold service) reads the state's own
-  // tree: derive a state that holds the finished parse.
-  return s.update({}).state;
+  return parsed(EditorState.create({ doc: text, extensions: [markdownSupport(), codeFolding()] }));
 }
 
 /** The fold range starting on line `n`, as `[first line, last line]`. */

@@ -1,8 +1,8 @@
-import { ensureSyntaxTree } from '@codemirror/language';
 import { EditorSelection, EditorState } from '@codemirror/state';
 import type { Decoration } from '@codemirror/view';
 import { describe, expect, it } from 'vitest';
 import { markdownSupport } from '../editor';
+import { parsed } from '../test-state';
 import { richDecorations, touches, LIST_EM } from './decorate';
 
 /** `|` (or `cursor`) marks cursors (removed from the text); none = a cursor at the end. */
@@ -19,8 +19,7 @@ function stateOf(src: string, cursor = '|'): EditorState {
     selection: EditorSelection.create(ranges),
     extensions: [markdownSupport(), EditorState.allowMultipleSelections.of(true)],
   });
-  ensureSyntaxTree(state, doc.length, 5000);
-  return state;
+  return parsed(state);
 }
 
 interface Summary {

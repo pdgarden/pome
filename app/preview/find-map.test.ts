@@ -190,6 +190,61 @@ describe('minimap geometry (RENDERING_SPEC §13)', () => {
   });
 });
 
+describe('find: highlights', () => {
+  /** Runs `test` with a Highlight API of plain sets. */
+  function withHighlights(test: (registry: Map<string, Set<Range>>) => void): void {
+    const names = ['CSS', 'Highlight'] as const;
+    const before = names.map((n) => Object.getOwnPropertyDescriptor(window, n));
+    const registry = new Map<string, Set<Range>>();
+    const stubs = { CSS: { highlights: registry }, Highlight: Set };
+    for (const n of names)
+      Object.defineProperty(window, n, { value: stubs[n], configurable: true, writable: true });
+    try {
+      test(registry);
+    } finally {
+      names.forEach((n, i) => {
+        const d = before[i];
+        Reflect.deleteProperty(window, n);
+        if (d) Object.defineProperty(window, n, d);
+      });
+    }
+  }
+
+  it('changes the same two highlights between queries (WebKit repaints only those)', () => {
+    withHighlights((registry) => {
+      const a = article('<p>the them</p><p>the theme</p>');
+      const find = new Find({ changed: () => undefined });
+      new Page(a, { toast: () => undefined, app: () => undefined }).use(find);
+      const [hit, cur] = [registry.get('mdv-hit'), registry.get('mdv-cur')];
+      const input = document.querySelector('#mdv-find input') as HTMLInputElement;
+      const search = (q: string): string[][] => {
+        input.value = q;
+        const painted = a.style.backgroundPosition;
+        find.search();
+        // The document repainted: a cleared range leaves strips in WebKit.
+        expect(a.style.backgroundPosition).not.toBe(painted);
+        // Never replaced nor deleted.
+        expect(registry.get('mdv-hit')).toBe(hit);
+        expect(registry.get('mdv-cur')).toBe(cur);
+        return [hit, cur].map((h) => [...(h ?? [])].map((r) => r.toString()));
+      };
+      find.open();
+      expect(search('the')).toEqual([['the', 'the', 'the', 'the'], ['the']]);
+      expect(search('them')).toEqual([['them', 'them'], ['them']]);
+      find.step(1);
+      expect([...(cur ?? [])]).toEqual([find.hits[1]]);
+      expect(search('themx')).toEqual([[], []]);
+      expect(search('the')[0]).toHaveLength(4);
+      expect(search('')).toEqual([[], []]);
+      search('the');
+      const painted = a.style.backgroundPosition;
+      find.close();
+      expect([hit?.size, cur?.size]).toEqual([0, 0]);
+      expect(a.style.backgroundPosition).not.toBe(painted);
+    });
+  });
+});
+
 describe('print copy (RENDERING_SPEC §18)', () => {
   it('turns :root selectors into :host for the shadow root', () => {
     expect(hostSelectors(':root{--a:1}')).toBe(':host{--a:1}');

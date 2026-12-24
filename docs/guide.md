@@ -208,7 +208,7 @@ To change them: **pome → Keyboard Shortcuts (JSON)** opens `keybindings.json`,
 | Unsaved changes after a crash | `~/Library/Application Support/dev.pome.app/backups/` |
 | Log | `~/Library/Application Support/dev.pome.app/logs/` (**Help → Open Log Folder**) |
 
-pome makes no network request except loading images from the web that a document shows (setting `"preview.remoteImages": "block"` stops that). **Help → Check for Updates…** opens the Releases page in your browser.
+pome makes no network request except loading the images and media (video, audio) from the web that a document shows (setting `"preview.remoteImages": "block"` stops that). **Help → Check for Updates…** opens the Releases page in your browser.
 
 ## Problems
 
