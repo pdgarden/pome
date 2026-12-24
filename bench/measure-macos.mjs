@@ -4,7 +4,7 @@
 //   node bench/measure-macos.mjs size
 //   node bench/measure-macos.mjs startup <file.md> [--runs 6] [--until 'preview first paint'] [--timeout 60]
 //   node bench/measure-macos.mjs typing  <file.md[:line]> [--keys 500] [--delay 0.06]
-//     [--view split|editor|preview] [--palette '<command title>'] [--rich]
+//     [--view split|editor|preview] [--palette '<command title>'] [--rich] [--outline]
 //     (on a temp HOME whose settings open the file in `--view`, default split,
 //      with `rich.enabled`: the keys never reach a view the user set (32);
 //      `--palette`: runs that palette command before typing; `--rich` =
@@ -203,7 +203,11 @@ async function typing(args) {
   mkdirSync(configDir(home), { recursive: true });
   writeFileSync(
     join(configDir(home), 'settings.json'),
-    JSON.stringify({ defaultView: view, 'rich.enabled': true }),
+    JSON.stringify({
+      defaultView: view,
+      'rich.enabled': true,
+      ...(args.includes('--outline') ? { 'editor.outline': true } : {}), // P7: the panel open
+    }),
   );
   const hlog = new PerfLog(home);
   const run = await launch(resolve(target), [], home);
@@ -256,6 +260,13 @@ end tell`);
   console.log(
     `  ${keyLines.at(-1)?.what ?? 'no key summary in the log (Accessibility permission?)'}`,
   );
+  if (args.includes('--outline'))
+    console.log(
+      `  ${lines
+        .filter((x) => x.what.startsWith('outline ·'))
+        .map((x) => x.what)
+        .join(', ')}`,
+    );
   const renders = lines
     .filter((x) => x.what.startsWith('render #'))
     .map((x) => {

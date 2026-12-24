@@ -205,6 +205,23 @@ pub const DEFS: &[Def] = &[
         description: "Show line numbers in the editor's gutter.",
     },
     Def {
+        key: "editor.outline",
+        kind: Kind::Bool(false),
+        description: "Show the outline on the left of the Editor and Rich: the document's \
+                      headings, the current section marked. Hidden in Zen and in a window \
+                      narrower than 800 px.",
+    },
+    Def {
+        key: "editor.outlineWidth",
+        kind: Kind::Number {
+            min: 180.0,
+            max: 400.0,
+            default: 240.0,
+        },
+        description: "Width of the outline, in px; also set by dragging its right edge. \
+                      Narrower when the window is too small for it.",
+    },
+    Def {
         key: "editor.rulers",
         kind: Kind::Columns,
         description: "Vertical rulers at these columns, e.g. `[80, 100]`.",

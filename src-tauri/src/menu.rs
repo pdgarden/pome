@@ -202,6 +202,7 @@ pub fn model() -> Vec<(&'static str, Vec<Entry>)> {
                 Cmd("view.swapSides", "Swap Editor and Preview"),
                 Cmd("view.toggleOrientation", "Toggle Split Orientation"),
                 Sep,
+                Check("view.toggleOutline", "Outline"),
                 Check("view.toggleScrollSync", "Scroll Sync"),
                 Check("view.toggleWordWrap", "Word Wrap"),
                 Check("view.toggleLineNumbers", "Line Numbers"),

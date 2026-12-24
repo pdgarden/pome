@@ -1,0 +1,142 @@
+/* Outline panel (EDITOR_SPEC §5.6): the Preview's sidebar (`#TOC` in
+   preview/css/mdv.css) on the shell's tokens. Its width is set by `placeOutline`. */
+#outline {
+  position: absolute;
+  inset: 0 auto 0 0;
+  box-sizing: border-box;
+  padding: 24px 12px 24px 16px;
+  overflow-x: hidden;
+  overflow-y: auto;
+  border-right: 1px solid var(--divider);
+  background: var(--bg);
+  color: var(--fg);
+  font-size: 14px;
+  line-height: 1.45;
+  cursor: default;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+#outline[hidden],
+.outline-resize[hidden] {
+  display: none;
+}
+
+/* 6 px to grab, centered on the panel's border (`HIT` in outline-resize.ts). */
+.outline-resize {
+  top: 0;
+  bottom: 0;
+  width: 6px;
+}
+
+/* The panel's own border is the line; the handle shows on hover and drag. */
+.outline-resize:not(:hover, .dragging)::after {
+  background: none;
+}
+
+#outline h2 {
+  margin: 0 0 10px;
+  font-size: 12px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--muted-fg);
+}
+
+#outline p {
+  margin: 0;
+  font-size: 13px;
+  color: var(--muted-fg);
+}
+
+#outline ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+#outline ul ul {
+  margin-left: 12px;
+}
+
+#outline ul ul ul {
+  margin-left: 15px;
+}
+
+#outline div > ul > li + li {
+  margin-top: 6px;
+}
+
+#outline button {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  margin: 0;
+  padding: 3px 10px;
+  overflow: hidden;
+  border: 0;
+  border-left: 2px solid transparent;
+  border-radius: 0;
+  background: none;
+  color: var(--muted-fg);
+  font: inherit;
+  text-align: left;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+#outline div > ul > li > button {
+  font-weight: 500;
+  color: var(--fg);
+}
+
+/* The lines joining a section to its subsections. */
+#outline ul ul li {
+  position: relative;
+  font-size: 13.5px;
+}
+
+#outline ul ul ul li {
+  font-size: 13px;
+}
+
+#outline ul ul button {
+  width: calc(100% + 1px);
+  margin-left: -1px;
+  padding-left: 14px;
+}
+
+#outline ul ul li::before {
+  content: '';
+  position: absolute;
+  inset: 0 auto 0 0;
+  border-left: 1px solid var(--divider);
+}
+
+#outline ul ul li:last-child::before {
+  bottom: auto;
+  height: calc(3px + 0.725em);
+}
+
+#outline ul ul li::after {
+  content: '';
+  position: absolute;
+  top: calc(3px + 0.725em);
+  left: 0;
+  width: 9px;
+  border-top: 1px solid var(--divider);
+}
+
+#outline button:hover {
+  color: var(--fg);
+}
+
+#outline button[aria-current],
+#outline div > ul > li > button[aria-current] {
+  position: relative;
+  z-index: 1;
+  border-left-color: var(--accent);
+  color: var(--accent);
+  font-weight: 600;
+}

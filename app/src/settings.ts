@@ -23,6 +23,9 @@ export interface Settings {
   'editor.wrapColumn': number;
   'editor.headingSizes': boolean;
   'editor.lineNumbers': boolean;
+  'editor.outline': boolean;
+  /** px (180–400). */
+  'editor.outlineWidth': number;
   'editor.rulers': number[];
   'editor.indentGuides': boolean;
   'editor.renderWhitespace': WhitespaceMode;

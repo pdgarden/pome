@@ -124,6 +124,7 @@ release, then the second.
 | `⌥⌘K T` | Theme: Next Color Theme |
 | `⌥Z` | View: Toggle Word Wrap |
 | `⌥⌘K Z` | View: Toggle Zen |
+| `⇧⌘E` | View: Toggle Outline |
 | `⌘=` · `⌘+` | View: Zoom In |
 | `⌘-` | View: Zoom Out |
 | `⌘0` | View: Reset Zoom |

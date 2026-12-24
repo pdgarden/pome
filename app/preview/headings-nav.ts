@@ -6,7 +6,7 @@
  */
 import type { RenderInfo } from '../src/bridge';
 import type { Feature, Page } from './page';
-import { tocHeadings } from './toc';
+import { tocHeadings } from '../src/toc-tree';
 
 const NEXT_BELOW = 30;
 const PREVIOUS_ABOVE = -5;

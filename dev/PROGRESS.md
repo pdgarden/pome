@@ -6,7 +6,7 @@ Living state of the implementation. Start every session with:
 
 ## Next step
 
-**P7 — Outline panel in Editor and Rich** (`dev/plan/P7-outline.md`), on the local branch `feat/phase-9.6` (never pushed, `AGENTS.md` → Git conventions). Phase 10 (Windows & Linux) comes after the Phase 9.6 gate.
+**Review gate Phase 9.6** (→ `0.6.0`): P4–P7 are done, all owner checks passed; the owner uses the app, notes issues in `dev/notes/FEEDBACK.md`. Then the phase is compacted and the history of the local branch `feat/phase-9.6` rewritten on a new one (never pushed without asking, `AGENTS.md` → Git conventions). Phase 10 (Windows & Linux) comes after the Phase 9.6 gate.
 
 ## Sources of truth
 
@@ -78,7 +78,7 @@ Status: `todo` · `in progress` · `done` · `blocked` · `skipped`. Rows of fin
 | P4 | **Phase 9.6**: fixes (links in Rich, find traces, remote media, finder hidden files, visual flake) | `dev/plan/P4-fixes.md` | done (owner check passed) | 2026-12-23 | `fix(app): links, find traces, remote media, finder hidden files (step P4)` |
 | P5 | `Mod+A` by block, front matter comments | `dev/plan/P5-select-block-front-matter.md` | done (owner check passed) | 2026-12-23 | `feat(editor): select all by block, front matter comments (step P5)` |
 | P6 | Recent folders, Reopen Closed Window | `dev/plan/P6-recent-folders.md` | done (owner check passed) | 2026-12-23 | `feat(app): recent folders, reopen closed window (step P6)` |
-| P7 | Outline panel in Editor and Rich | `dev/plan/P7-outline.md` | todo | | |
+| P7 | Outline panel in Editor and Rich | `dev/plan/P7-outline.md` | done (owner check passed) | 2026-12-24 | `feat(editor): outline panel (step P7)` |
 | — | **Review gate Phase 9.6**: owner use, `v0.6.0` | | todo | | |
 | 45–47 | **Phase 10**: Windows & Linux hardening, CI / E2E, packaging (were 37–39) | — | todo | | |
 
@@ -116,6 +116,9 @@ One line each, with the step that should handle it (or `?`). Removed when done.
 
 Newest first. Full logs (with each step's manual checks and numbers): `dev/archive/progress-phases-0-2.md`, `dev/archive/progress-phase-3.md`, `dev/archive/progress-phase-4.md`, `dev/archive/progress-phase-5.md`, `dev/archive/progress-phase-6.md`, `dev/archive/progress-phase-7.md`, `dev/archive/progress-phase-8.md`, `dev/archive/progress-phase-8.5.md`, `dev/archive/progress-phase-9.md`, `dev/archive/progress-phase-9.5.md`.
 
+- 2026-12-24 — P7 fix-up (resizable outline) checked by the owner, happy: P7 closed.
+- 2026-12-24 — P7 owner check passed (zoom viewer checked by Claude); fix-up asked there: the panel's right edge resizes it (`editor.outlineWidth`), real mouse drag in the E2E `outline`.
+- 2026-12-24 — **P7**: outline panel (`Mod+Shift+E`, `editor.outline`) left of Editor and Rich, lazy chunk (`outline.ts`), TOC nesting shared with the Preview (`toc-tree.ts`). New E2E `outline`; `--outline` in the typing bench.
 - 2026-12-24 — P6 owner check passed; no default key for Reopen Closed Window. File → Open Recent with no window open wasn't tested by the owner.
 - 2026-12-24 — P6 fix-up (owner check): `Mod+R` lists the closed folders only; the recent files stay in File → Open Recent and the finder.
 - 2026-12-23 — **P6**: closed folders above the files in `Mod+R` and File → Open Recent, `window.reopenClosed` (palette, Window menu), clearing forgets the folders; same code path as `pome dir/` (`recent.rs`). New E2E `recent-folders`.

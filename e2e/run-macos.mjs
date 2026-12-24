@@ -25,6 +25,7 @@ import { context } from './lib/scenario.mjs';
 const ORDER = [
   'open-save',
   'views',
+  'outline',
   'scroll-sync',
   'external-change',
   'crash-backup',
