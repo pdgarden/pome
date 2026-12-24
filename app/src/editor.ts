@@ -33,7 +33,7 @@ import {
 import { styleTags, tags as t } from '@lezer/highlight';
 import type { MarkdownConfig } from '@lezer/markdown';
 import { offsetAt } from './document';
-import { selectionMemo, wrapInput } from './edit-commands';
+import { selectAllScope, selectionMemo, wrapInput } from './edit-commands';
 import { editorKeymap } from './editor-keys';
 import { followOnModClick, type SourceLink } from './link-at';
 import { navHistory } from './nav-history';
@@ -46,6 +46,7 @@ import { mathBlock } from './math-block';
 import { markdownFolds } from './folding';
 import { indentationExtension, type Indentation } from './indentation';
 import { scrollContext } from './scroll-margin';
+import { blockScope } from './select-block';
 
 export { DEFAULT_DISPLAY };
 
@@ -306,13 +307,17 @@ const signedEmoji: MarkdownConfig = {
  * by pome's (`markdownKeys`, `markdownPaste`).
  */
 export function markdownSupport(): Extension {
-  return markdown({
-    base: markdownLanguage,
-    codeLanguages: FENCE_LANGUAGES,
-    extensions: [frontMatter, mathBlock, markdownFolds, listMarkers, signedEmoji],
-    addKeymap: false,
-    pasteURLAsLink: false,
-  });
+  return [
+    markdown({
+      base: markdownLanguage,
+      codeLanguages: FENCE_LANGUAGES,
+      extensions: [frontMatter, mathBlock, markdownFolds, listMarkers, signedEmoji],
+      addKeymap: false,
+      pasteURLAsLink: false,
+    }),
+    // `low`: after the Rich grid's cell scope.
+    Prec.low(selectAllScope.of(blockScope)),
+  ];
 }
 
 /** CodeMirror's basic setup trimmed to what §5 needs now. */

@@ -44,6 +44,9 @@
   color: var(--muted);
   font-weight: 600;
 }
+.markdown-body details.front-matter .front-matter-comment {
+  color: var(--muted);
+}
 .markdown-body details.front-matter tr {
   border: 0;
   background: none;

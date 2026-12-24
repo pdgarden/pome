@@ -1,0 +1,41 @@
+---
+source: crates/pome-render/tests/corpus.rs
+expression: snapshot_text(&text)
+input_file: crates/pome-render/tests/corpus/21-front-matter-toml-comments.md
+---
+<details class="front-matter" data-src-line="1" data-src-end="9"><summary>C:\dir # 1</summary>
+<table>
+<tbody>
+<tr><th>title</th><td>C:\dir # 1 <span class="front-matter-comment"># literal string</span></td></tr>
+<tr><th>draft</th><td>true <span class="front-matter-comment"># no space needed</span></td></tr>
+<tr><th>quote</th><td>a " # b</td></tr>
+<tr><th>list</th><td><code>[1,2]</code> <span class="front-matter-comment"># a list</span></td></tr>
+<tr><th>extra</th><td><code>{"weight":3}</code></td></tr>
+</tbody>
+</table>
+</details>
+
+<p data-src-line="10" data-src-end="10">Body after TOML front matter with comments.</p>
+----- metadata -----
+{
+  "frontMatter": {
+    "format": "toml",
+    "raw": "title = 'C:\\dir # 1' # literal string\ndraft = true# no space needed\nquote = \"a \\\" # b\"\nlist = [1, 2] # a list\n\n[extra]\nweight = 3 # not shown\n",
+    "lineCount": 9,
+    "data": {
+      "title": "C:\\dir # 1",
+      "draft": true,
+      "quote": "a \" # b",
+      "list": [
+        1,
+        2
+      ],
+      "extra": {
+        "weight": 3
+      }
+    },
+    "error": null
+  },
+  "headings": [],
+  "footnotes": []
+}

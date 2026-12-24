@@ -185,13 +185,14 @@ export const skipOccurrence: StateCommand = ({ state, dispatch }) => {
 };
 
 /**
- * Narrows Select All: the range to select first (a Rich grid cell, RICH_SPEC
- * §6), or `null` for the whole document.
+ * Narrows Select All: the range to select next (a Rich grid cell, RICH_SPEC
+ * §6, then the blocks around it, `select-block.ts`), or `null` to leave it to
+ * the next scope, then the whole document.
  */
 export const selectAllScope =
   Facet.define<(state: EditorState) => { from: number; to: number } | null>();
 
-/** `Mod+A`: a scope's range when one applies (the cell), else the document. */
+/** `Mod+A`: the first scope's range that applies (cell, block), else the document. */
 export const selectAllScoped: StateCommand = ({ state, dispatch }) => {
   for (const scope of state.facet(selectAllScope)) {
     const r = scope(state);

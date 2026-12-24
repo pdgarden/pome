@@ -51,6 +51,12 @@
 - `⌘A` once, twice (three times in a Rich table) in: a code block, an alert, a table, a paragraph.
 - A front matter with `status: draft # to review` and `color: #fff`: open the table in Preview and in Rich. Clear that the muted text is a comment?
 
+Checked by Claude: every level of the table on editor states, the three presses in a Rich table and the open front matter table (Preview, Rich, GitHub light) in Playwright's WebKit. Left for the owner, in the rebuilt `.app`:
+
+- The presses above with the real `⌘A` and from **Edit → Select All**, in Editor and in Rich.
+- `⌘A` then `⌘C` in a code block inside a list: pasted elsewhere, the first line has no indentation, the next ones keep the list's. Right for you?
+- The muted comments in the dark and Solarized themes.
+
 ## Notes and pitfalls
 
 - The scopes are a facet: the general one goes in the editor's extensions, with the cell scope ahead of it. `Mod+A` in a cell that is already selected must reach the table level, which `cellScope` gives up to by returning `null`.

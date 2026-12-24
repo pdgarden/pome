@@ -2,6 +2,7 @@
 //! (`+++`) block is cut off before comrak sees the text, and parsed on its own.
 //! The number of lines it occupied is kept so source positions stay right.
 
+use crate::front_matter_comments::comments;
 use crate::{FrontMatter, FrontMatterFormat};
 use serde_json::{Map, Value};
 
@@ -51,7 +52,7 @@ fn next_line(s: &str) -> (&str, &str) {
     }
 }
 
-fn parse(format: FrontMatterFormat, raw: &str) -> (Option<Value>, Option<String>) {
+pub(crate) fn parse(format: FrontMatterFormat, raw: &str) -> (Option<Value>, Option<String>) {
     let parsed = match format {
         FrontMatterFormat::Yaml => {
             if raw.trim().is_empty() {
@@ -80,7 +81,8 @@ fn parse(format: FrontMatterFormat, raw: &str) -> (Option<Value>, Option<String>
 /// The front matter as the first top-level block of the render (EDITOR_SPEC
 /// §7): a collapsed `<details class="front-matter">` with a key / value table
 /// (keys in source order, nested values as inline code), or the raw text in
-/// `<pre class="front-matter-raw">` when it doesn't parse. Preceded by a
+/// `<pre class="front-matter-raw">` when it doesn't parse. A comment ending a
+/// top-level key's line follows its value. Preceded by a
 /// position marker spanning its source lines, delimiters included.
 pub(crate) fn to_html(fm: &FrontMatter, marker: &str) -> String {
     use std::fmt::Write;
@@ -107,6 +109,7 @@ pub(crate) fn to_html(fm: &FrontMatter, marker: &str) -> String {
     escape(&mut out, summary);
     out.push_str("</summary>");
     if !map.is_empty() {
+        let comments = comments(fm, map);
         out.push_str("\n<table>\n<tbody>\n");
         for (k, v) in map {
             out.push_str("<tr><th>");
@@ -121,6 +124,14 @@ pub(crate) fn to_html(fm: &FrontMatter, marker: &str) -> String {
                     escape(&mut out, &v.to_string());
                     out.push_str("</code>");
                 }
+            }
+            if let Some(comment) = comments.get(k.as_str()) {
+                if !v.is_null() {
+                    out.push(' ');
+                }
+                out.push_str("<span class=\"front-matter-comment\">");
+                escape(&mut out, comment);
+                out.push_str("</span>");
             }
             out.push_str("</td></tr>\n");
         }

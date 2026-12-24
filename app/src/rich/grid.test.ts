@@ -319,13 +319,20 @@ describe('keys in a cell', () => {
     expect(pickedIn(h.state)).toBe(false);
   });
 
-  it('Select All in a cell: its content, then the document', () => {
-    const h = host(at('| 5'));
+  it('Select All in a cell: its content, the table, then the document', () => {
+    const doc = `x\n\n${T3}\n\ny`;
+    const h = host(at('| 5', doc));
     expect(selectAllScoped(h)).toBe(true);
-    expect(h.text).toBe(T3.replace('5', '«5»'));
+    expect(h.text).toBe(doc.replace('5', '«5»'));
     selectAllScoped(h);
-    expect(h.state.selection.main.from).toBe(0);
-    expect(h.state.selection.main.to).toBe(T3.length);
+    expect(h.text).toBe(`x\n\n«${T3}»\n\ny`);
+    expect(activeGridFrom(h.state)).toBeUndefined();
+    selectAllScoped(h);
+    expect(h.text).toBe(`«${doc}»`);
+    // An empty cell has nothing to select: the table at once.
+    const empty = host(`x\n\n${T3.replace('5', '¦')}`);
+    selectAllScoped(empty);
+    expect(empty.text).toBe(`x\n\n«${T3.replace('5', '')}»`);
     const plain = host('a¦b');
     selectAllScoped(plain);
     expect(plain.text).toBe('«ab»');
