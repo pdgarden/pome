@@ -15,7 +15,7 @@ The specs describe the target behavior; this file decides **the order** in which
 - Every step leaves the app building, tests green, and ends with a commit.
 - **The specs stay true**: a decision that changes behavior is made by editing the spec section; `dev/notes/DECISIONS.md` keeps one line on *why*. Which file owns what, and which wins on conflict: `dev/PROGRESS.md` → "Sources of truth".
 - **Review gates**: each phase ends with an owner review of the running app (listed in `dev/PROGRESS.md`); fixes from it come before the next phase.
-- **Briefs are written one phase ahead**: `dev/plan/01`–`36` exist (all frozen); Phase 8.5 briefs `P1`–`P3` too; Phase 9 briefs `F1`–`F4` too; Phase 9.5 briefs `37`–`44` too; Phase 9.6 briefs `P4`–`P10` are written. The briefs for a phase are written (from `dev/plan/_TEMPLATE.md`) when it starts, using `dev/notes/DECISIONS.md` (+ `dev/notes/decisions/`), `dev/notes/MEASUREMENTS.md`, `dev/notes/FEEDBACK.md` and the open follow-ups in `dev/PROGRESS.md`, so they don't go stale.
+- **Briefs are written one phase ahead**: `dev/plan/01`–`36` exist (all frozen); Phase 8.5 briefs `P1`–`P3` too; Phase 9 briefs `F1`–`F4` too; Phase 9.5 briefs `37`–`44` too; Phase 9.6 briefs `P4`–`P10` too. The briefs for a phase are written (from `dev/plan/_TEMPLATE.md`) when it starts, using `dev/notes/DECISIONS.md` (+ `dev/notes/decisions/`), `dev/notes/MEASUREMENTS.md`, `dev/notes/FEEDBACK.md` and the open follow-ups in `dev/PROGRESS.md`, so they don't go stale.
 
 ## Tech baseline (fixed in step 01)
 
@@ -31,9 +31,9 @@ The specs describe the target behavior; this file decides **the order** in which
 
 `→` = depends on. Size: S ≈ half a session, M ≈ one session, L ≈ may need two.
 
-### Phases 0–9.5 — done (steps 01–44, P1–P3, F1–F4)
+### Phases 0–9.6 — done (steps 01–44, P1–P10, F1–F4)
 
-Full step tables: `dev/archive/plan-phases-0-2.md`, `dev/archive/plan-phase-3.md`, `dev/archive/plan-phase-4.md`, `dev/archive/plan-phase-5.md`, `dev/archive/plan-phase-6.md`, `dev/archive/plan-phase-7.md`, `dev/archive/plan-phase-8.md`, `dev/archive/plan-phase-8.5.md`, `dev/archive/plan-phase-9.md`, `dev/archive/plan-phase-9.5.md`. What was built: `dev/PROGRESS.md` → Log.
+Full step tables: `dev/archive/plan-phases-0-2.md`, `dev/archive/plan-phase-3.md`, `dev/archive/plan-phase-4.md`, `dev/archive/plan-phase-5.md`, `dev/archive/plan-phase-6.md`, `dev/archive/plan-phase-7.md`, `dev/archive/plan-phase-8.md`, `dev/archive/plan-phase-8.5.md`, `dev/archive/plan-phase-9.md`, `dev/archive/plan-phase-9.5.md`, `dev/archive/plan-phase-9.6.md`. What was built: `dev/PROGRESS.md` → Log.
 
 | Phase | Steps | Result |
 |---|---|---|
@@ -49,20 +49,7 @@ Full step tables: `dev/archive/plan-phases-0-2.md`, `dev/archive/plan-phase-3.md
 | 8.5 — Polish (owner's notes) | P1–P3 | tab / window keys `Mod+1`–`4`, window bar, selection info, auto save delay; one color theme list (breaking, migrated), emoji popup; visual flake fixed → **✅ `v0.3.0`** |
 | 9 — Finder (`FINDER_SPEC.md`) | F1–F4 | one popup to find, browse, preview, open and create files (replaces Quick Open), Browse / Search modes, `.pomeignore` + `pome --suggest-ignore` → **✅ `v0.4.0`** |
 | 9.5 — Settings (`EDITOR_SPEC.md` §11) | 37–44 | squiggles, hover and better completion in `settings.json` / `keybindings.json`, Change Setting quick pick, default settings tab, modified / reset, common toggles; no form page (owner) → **✅ `v0.5.0`** |
-
-### Phase 9.6 — Polish (owner's notes) → `0.6.0`
-
-Scoped with the owner on 2026-12-23 (`dev/notes/FEEDBACK.md`). One local branch, `feat/phase-9.6`.
-
-| # | Step | Spec | Size |
-|---|---|---|---|
-| P4 | **Fixes**: a link never replaces the app (Rich badges), find traces in the Preview, remote media blocked with images, finder Search finds a hidden file typed in full, flaky Rich baseline | E §7, §12; R §15; F §4 | M–L |
-| P5 | **`Mod+A` by block, front matter comments** | E §5.1, §7; Rich §6 | M |
-| P6 | **Recent folders**: closed windows reopened with their tabs from Open Recent (→ none) | E §4.1, §4.2, §11 | M |
-| P7 | **Outline panel** in Editor and Rich | E §5.6; R §6 | M |
-| P8 | **One definition per color theme** (refactor, nothing changes on screen) | E §10; R §3 | M |
-| P9 | **Catppuccin, Flexoki, Gruvbox**, light and dark (→ P8) | E §10; R §3 | M |
-| P10 | **Theme picker** with live preview, light / dark toggle (→ P9) | E §10; R §16 | S–M |
+| 9.6 — Polish (owner's notes) | P4–P10 | fixes (links in Rich, find traces, remote media, hidden files in the finder), `Mod+A` by block, front matter comments, recent folders + Reopen Closed Window, outline panel, one definition per color theme, Catppuccin / Flexoki / Gruvbox, theme picker with live preview → `v0.6.0` |
 
 ### Phase 10 — Windows & Linux
 
