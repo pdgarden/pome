@@ -125,7 +125,7 @@ import { ScrollSync } from './scroll-sync';
 import { StatusBar, VIEW_LABELS } from './statusbar';
 import { selectionInfo, selectionText } from './selection-info';
 import { stepWindow, type WindowItem } from './window-bar';
-import { THEME_COMMAND, THEME_LABEL, THEMES, Theme, nextTheme, type ThemeName } from './theme';
+import { THEMES, Theme, nextTheme, themeCommand, themeLabel, type ThemeName } from './theme';
 import { ProblemToast, Toasts } from './toast';
 import { ViewSwitcher } from './view-switch';
 import { Views } from './views';
@@ -735,10 +735,12 @@ function registerCommands(): void {
     setTheme(nextTheme(theme.name));
     // From the preview (`d`, toolbar): confirmed there like its other toggles.
     if (views?.focused === 'preview')
-      curPreview()?.page()?.toast(`Theme: ${THEME_LABEL[theme.name]}`);
+      curPreview()
+        ?.page()
+        ?.toast(`Theme: ${themeLabel(theme.name)}`);
   });
   r('theme.choose', 'Theme: Choose Color Theme…', () => void chooseTheme());
-  for (const t of THEMES) r(THEME_COMMAND[t], `Theme: ${THEME_LABEL[t]}`, () => setTheme(t));
+  for (const t of THEMES) r(themeCommand(t), `Theme: ${themeLabel(t)}`, () => setTheme(t));
   r(
     'file.editAnyway',
     'File: Edit Anyway (Leave Read-Only)',
@@ -925,7 +927,7 @@ async function chooseTheme(): Promise<void> {
   const current = theme.name;
   const choice = await quickPick(
     THEMES.map((t) => ({
-      label: THEME_LABEL[t],
+      label: themeLabel(t),
       description: t === 'system' ? 'GitHub, following the OS' : undefined,
       value: t,
     })),

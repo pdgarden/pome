@@ -30,6 +30,7 @@ import type { DrawEnv } from './hydrate';
 import { ImageWidget, imageSource, MathWidget } from './inline-widgets';
 import { placeBlocks } from './place';
 import './rich.css';
+import '../themes/rich.gen.css';
 
 export { createRichRender, type RichRender } from './render';
 import { createRichRender, type RichRender } from './render';

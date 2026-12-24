@@ -29,6 +29,7 @@ Rust needs `~/.cargo/env` in the shell (`source ~/.cargo/env` if `cargo` isn't f
 | Visual baselines | `npm run visual` (Playwright WebKit, preview × corpus × themes) · `npm run visual:update`, then review the PNG diff (CI's `visual` job is the reference: `update-visual` dispatch) |
 | Benchmarks | `npm run bench` (criterion, `pome-render`) |
 | Render snapshots | `INSTA_UPDATE=always cargo test -p pome-render --test corpus`, then review the `.snap` diff in git (corpus in `crates/pome-render/tests/corpus/`) |
+| Theme stylesheets | `npm run gen:themes` after changing `app/src/themes/` (colors in `colors.ts`; writes the `*.gen.css`; a test fails when stale) |
 | Settings schema fixture | `UPDATE_SCHEMA=1 cargo test -p pome schema_file` after changing `DEFS` (`src-tauri/tests/settings-schema.json`; a test fails when stale) |
 | Render a file (debug) | `cargo run -p pome-render --example render -- file.md` (JSON) |
 | Release checks (CSP, no remote URL in `dist/`) | `npm run build && node scripts/check-release.mjs` |

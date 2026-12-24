@@ -20,11 +20,12 @@
 import { Lru } from '../src/lru';
 import type { Feature, Page } from './page';
 import type { Appearance, Palette } from '../src/theme';
+import type { CustomPalette } from '../src/themes/colors';
 
 export const MERMAID_CACHE_SIZE = 100;
 
-/** Mermaid's `default` / `dark`, or its `base` theme with Solarized variables (`mermaid-engine.ts`). */
-export type MermaidTheme = 'default' | 'dark' | 'solarized-light' | 'solarized-dark';
+/** Mermaid's `default` / `dark` (GitHub), or its `base` theme with a theme's colors (`src/themes/mermaid.ts`). */
+export type MermaidTheme = 'default' | 'dark' | `${CustomPalette}-${Appearance}`;
 
 /** What the feature needs from Mermaid (a fake in tests). Rejects on a diagram error. */
 export interface MermaidEngine {
@@ -38,7 +39,7 @@ export function mermaidEngine(): () => Promise<MermaidEngine> {
 }
 
 export const themeFor = (a: Appearance, p: Palette = 'github'): MermaidTheme =>
-  p === 'solarized' ? `solarized-${a}` : a === 'dark' ? 'dark' : 'default';
+  p !== 'github' ? `${p}-${a}` : a === 'dark' ? 'dark' : 'default';
 
 type Result = { svg: string } | { error: string };
 

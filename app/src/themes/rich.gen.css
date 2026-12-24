@@ -1,0 +1,21 @@
+/* Generated from app/src/themes/colors.ts by `npm run gen:themes`: do not edit. */
+:root[data-palette='solarized'][data-theme='light'] .cm-rich {
+  --rich-fg: #073642;
+  --rich-muted: #586e75;
+  --rich-link: #268bd2;
+  --rich-border: #ddd6c1;
+  --rich-border-muted: rgba(221, 214, 193, 0.7);
+  --rich-code-bg: rgba(147, 161, 161, 0.22);
+  --rich-block-bg: #eee8d5;
+  --rich-code-line-bg: rgba(193, 190, 171, 0.25);
+}
+:root[data-palette='solarized'][data-theme='dark'] .cm-rich {
+  --rich-fg: #93a1a1;
+  --rich-muted: #839496;
+  --rich-link: #268bd2;
+  --rich-border: #1c4752;
+  --rich-border-muted: rgba(28, 71, 82, 0.7);
+  --rich-code-bg: rgba(147, 161, 161, 0.16);
+  --rich-block-bg: #073642;
+  --rich-code-line-bg: rgba(28, 87, 102, 0.25);
+}

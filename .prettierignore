@@ -8,3 +8,4 @@ package-lock.json
 app/preview/css
 crates/pome-render/tests/blocks/ranges.json
 src-tauri/tests/settings-schema.json
+*.gen.css

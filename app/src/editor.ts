@@ -117,8 +117,8 @@ const theme = EditorView.theme({
 });
 
 /**
- * Syntax colors (§10) through the shell's CSS variables (`shell.css`, GitHub
- * or Solarized, light or dark): a theme or palette switch only changes
+ * Syntax colors (§10) through the shell's CSS variables (`shell.css`,
+ * `themes/shell.gen.css`): a theme or palette switch only changes
  * `<html data-theme data-palette>`, no editor reconfiguration.
  */
 const highlight = HighlightStyle.define([

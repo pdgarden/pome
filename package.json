@@ -22,6 +22,7 @@
     "visual:update": "playwright test -c e2e/visual/playwright.config.mjs --update-snapshots",
     "set-version": "node scripts/version.mjs",
     "release:prepare": "node scripts/release.mjs prepare",
+    "gen:themes": "UPDATE_THEMES=1 vitest run app/src/themes/themes.test.ts",
     "docs:shortcuts": "UPDATE_DOCS=1 vitest run app/src/shortcuts-sheet.test.ts"
   },
   "dependencies": {
