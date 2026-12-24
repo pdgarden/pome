@@ -2,6 +2,32 @@
 
 All notable changes to pome. Versions follow [SemVer](https://semver.org); release candidates are tagged `vX.Y.Z-rc.N`. Sections after the first are generated from the commit log by `npm run release:prepare` (git-cliff), then edited.
 
+## 0.6.0 — 2026-12-24
+
+An outline panel, six more color themes and a theme picker, recent folders. macOS only (12+, universal). Not notarized: see [First open](docs/guide.md#first-open).
+
+### Features
+
+- **Outline** (`⇧⌘E`): the document's headings on the left of the Editor and Rich, the section you are in marked; click one to go there, drag the panel's edge to resize it. See [Views](docs/guide.md#views).
+- **Color themes**: Catppuccin (Latte, Mocha), Flexoki and Gruvbox, light and dark, diagrams and code included.
+- **Change Color Theme…**: the window takes each theme as you move through the list; `Return` keeps it, `Esc` goes back to yours.
+- **Reopen a closed window** with its tabs: `⌘R` lists the folders closed last, **Window → Reopen Closed Window** takes the last one.
+- **Select by block**: `⌘A` selects the code block, math block, front matter, table, quote, alert or `<details>` around the cursor first, then the document.
+- **Front matter comments** are shown in grey next to their value.
+
+### Changed
+
+- `⌥⌘K` `T` (or `D` in the preview) switches between the light and the dark side of your theme, instead of going to the next theme.
+- `⌘R` lists folders only; recent files are in the finder and in **File → Open Recent**.
+- The palette has one entry for color themes; a key bound to a single theme still works.
+- `"preview.remoteImages": "block"` also stops video and audio from the web.
+
+### Fixes
+
+- Clicking an image that links to a web page, in Rich, no longer replaces the app with that page.
+- Find in the preview no longer leaves traces of earlier matches.
+- The finder's search finds a hidden file when its whole path is typed.
+
 ## 0.5.0 — 2026-12-21
 
 Settings: easier to edit in `settings.json`, or changed from a list. macOS only (12+, universal). Not notarized: see [First open](docs/guide.md#first-open).
