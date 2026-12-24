@@ -15,7 +15,7 @@ The specs describe the target behavior; this file decides **the order** in which
 - Every step leaves the app building, tests green, and ends with a commit.
 - **The specs stay true**: a decision that changes behavior is made by editing the spec section; `dev/notes/DECISIONS.md` keeps one line on *why*. Which file owns what, and which wins on conflict: `dev/PROGRESS.md` → "Sources of truth".
 - **Review gates**: each phase ends with an owner review of the running app (listed in `dev/PROGRESS.md`); fixes from it come before the next phase.
-- **Briefs are written one phase ahead**: `dev/plan/01`–`36` exist (all frozen); Phase 8.5 briefs `P1`–`P3` too; Phase 9 briefs `F1`–`F4` too; Phase 9.5 briefs `37`–`44` too; Phase 9.6 briefs `P4`–`P7` are written. The briefs for a phase are written (from `dev/plan/_TEMPLATE.md`) when it starts, using `dev/notes/DECISIONS.md` (+ `dev/notes/decisions/`), `dev/notes/MEASUREMENTS.md`, `dev/notes/FEEDBACK.md` and the open follow-ups in `dev/PROGRESS.md`, so they don't go stale.
+- **Briefs are written one phase ahead**: `dev/plan/01`–`36` exist (all frozen); Phase 8.5 briefs `P1`–`P3` too; Phase 9 briefs `F1`–`F4` too; Phase 9.5 briefs `37`–`44` too; Phase 9.6 briefs `P4`–`P10` are written. The briefs for a phase are written (from `dev/plan/_TEMPLATE.md`) when it starts, using `dev/notes/DECISIONS.md` (+ `dev/notes/decisions/`), `dev/notes/MEASUREMENTS.md`, `dev/notes/FEEDBACK.md` and the open follow-ups in `dev/PROGRESS.md`, so they don't go stale.
 
 ## Tech baseline (fixed in step 01)
 
@@ -60,6 +60,9 @@ Scoped with the owner on 2026-12-23 (`dev/notes/FEEDBACK.md`). One local branch,
 | P5 | **`Mod+A` by block, front matter comments** | E §5.1, §7; Rich §6 | M |
 | P6 | **Recent folders**: closed windows reopened with their tabs from Open Recent (→ none) | E §4.1, §4.2, §11 | M |
 | P7 | **Outline panel** in Editor and Rich | E §5.6; R §6 | M |
+| P8 | **One definition per color theme** (refactor, nothing changes on screen) | E §10; R §3 | M |
+| P9 | **Catppuccin, Flexoki, Gruvbox**, light and dark (→ P8) | E §10; R §3 | M |
+| P10 | **Theme picker** with live preview, light / dark toggle (→ P9) | E §10; R §16 | S–M |
 
 ### Phase 10 — Windows & Linux
 
