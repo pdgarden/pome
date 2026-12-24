@@ -1,9 +1,12 @@
 /** Select All by block (P5, EDITOR_SPEC §5.1): each level, nesting, edges. */
+import { syntaxTree } from '@codemirror/language';
 import { EditorSelection, EditorState, type Transaction } from '@codemirror/state';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { selectAllScoped } from './edit-commands';
 import { markdownSupport } from './editor';
-import { parsed, show, st } from './test-state';
+import { parsed, show, st, stopClock } from './test-state';
+
+stopClock();
 
 function state(marked: string): EditorState {
   const s = st(marked);
@@ -14,6 +17,20 @@ function state(marked: string): EditorState {
       extensions: [EditorState.allowMultipleSelections.of(true), markdownSupport()],
     }),
   );
+}
+
+/** A state whose parse stopped early (its time ran out), the clock stopped again after it. */
+function cutState(doc: string, cursor: number): EditorState {
+  let now = Date.now();
+  vi.mocked(Date.now).mockImplementation(() => (now += 25));
+  const s = EditorState.create({
+    doc,
+    selection: EditorSelection.cursor(cursor),
+    extensions: [markdownSupport()],
+  });
+  vi.mocked(Date.now).mockReturnValue(now);
+  expect(syntaxTree(s).length).toBeLessThan(doc.length / 2);
+  return s;
 }
 
 /** What `n` presses select, one after the other (`ALL`: the document). */
@@ -143,11 +160,7 @@ describe('Select All by block', () => {
     it('an end past the parsed part of the document', () => {
       const body = Array.from({ length: 5_000 }, (_, i) => `line ${i}\n`).join('\n');
       const d = `<details>\n\n${body}\n</details>`;
-      let s = EditorState.create({
-        doc: `${d}\n\nafter`,
-        selection: EditorSelection.cursor(14),
-        extensions: [markdownSupport()],
-      });
+      let s = cutState(`${d}\n\nafter`, 14);
       selectAllScoped({ state: s, dispatch: (tr) => (s = tr.state) });
       expect(s.sliceDoc(s.selection.main.from, s.selection.main.to)).toBe(d);
     });
@@ -188,11 +201,7 @@ describe('Select All by block', () => {
   it('a block longer than the parsed part of the document', () => {
     const body = Array.from({ length: 20_000 }, (_, i) => `> line ${i}`).join('\n');
     const doc = `text\n\n${body}\n\nafter`;
-    let s = EditorState.create({
-      doc,
-      selection: EditorSelection.cursor(10),
-      extensions: [markdownSupport()],
-    });
+    let s = cutState(doc, 10);
     selectAllScoped({ state: s, dispatch: (tr) => (s = tr.state) });
     expect(s.sliceDoc(s.selection.main.from, s.selection.main.to)).toBe(body);
     expect(show(state('a¦'))).toBe('a¦');

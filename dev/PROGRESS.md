@@ -106,13 +106,13 @@ One line each, with the step that should handle it (or `?`). Removed when done.
 - Fence grammars: ~45 languages in the editor (hand list), the rest plain (preview has all 193) → add on request.
 - Main bundle 716 KB (+23.7 in 20, +28 in 21 vs ~10 target): `StreamLanguage` (~8 KB) rides in `@codemirror/language`; dropping legacy modes (shell, TOML…) or lazy palette-only table / list ops (~4 KB) would trim it; startup A/B shows no regression → `?`.
 - `pome` with no app running but another pome of the same bundle id open (an old build, a dev `POME_INSTANCE`): `open -a` activates that one and the command times out → not seen in 31; watch (remove old `.app` copies when installing the rc).
-- `select-block.test.ts` "an end past the parsed part of the document" failed once with a cargo build running alongside, passed since (the command's own parse budget runs out under load?) → watch.
 - Once in step 06, `rou` appeared at the top of a file during scripted key tests; never reproduced → watch.
 
 ## Log
 
 Newest first. Full logs (with each step's manual checks and numbers): `dev/archive/progress-phases-0-2.md`, `dev/archive/progress-phase-3.md`, `dev/archive/progress-phase-4.md`, `dev/archive/progress-phase-5.md`, `dev/archive/progress-phase-6.md`, `dev/archive/progress-phase-7.md`, `dev/archive/progress-phase-8.md`, `dev/archive/progress-phase-8.5.md`, `dev/archive/progress-phase-9.md`, `dev/archive/progress-phase-9.5.md`, `dev/archive/progress-phase-9.6.md`.
 
+- 2026-12-24 — Gate PR: flaky `select-block` test fixed (the parse budget ran out on a busy runner): `stopClock()` in `test-state.ts`, in `md-lists` too, the other suite exposed to it.
 - 2026-12-24 — **Review gate 9.6**: owner used the phase, happy, no notes; phase compacted.
 - **Phase 9.6 — polish (steps P4–P10, 2026-12-23 → 24), owner checks passed.** Links never navigate the window, find highlights repainted whole, remote media held back, hidden files by full path in the finder; `Mod+A` by block (`<details>` too), front matter comments; `Mod+R` lists the closed folders, `window.reopenClosed`; outline panel (`Mod+Shift+E`, resizable) in Editor and Rich; a theme is 16 colors with generated stylesheets, Catppuccin / Flexoki / Gruvbox, Change Color Theme… with live preview, Toggle Light / Dark. Deviations: `Mod+R` has folders only (brief: files too), outline resizable (brief: fixed width). To confirm by CI at the gate PR: visual baselines made locally (`rich-90-readme-mdv`, `20` / `21`, 36 of the new themes). Details: `dev/archive/progress-phase-9.6.md`.
 - 2026-12-22 — README redone around the Rich view (new images in `assets/readme/`), contributor notes moved to `CONTRIBUTING.md`; no version bump.

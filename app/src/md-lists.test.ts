@@ -10,7 +10,9 @@ import {
   unnestListItem,
   withRenumbering,
 } from './md-lists';
-import { show, st } from './test-state';
+import { show, st, stopClock } from './test-state';
+
+stopClock();
 
 function run(cmd: StateCommand, state: EditorState): EditorState {
   let next = state;

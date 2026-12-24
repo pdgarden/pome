@@ -3,6 +3,7 @@ import { markdown, markdownLanguage } from '@codemirror/lang-markdown';
 import { history } from '@codemirror/commands';
 import { ensureSyntaxTree } from '@codemirror/language';
 import { EditorSelection, EditorState, type TransactionSpec } from '@codemirror/state';
+import { afterEach, beforeEach, vi } from 'vitest';
 import { selectionMemo } from './edit-commands';
 
 /**
@@ -13,6 +14,20 @@ import { selectionMemo } from './edit-commands';
 export function parsed(state: EditorState): EditorState {
   if (!ensureSyntaxTree(state, state.doc.length, 5000)) throw new Error('parse not finished');
   return state.update({}).state;
+}
+
+/**
+ * Stops the clock during each test of the file. Commands give the parser a
+ * limited time (100 ms), then do with a partial tree: on a busy machine that
+ * time runs out and the result differs.
+ */
+export function stopClock(): void {
+  beforeEach(() => {
+    vi.spyOn(Date, 'now').mockReturnValue(Date.now());
+  });
+  afterEach(() => {
+    vi.mocked(Date.now).mockRestore();
+  });
 }
 
 /**
