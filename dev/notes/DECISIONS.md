@@ -50,3 +50,5 @@
 - 2026-12-24 · P8 · A theme = 16 colors (`themes/colors.ts`), every token derived (`tokens.ts`), exceptions as `overrides`; stylesheets generated and committed, a test fails when stale · static CSS as before: nothing in the main bundle, no flash; Solarized's values checked equal one by one
 - 2026-12-24 · P8 · GitHub stays the stylesheets' default, not a definition · its colors live in vendored CSS (`github-markdown.css`, highlight.js) and in the media rules `system` needs
 - 2026-12-24 · P8 · Code colors of the other themes: highlight.js's base16 roles filled from the definition (`css.ts`), `hljs-solarized.css` dropped · one mapping for every theme
+- 2026-12-24 · P9 · Catppuccin, Flexoki, Gruvbox values checked against their repositories (all MIT); not official: Flexoki's faint shade, one or two steps stronger (comments), and every tint derived · `EDITOR_SPEC.md` §10
+- 2026-12-24 · P9 · Gantt: active and done bars are tints in the new themes · Mermaid writes on them in the text color, unreadable on a full accent (Solarized kept as it was)

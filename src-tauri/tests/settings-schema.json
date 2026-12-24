@@ -51,19 +51,31 @@
         "github-light",
         "github-dark",
         "solarized-light",
-        "solarized-dark"
+        "solarized-dark",
+        "catppuccin-latte",
+        "catppuccin-mocha",
+        "flexoki-light",
+        "flexoki-dark",
+        "gruvbox-light",
+        "gruvbox-dark"
       ],
       "enumDescriptions": [
         "GitHub light or dark, following the OS",
         "GitHub light",
         "GitHub dark",
         "Solarized light",
-        "Solarized dark"
+        "Solarized dark",
+        "Catppuccin Latte",
+        "Catppuccin Mocha",
+        "Flexoki light",
+        "Flexoki dark",
+        "Gruvbox light",
+        "Gruvbox dark"
       ],
       "default": "system",
       "description": "Color theme of the window, the editor and the preview. `system`: GitHub light or dark, following the OS appearance.",
       "section": "general",
-      "x-expected": "one of \"system\", \"github-light\", \"github-dark\", \"solarized-light\", \"solarized-dark\""
+      "x-expected": "one of \"system\", \"github-light\", \"github-dark\", \"solarized-light\", \"solarized-dark\", \"catppuccin-latte\", \"catppuccin-mocha\", \"flexoki-light\", \"flexoki-dark\", \"gruvbox-light\", \"gruvbox-dark\""
     },
     "defaultView": {
       "type": "string",

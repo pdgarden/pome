@@ -1,23 +1,25 @@
 import { describe, expect, it } from 'vitest';
-import { nextTheme, resolveTheme, type ThemeName } from '../src/theme';
+import { nextTheme, resolveTheme, THEMES, type ThemeName } from '../src/theme';
 import { forcedMedia } from './theme';
 
 describe('theme', () => {
   it('cycles through the list in order, back to system', () => {
     const seen: ThemeName[] = [];
     let t: ThemeName = 'system';
-    for (let i = 0; i < 6; i++) {
+    for (let i = 0; i <= THEMES.length; i++) {
       seen.push(t);
       t = nextTheme(t);
     }
-    expect(seen).toEqual([
-      'system',
-      'github-light',
-      'github-dark',
-      'solarized-light',
-      'solarized-dark',
-      'system',
-    ]);
+    expect(seen).toEqual([...THEMES, 'system']);
+  });
+
+  it('an entry whose name does not say its side', () => {
+    expect(resolveTheme('catppuccin-latte', true)).toEqual({
+      appearance: 'light',
+      palette: 'catppuccin',
+      mode: 'light',
+    });
+    expect(resolveTheme('catppuccin-mocha', false).appearance).toBe('dark');
   });
 
   it('system follows the OS with GitHub, the others ignore it', () => {

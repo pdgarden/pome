@@ -9,7 +9,7 @@
 
 export type Appearance = 'light' | 'dark';
 /** A theme's family: `<html data-palette>`, with colors for each appearance. */
-export type Palette = 'github' | 'solarized';
+export type Palette = 'github' | 'solarized' | 'catppuccin' | 'flexoki' | 'gruvbox';
 
 interface ThemeEntry {
   name: string;
@@ -53,6 +53,48 @@ const FIXED = [
     palette: 'solarized',
     appearance: 'dark',
     command: 'theme.solarizedDark',
+  },
+  {
+    name: 'catppuccin-latte',
+    label: 'Catppuccin Latte',
+    palette: 'catppuccin',
+    appearance: 'light',
+    command: 'theme.catppuccinLatte',
+  },
+  {
+    name: 'catppuccin-mocha',
+    label: 'Catppuccin Mocha',
+    palette: 'catppuccin',
+    appearance: 'dark',
+    command: 'theme.catppuccinMocha',
+  },
+  {
+    name: 'flexoki-light',
+    label: 'Flexoki Light',
+    palette: 'flexoki',
+    appearance: 'light',
+    command: 'theme.flexokiLight',
+  },
+  {
+    name: 'flexoki-dark',
+    label: 'Flexoki Dark',
+    palette: 'flexoki',
+    appearance: 'dark',
+    command: 'theme.flexokiDark',
+  },
+  {
+    name: 'gruvbox-light',
+    label: 'Gruvbox Light',
+    palette: 'gruvbox',
+    appearance: 'light',
+    command: 'theme.gruvboxLight',
+  },
+  {
+    name: 'gruvbox-dark',
+    label: 'Gruvbox Dark',
+    palette: 'gruvbox',
+    appearance: 'dark',
+    command: 'theme.gruvboxDark',
   },
 ] as const satisfies readonly ThemeEntry[];
 

@@ -9,6 +9,7 @@ import { describe, expect, it } from 'vitest';
 import { resolveTheme, THEMES, type Appearance } from '../theme';
 import { COLORS, type CustomPalette, type ThemeColors } from './colors';
 import { stylesheets } from './css';
+import { mermaidVariables } from './mermaid';
 
 const ROOT = resolve(import.meta.dirname, '../../..');
 
@@ -67,9 +68,30 @@ describe('theme colors', () => {
     expect(listed.sort()).toEqual(themes.map(([name]) => name).sort());
   });
 
+  it('the settings allow the same themes (`THEMES` in settings.rs)', () => {
+    const schema = JSON.parse(
+      readFileSync(resolve(ROOT, 'src-tauri/tests/settings-schema.json'), 'utf8'),
+    ) as { properties: { theme: { enum: string[] } } };
+    expect(schema.properties.theme.enum).toEqual(THEMES);
+  });
+
+  it.each(themes)('%s: every color is #rrggbb', (_, c) => {
+    for (const [name, v] of Object.entries(c))
+      if (name !== 'overrides') expect(v, name).toMatch(/^#[0-9a-f]{6}$/);
+  });
+
   it.each(themes)('%s: text and muted text ≥ 4.5:1', (_, c) => {
     expect(contrast(c.fg, c.bg)).toBeGreaterThanOrEqual(4.5);
     expect(contrast(c.muted, c.bg)).toBeGreaterThanOrEqual(4.5);
     expect(contrast(c.fg, c.ui)).toBeGreaterThanOrEqual(4.5);
   });
+
+  it.each(themes.filter(([, , p]) => p !== 'solarized'))(
+    '%s: Mermaid writes readable text on its boxes, notes and tasks',
+    (_, c, palette, a) => {
+      const v = mermaidVariables(palette, a) as Record<string, string>;
+      for (const box of ['mainBkg', 'noteBkgColor', 'activeTaskBkgColor', 'doneTaskBkgColor'])
+        expect(contrast(c.fg, v[box] as string), box).toBeGreaterThanOrEqual(4.5);
+    },
+  );
 });

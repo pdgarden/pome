@@ -26,6 +26,9 @@ export interface MermaidColors {
   /** Text on a colored task or pie slice. */
   onColor: string;
   taskBorder: string;
+  /** Active and done tasks: Mermaid writes on them in the text color. */
+  active: string;
+  done: string;
   activeBorder: string;
   critBorder: string;
 }
@@ -212,7 +215,9 @@ export function themeTokens(c: ThemeColors, appearance: Appearance): ThemeTokens
       note: mix(c.bg, c.yellow, 0.18),
       onColor: c.bg,
       taskBorder: mix(c.blue, '#000000', 0.2),
-      activeBorder: mix(c.cyan, '#000000', 0.2),
+      active: mix(c.bg, c.cyan, 0.3),
+      done: mix(c.bg, c.faint, 0.3),
+      activeBorder: c.cyan,
       critBorder: mix(c.red, '#000000', 0.2),
       ...o.mermaid,
     },

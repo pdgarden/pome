@@ -19,3 +19,63 @@
   --rich-block-bg: #073642;
   --rich-code-line-bg: rgba(28, 87, 102, 0.25);
 }
+:root[data-palette='catppuccin'][data-theme='light'] .cm-rich {
+  --rich-fg: #4c4f69;
+  --rich-muted: #5c5f77;
+  --rich-link: #1e66f5;
+  --rich-border: #ccd0da;
+  --rich-border-muted: rgba(204, 208, 218, 0.7);
+  --rich-code-bg: rgba(76, 79, 105, 0.09);
+  --rich-block-bg: #e6e9ef;
+  --rich-code-line-bg: rgba(203, 209, 221, 0.25);
+}
+:root[data-palette='catppuccin'][data-theme='dark'] .cm-rich {
+  --rich-fg: #cdd6f4;
+  --rich-muted: #a6adc8;
+  --rich-link: #89b4fa;
+  --rich-border: #313244;
+  --rich-border-muted: rgba(49, 50, 68, 0.7);
+  --rich-code-bg: rgba(205, 214, 244, 0.13);
+  --rich-block-bg: #181825;
+  --rich-code-line-bg: rgba(6, 6, 10, 0.25);
+}
+:root[data-palette='flexoki'][data-theme='light'] .cm-rich {
+  --rich-fg: #100f0f;
+  --rich-muted: #6f6e69;
+  --rich-link: #205ea6;
+  --rich-border: #dad8ce;
+  --rich-border-muted: rgba(218, 216, 206, 0.7);
+  --rich-code-bg: rgba(16, 15, 15, 0.09);
+  --rich-block-bg: #f2f0e5;
+  --rich-code-line-bg: rgba(203, 204, 196, 0.25);
+}
+:root[data-palette='flexoki'][data-theme='dark'] .cm-rich {
+  --rich-fg: #cecdc3;
+  --rich-muted: #878580;
+  --rich-link: #4385be;
+  --rich-border: #343331;
+  --rich-border-muted: rgba(52, 51, 49, 0.7);
+  --rich-code-bg: rgba(206, 205, 195, 0.13);
+  --rich-block-bg: #1c1b1a;
+  --rich-code-line-bg: rgba(64, 63, 59, 0.25);
+}
+:root[data-palette='gruvbox'][data-theme='light'] .cm-rich {
+  --rich-fg: #3c3836;
+  --rich-muted: #665c54;
+  --rich-link: #076678;
+  --rich-border: #d5c4a1;
+  --rich-border-muted: rgba(213, 196, 161, 0.7);
+  --rich-code-bg: rgba(60, 56, 54, 0.09);
+  --rich-block-bg: #ebdbb2;
+  --rich-code-line-bg: rgba(187, 153, 115, 0.25);
+}
+:root[data-palette='gruvbox'][data-theme='dark'] .cm-rich {
+  --rich-fg: #ebdbb2;
+  --rich-muted: #a89984;
+  --rich-link: #83a598;
+  --rich-border: #504945;
+  --rich-border-muted: rgba(80, 73, 69, 0.7);
+  --rich-code-bg: rgba(235, 219, 178, 0.13);
+  --rich-block-bg: #3c3836;
+  --rich-code-line-bg: rgba(120, 104, 96, 0.25);
+}

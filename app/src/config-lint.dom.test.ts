@@ -10,6 +10,7 @@ import type { Keybinding } from './keybindings';
 import { commandAt, validateKeybindings, type KeybindingsRules } from './keybindings-lint';
 import { keybindingsLanguage, settingsLanguage, type SettingsSchema } from './settings-editor';
 import { settingAt } from './settings-validate';
+import { THEMES } from './theme';
 
 const schema = JSON.parse(
   readFileSync(resolve('src-tauri/tests/settings-schema.json'), 'utf8'),
@@ -135,7 +136,7 @@ describe('tooltips', () => {
 
   it('an enum: every value with its label', () => {
     const items = [...setting('theme', 'system').querySelectorAll('li')].map((l) => l.textContent);
-    expect(items).toHaveLength(5);
+    expect(items).toHaveLength(THEMES.length);
     expect(items[1]).toBe('"github-light" GitHub light');
   });
 

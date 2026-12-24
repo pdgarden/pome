@@ -58,7 +58,7 @@
       {
         "key": "theme",
         "severity": "error",
-        "message": "\"theme\": expected one of \"system\", \"github-light\", \"github-dark\", \"solarized-light\", \"solarized-dark\", got \"blue\"; using \"system\"",
+        "message": "\"theme\": expected one of \"system\", \"github-light\", \"github-dark\", \"solarized-light\", \"solarized-dark\", \"catppuccin-latte\", \"catppuccin-mocha\", \"flexoki-light\", \"flexoki-dark\", \"gruvbox-light\", \"gruvbox-dark\", got \"blue\"; using \"system\"",
         "at": "\"blue\""
       }
     ]
@@ -70,7 +70,7 @@
       {
         "key": "theme",
         "severity": "error",
-        "message": "\"theme\": expected one of \"system\", \"github-light\", \"github-dark\", \"solarized-light\", \"solarized-dark\", got null; using \"system\"",
+        "message": "\"theme\": expected one of \"system\", \"github-light\", \"github-dark\", \"solarized-light\", \"solarized-dark\", \"catppuccin-latte\", \"catppuccin-mocha\", \"flexoki-light\", \"flexoki-dark\", \"gruvbox-light\", \"gruvbox-dark\", got null; using \"system\"",
         "at": "null"
       }
     ]
@@ -400,7 +400,7 @@
       {
         "key": "theme",
         "severity": "error",
-        "message": "\"theme\": expected one of \"system\", \"github-light\", \"github-dark\", \"solarized-light\", \"solarized-dark\", got \"red\"; using \"system\"",
+        "message": "\"theme\": expected one of \"system\", \"github-light\", \"github-dark\", \"solarized-light\", \"solarized-dark\", \"catppuccin-latte\", \"catppuccin-mocha\", \"flexoki-light\", \"flexoki-dark\", \"gruvbox-light\", \"gruvbox-dark\", got \"red\"; using \"system\"",
         "at": "\"red\""
       }
     ]
@@ -417,7 +417,7 @@
       {
         "key": "theme",
         "severity": "error",
-        "message": "\"theme\": expected one of \"system\", \"github-light\", \"github-dark\", \"solarized-light\", \"solarized-dark\", got 1; using \"system\"",
+        "message": "\"theme\": expected one of \"system\", \"github-light\", \"github-dark\", \"solarized-light\", \"solarized-dark\", \"catppuccin-latte\", \"catppuccin-mocha\", \"flexoki-light\", \"flexoki-dark\", \"gruvbox-light\", \"gruvbox-dark\", got 1; using \"system\"",
         "at": "1"
       },
       {

@@ -13,6 +13,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { settingsCompletions, type Choices, type Font } from './settings-complete';
 import { settingsLanguage, type SettingsSchema } from './settings-editor';
 import { validate } from './settings-validate';
+import { THEMES } from './theme';
 
 const schema = JSON.parse(
   readFileSync(resolve('src-tauri/tests/settings-schema.json'), 'utf8'),
@@ -242,8 +243,8 @@ describe('settings.json: with the keyboard', () => {
     open('{\n  |\n  "tabBar": "auto"\n}\n');
     await type('"theme');
     await enter();
-    expect(shown()).toHaveLength(5);
-    await type('gdark');
+    expect(shown()).toHaveLength(THEMES.length);
+    await type('github-d');
     expect(shown()).toEqual(['github-dark']);
     await enter();
     expect(text()).toBe('{\n  "theme": "github-dark",\n  "tabBar": "auto"\n}\n');

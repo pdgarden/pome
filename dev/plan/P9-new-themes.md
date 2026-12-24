@@ -35,6 +35,8 @@ Six new color themes, chosen by the owner on 2026-12-24 among 26 mockups: Catppu
 - Write for a while in each theme you may use: selection, find highlights and comments readable?
 - A diagram and a code block in the Preview.
 
+Checked by Claude: 36 baselines (Preview and Rich), gantt / pie / sequence diagrams in the six themes. Contrast on the background, official colors kept: Catppuccin Latte orange 2.6, yellow and pink 2.3, green 3.0, cyan 3.3, links 4.3, comments 3.5; Flexoki Light yellow 3.4, comments 3.6; Gruvbox Light yellow 3.3, comments 3.2; Flexoki Dark comments 3.7; Gruvbox Dark comments 4.0. The other colors are at 4.3 or more.
+
 ## Finish
 
 - Spec E §10, R §3; `docs/guide.md`; schema fixture (`UPDATE_SCHEMA=1`); `DECISIONS.md`; `PROGRESS.md`. Commit: `feat(app): Catppuccin, Flexoki and Gruvbox themes (step P9)`. Don't push.

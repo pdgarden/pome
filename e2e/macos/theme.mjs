@@ -1,5 +1,5 @@
 // The color theme list (EDITOR_SPEC §10, P2): `Mod+Alt+K T` steps through
-// system → GitHub light / dark → Solarized light / dark → system, and each
+// the whole list and back to system, and each
 // step writes `theme` to settings.json (comments and other keys kept).
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -11,7 +11,12 @@ export default async function theme(t) {
   const f = t.file('theme.md', '# Theme\n');
   await t.open([f]);
   try {
-    const order = ['github-light', 'github-dark', 'solarized-light', 'solarized-dark', 'system'];
+    const order = [
+      'github-light',
+      'github-dark',
+      ...['solarized-light', 'solarized-dark', 'catppuccin-latte', 'catppuccin-mocha'],
+      ...['flexoki-light', 'flexoki-dark', 'gruvbox-light', 'gruvbox-dark', 'system'],
+    ];
     for (const name of order) {
       const from = t.mark();
       t.keystroke('k', ['command', 'option']);

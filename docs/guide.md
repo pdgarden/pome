@@ -72,7 +72,7 @@ The status bar shows the tab's view: click it for the list of views. Every view 
 
 Front matter shows as a table, folded to its title. A comment after a value is shown in grey: in YAML, `color: #fff` is a comment, so the value is empty; write `color: "#fff"`.
 
-**Themes**: System (GitHub, light or dark as macOS is), GitHub Light, GitHub Dark, Solarized Light, Solarized Dark. **Theme: Choose Color Theme…** in the palette (`⇧⌘P`) lists them; `⌥⌘K` then `T` (or `D` in the preview) goes to the next one.
+**Themes**: System (GitHub, light or dark as macOS is), and a light and a dark side of GitHub, Solarized, Catppuccin (Latte / Mocha), Flexoki and Gruvbox. **Theme: Choose Color Theme…** in the palette (`⇧⌘P`) lists them; `⌥⌘K` then `T` (or `D` in the preview) goes to the next one.
 
 `⌘P` opens the [finder](#finder) on the window's folder, `⌘R` a recent folder. Recent files are in the finder (`⌘P` `⌘U`), and in **File → Open Recent** for every folder.
 
@@ -150,7 +150,7 @@ There are two ways to change a setting: pick it from a list, or edit the file `s
 ```jsonc
 {
   "editor.fontSize": 15,
-  "theme": "solarized-dark", // system, github-light, github-dark, solarized-light, solarized-dark
+  "theme": "solarized-dark", // system, github-light, github-dark, catppuccin-mocha…
   "files.autoSave": "afterDelay", // off, onFocusChange, afterDelay
   "files.autoSaveDelay": 3000, // milliseconds after the last change
 }
