@@ -7,7 +7,7 @@ The specs describe the target behavior; this file decides **the order** in which
 
 - **Progress is tracked in `dev/PROGRESS.md`** (next step, status of every step, log). A session starts with *"Read `dev/PROGRESS.md` and do the next step"*.
 - **Implemented mostly by Claude Code**, one step = one session. Each step has a brief in `dev/plan/NN-*.md`: goal, spec sections, scope in / out, acceptance criteria, tests. Run it with: *"Implement `dev/plan/NN-….md`"*, review the diff, commit.
-- **macOS first.** A short spike measures the risks (§16) on macOS and, functionally, in a Linux ARM VM (UTM). The first release (`0.1.0`, Phase 7) is macOS only; the Rich view comes next (Phase 8, owner), then the finder (Phase 9, owner) and settings (Phase 9.5, owner), Windows / Linux after them (Phase 10). VM timings are not trusted: §13 targets are confirmed on real hardware there.
+- **macOS first.** A short spike measures the risks (§16) on macOS and, functionally, in a Linux ARM VM (UTM). The first release (`0.1.0`, Phase 7) is macOS only; the Rich view comes next (Phase 8, owner), then the finder (Phase 9, owner), settings (Phase 9.5, owner) and a polish phase (Phase 9.6, owner), Windows / Linux after them (Phase 10). VM timings are not trusted: §13 targets are confirmed on real hardware there.
 - **Usable early**: Milestone M1 (end of Phase 1) = `pome file.md` opens an editor + live split preview, saves safely. Used daily from then on, polished afterwards.
 - **Priority after M1** (owner's choice): 1. preview parity with `dev/spec/RENDERING_SPEC.md` → 2. editor ↔ preview sync → 3. editor power features → 4. tabs / windows / CLI polish.
 - **First release scope = required features** (MUST and unqualified ones). SHOULD / MAY items go to the [Backlog](#backlog) and can be pulled in at any time.
@@ -15,7 +15,7 @@ The specs describe the target behavior; this file decides **the order** in which
 - Every step leaves the app building, tests green, and ends with a commit.
 - **The specs stay true**: a decision that changes behavior is made by editing the spec section; `dev/notes/DECISIONS.md` keeps one line on *why*. Which file owns what, and which wins on conflict: `dev/PROGRESS.md` → "Sources of truth".
 - **Review gates**: each phase ends with an owner review of the running app (listed in `dev/PROGRESS.md`); fixes from it come before the next phase.
-- **Briefs are written one phase ahead**: `dev/plan/01`–`36` exist (all frozen); Phase 8.5 briefs `P1`–`P3` too; Phase 9 briefs `F1`–`F4` too; Phase 9.5 briefs `37`–`44` too. The briefs for a phase are written (from `dev/plan/_TEMPLATE.md`) when it starts, using `dev/notes/DECISIONS.md` (+ `dev/notes/decisions/`), `dev/notes/MEASUREMENTS.md`, `dev/notes/FEEDBACK.md` and the open follow-ups in `dev/PROGRESS.md`, so they don't go stale.
+- **Briefs are written one phase ahead**: `dev/plan/01`–`36` exist (all frozen); Phase 8.5 briefs `P1`–`P3` too; Phase 9 briefs `F1`–`F4` too; Phase 9.5 briefs `37`–`44` too; Phase 9.6 briefs `P4`–`P7` are written. The briefs for a phase are written (from `dev/plan/_TEMPLATE.md`) when it starts, using `dev/notes/DECISIONS.md` (+ `dev/notes/decisions/`), `dev/notes/MEASUREMENTS.md`, `dev/notes/FEEDBACK.md` and the open follow-ups in `dev/PROGRESS.md`, so they don't go stale.
 
 ## Tech baseline (fixed in step 01)
 
@@ -50,9 +50,20 @@ Full step tables: `dev/archive/plan-phases-0-2.md`, `dev/archive/plan-phase-3.md
 | 9 — Finder (`FINDER_SPEC.md`) | F1–F4 | one popup to find, browse, preview, open and create files (replaces Quick Open), Browse / Search modes, `.pomeignore` + `pome --suggest-ignore` → **✅ `v0.4.0`** |
 | 9.5 — Settings (`EDITOR_SPEC.md` §11) | 37–44 | squiggles, hover and better completion in `settings.json` / `keybindings.json`, Change Setting quick pick, default settings tab, modified / reset, common toggles; no form page (owner) → **✅ `v0.5.0`** |
 
+### Phase 9.6 — Polish (owner's notes) → `0.6.0`
+
+Scoped with the owner on 2026-12-23 (`dev/notes/FEEDBACK.md`). One local branch, `feat/phase-9.6`.
+
+| # | Step | Spec | Size |
+|---|---|---|---|
+| P4 | **Fixes**: a link never replaces the app (Rich badges), find traces in the Preview, remote media blocked with images, finder Search finds a hidden file typed in full, flaky Rich baseline | E §7, §12; R §15; F §4 | M–L |
+| P5 | **`Mod+A` by block, front matter comments** | E §5.1, §7; Rich §6 | M |
+| P6 | **Recent folders**: closed windows reopened with their tabs from Open Recent (→ none) | E §4.1, §4.2, §11 | M |
+| P7 | **Outline panel** in Editor and Rich | E §5.6; R §6 | M |
+
 ### Phase 10 — Windows & Linux
 
-Was Phase 9 until 2026-12-16, and steps 37–39 until 2026-12-21 (renumbered 45–47 when settings became Phase 9.5; older briefs, decisions and notes still say 37–39). Briefs written after the settings gate. Covers the Rich view, the finder and the settings features on WebView2 / WebKitGTK too.
+Was Phase 9 until 2026-12-16, and steps 37–39 until 2026-12-21 (renumbered 45–47 when settings became Phase 9.5; older briefs, decisions and notes still say 37–39). Briefs written after the Phase 9.6 gate. Covers the Rich view, the finder and the settings features on WebView2 / WebKitGTK too.
 
 | # | Step | Spec | Size |
 |---|---|---|---|
@@ -66,7 +77,6 @@ SHOULD / MAY items, deferred from the first release. Pull any of them into a pha
 
 - ★ Task checkbox click in preview toggles the source (E §7)
 - ★ Hot exit on quit + session restore (E §4.2, §11). Crash backup itself is in step 07.
-- ★ Outline panel in Editor view (E §5.6)
 - Find in files (E §4.3)
 - Diagnostics: broken links / anchors / footnotes, duplicate slugs (E §5.3)
 - Vim mode (E §5.7)
@@ -75,6 +85,7 @@ SHOULD / MAY items, deferred from the first release. Pull any of them into a pha
 - CodeMirror change sets instead of full text above 1 MB (E §8.1)
 - Smart HTML → markdown paste (E §5.3, MAY)
 - Pre-warmed hidden window (E §13.1, MAY)
+- Minimap in Rich (owner, 2026-12-23: the outline is enough for now; Rich only draws the visible lines, so it needs another drawing than the Preview's)
 - Editor minimap, user theme files / custom tokens, portable mode (MAY)
 - User-defined snippets for the insert picker (27)
 - Memory trims (§13, measured in step 16): release the preview after a while in Editor view (≈ 46 MiB); draw Mermaid / Temml in a throwaway iframe so the engines are freed; color code with the Custom Highlight API instead of hljs `<span>`s (≈ 33 MiB on `mixed-2000`)

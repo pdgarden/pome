@@ -22,6 +22,7 @@
 | `dev/notes/decisions/phase-9.md` | gate 8.5, F1–F4, gate 0.4 |
 | `dev/notes/decisions/phase-9.5.md` | 37–44, gate 0.5 |
 
-## Current phase (Phase 10)
+## Current phase (Phase 9.6)
 
-Nothing yet.
+- 2026-12-23 · planning · polish phase P4–P7 (→ `0.6.0`) before Windows / Linux; the badge fix waits for it, no `0.5.1` · owner
+- 2026-12-23 · planning · outline panel for Editor and Rich, no minimap in Rich · Rich draws only the visible lines, a minimap needs its own drawing; owner · backlog
