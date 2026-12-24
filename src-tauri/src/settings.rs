@@ -408,8 +408,8 @@ pub const DEFS: &[Def] = &[
             &["Load them", "Placeholders, and a banner to load them"],
             "allow",
         ),
-        description: "Remote images in the preview (badges, screenshots): `allow` loads them, \
-                      `block` shows placeholders and a banner to load them for this document. \
+        description: "Images, video and audio from the web in a document (badges, screenshots): \
+                      `allow` loads them, `block` shows placeholders and a way to load them. \
                       They are the only network requests pome makes.",
     },
     Def {

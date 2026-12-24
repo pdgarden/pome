@@ -9,9 +9,26 @@
 
 use std::path::{Path, PathBuf};
 use std::process::Command;
+use tauri::Url;
 
 /// Schemes `open_url` hands to the system.
 const SCHEMES: [&str; 3] = ["http", "https", "mailto"];
+
+/// Whether a window (or its preview iframe) may load `url`: the app's own
+/// pages only. A web page would replace the app, with no way back (§7).
+pub fn is_app_page(url: &Url, dev: bool) -> bool {
+    match url.scheme() {
+        "tauri" => true,
+        "about" => matches!(url.path(), "blank" | "srcdoc"),
+        // `tauri.localhost`: Windows; `localhost:1420`: the dev server.
+        "http" | "https" => match url.host_str() {
+            Some("tauri.localhost") => true,
+            Some("localhost") => dev && url.port() == Some(1420),
+            _ => false,
+        },
+        _ => false,
+    }
+}
 
 /// Markdown extensions a link opens in pome (the open dialog's filter, §4.2).
 const MARKDOWN: [&str; 5] = ["md", "markdown", "mdown", "mkd", "mkdn"];
@@ -114,6 +131,21 @@ mod tests {
         assert!(checked_url("/abs/path").is_err());
         assert!(checked_url("https://x.org/a b").is_err());
         assert!(checked_url("https://x.org/\n-a").is_err());
+    }
+
+    #[test]
+    fn app_pages() {
+        let ok = |u: &str, dev| is_app_page(&Url::parse(u).unwrap(), dev);
+        assert!(ok("tauri://localhost/index.html", false));
+        assert!(ok("tauri://localhost/preview.html", false));
+        assert!(ok("http://tauri.localhost/index.html", false));
+        assert!(ok("about:blank", false));
+        assert!(ok("http://localhost:1420/", true));
+        assert!(!ok("http://localhost:1420/", false));
+        assert!(!ok("http://localhost:8080/", true));
+        assert!(!ok("https://github.com/pdgarden/pome", true));
+        assert!(!ok("https://tauri.localhost.evil.org/", false));
+        assert!(!ok("file:///etc/passwd", false));
     }
 
     #[test]

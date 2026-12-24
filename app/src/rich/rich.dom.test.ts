@@ -1,10 +1,11 @@
 // @vitest-environment happy-dom
 import { history, undo } from '@codemirror/commands';
-import { codeFolding, ensureSyntaxTree, foldedRanges } from '@codemirror/language';
+import { codeFolding, foldedRanges } from '@codemirror/language';
 import { EditorSelection, EditorState, type Extension } from '@codemirror/state';
 import { EditorView } from '@codemirror/view';
 import { afterEach, describe, expect, it } from 'vitest';
 import { markdownSupport } from '../editor';
+import { parsed } from '../test-state';
 import { revealAll } from '../editor-display';
 import { richExtension, toggleTaskAt } from './index';
 import { richOptions } from './test-options';
@@ -23,8 +24,7 @@ function richView(doc: string, cursor = doc.length, more: Extension = []): Edito
       more,
     ],
   });
-  ensureSyntaxTree(state, doc.length, 5000);
-  return new EditorView({ state, parent: document.body });
+  return new EditorView({ state: parsed(state), parent: document.body });
 }
 
 describe('Rich extension (RICH_SPEC §4, §5)', () => {

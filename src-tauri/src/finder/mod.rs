@@ -312,7 +312,7 @@ impl Finder {
             self.recent(&filter.rules, recent, current)
         } else {
             self.need_index();
-            self.fuzzy(&filter.rules, query, all, recent)
+            self.fuzzy(&filter, query, all, recent)
         };
         Reply {
             rows,
@@ -421,23 +421,48 @@ impl Finder {
         Rows::Recent { entries }
     }
 
-    fn fuzzy(&self, rules: &Rules, query: &str, all: bool, recent: &[String]) -> Rows {
+    /// The file `query` names in full, from the root, if the rules hide it
+    /// or its type isn't listed (§4.2).
+    fn hidden_file(&self, filter: &Filter, query: &str) -> Option<Entry> {
+        let root = &self.shared.root;
+        let (dir, name) = split_query(query.trim());
+        let dir = normalize(dir).ok()?;
+        // Most queries name no file: only then is the folder read.
+        if name.is_empty() || !to_abs(root, &dir).join(name).is_file() {
+            return None;
+        }
+        let dir = as_on_disk(root, &dir);
+        let folder = Folder::read(filter, root, &dir).ok()?;
+        folder
+            .exact(&filter.rules, root, &dir, name)
+            .filter(|e| e.hidden)
+    }
+
+    fn fuzzy(&self, filter: &Filter, text: &str, all: bool, recent: &[String]) -> Rows {
+        let rules = &filter.rules;
+        let hidden = self.hidden_file(filter, text);
         let ranks: HashMap<String, usize> = recent
             .iter()
             .enumerate()
             .filter_map(|(n, p)| Some((self.rel(p)?, n)))
             .collect();
-        let query = Query::new(query);
+        let query = Query::new(text);
         let mut pool = lock(&self.pool);
         let index = read(&self.shared.index);
         let found = search::search(&index, &mut pool, &query, all, SEARCH_LIMIT, &ranks);
-        let entries = found
+        let mut entries: Vec<Entry> = found
             .into_iter()
             .map(|(f, spans)| Entry {
                 spans,
                 ..Entry::file(f.path.to_string(), rules)
             })
             .collect();
+        if let Some(e) = hidden
+            && !entries.iter().any(|f| f.path == e.path)
+        {
+            entries.insert(0, e);
+            entries.truncate(SEARCH_LIMIT);
+        }
         Rows::Fuzzy { entries }
     }
 
@@ -641,6 +666,58 @@ mod tests {
         // Browsing, nothing typed is the root.
         assert_eq!(paths(&entries(&f, "")), ["notes", "proj"]);
         assert_eq!(paths(&entries(&f, "no")), ["notes"]);
+    }
+
+    #[test]
+    fn a_hidden_file_named_in_full_is_found() {
+        let (_d, r) = root(&[
+            "a.md",
+            "ideas.txt",
+            "tmp/plan.md",
+            "docs/tmp-plan.md",
+            ".x.md",
+        ]);
+        std::fs::write(r.join(".gitignore"), "/tmp/\n").unwrap();
+        let f = ready(&r, Rules::default());
+        for q in [
+            "ideas.txt",
+            "tmp/plan.md",
+            ".x.md",
+            "/ideas.txt",
+            " ideas.txt ",
+        ] {
+            let got = found(&f, q);
+            let path = q.trim().trim_start_matches('/');
+            assert_eq!((got[0].path.as_str(), got[0].hidden), (path, true), "{q}");
+            assert!(f.query(q, true, false, &[], None).create.is_none(), "{q}");
+        }
+        // Part of a name, a folder, outside the root: nothing more than before.
+        for q in [
+            "ideas",
+            "ideas.tx",
+            "plan.md",
+            "tmp/",
+            "tmp",
+            "../ideas.txt",
+        ] {
+            assert!(found(&f, q).iter().all(|e| !e.hidden), "{q}");
+        }
+        // A listed file is an ordinary result.
+        assert_eq!(
+            found(&f, "a.md")
+                .iter()
+                .filter(|e| e.path == "a.md")
+                .count(),
+            1
+        );
+        assert!(!found(&f, "a.md")[0].hidden);
+        // All files lists it already: one row.
+        let Rows::Fuzzy { entries } = f.query("ideas.txt", true, true, &[], None).rows else {
+            panic!()
+        };
+        assert_eq!(paths(&entries), ["ideas.txt"]);
+        let new = f.query("tmp/new.md", true, false, &[], None);
+        assert_eq!(new.create.map(|p| p.path).as_deref(), Some("tmp/new.md"));
     }
 
     #[test]

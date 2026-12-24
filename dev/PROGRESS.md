@@ -6,7 +6,7 @@ Living state of the implementation. Start every session with:
 
 ## Next step
 
-**P4 — Fixes** (`dev/plan/P4-fixes.md`), on the local branch `feat/phase-9.6` (never pushed, `AGENTS.md` → Git conventions). First step of Phase 9.6 (polish → `0.6.0`), once the owner has reviewed the briefs P4–P7. Phase 10 (Windows & Linux) comes after its gate.
+**P5 — `Mod+A` by block, front matter comments** (`dev/plan/P5-select-block-front-matter.md`), on the local branch `feat/phase-9.6` (never pushed, `AGENTS.md` → Git conventions). Phase 10 (Windows & Linux) comes after the Phase 9.6 gate.
 
 ## Sources of truth
 
@@ -75,7 +75,7 @@ Status: `todo` · `in progress` · `done` · `blocked` · `skipped`. Rows of fin
 | — | **Review gate Phase 9**: daily use by the owner, `v0.4.0` | | done | 2026-12-19 | `chore(release): v0.4.0` (#21) |
 | 37–44 | **Phase 9.5**: settings (fixes, schema + validator, squiggles / hover, completion, Change Setting, default settings tab, modified / reset, toggles), owner checks passed | `dev/plan/37`–`44` | done | 2026-12-21 | `feat(settings): common toggles, settings guide (step 44)` |
 | — | **Review gate Phase 9.5**: owner use, `v0.5.0` | | done | 2026-12-22 | `chore(release): v0.5.0` (#24) |
-| P4 | **Phase 9.6**: fixes (links in Rich, find traces, remote media, finder hidden files, visual flake) | `dev/plan/P4-fixes.md` | todo | | |
+| P4 | **Phase 9.6**: fixes (links in Rich, find traces, remote media, finder hidden files, visual flake) | `dev/plan/P4-fixes.md` | done (owner check passed) | 2026-12-23 | `fix(app): links, find traces, remote media, finder hidden files (step P4)` |
 | P5 | `Mod+A` by block, front matter comments | `dev/plan/P5-select-block-front-matter.md` | todo | | |
 | P6 | Recent folders, Reopen Closed Window | `dev/plan/P6-recent-folders.md` | todo | | |
 | P7 | Outline panel in Editor and Rich | `dev/plan/P7-outline.md` | todo | | |
@@ -94,15 +94,11 @@ One line each, with the step that should handle it (or `?`). Removed when done.
 
 - `pome --suggest-ignore` prints nothing on Windows release builds (no console, `windows_subsystem`) → 45.
 - Finder opened on the home folder: `~/Library` fills the index (`~/work` not found by Fuzzy) and keeps the watcher busy (3–69 % CPU) → accepted by the owner, don't fix unless asked.
-- Finder: a hidden file named in full in Fuzzy mode (`ideas.txt`, no `/`) shows nothing, and no create row either; only Browse finds it (§4.1) → P4.
 - Finder: changes inside a linked folder that leads outside the root aren't watched (as Quick Open) → `?`.
 - Possible focus bug: `F6`, `Cmd+P`, `a`, `Esc` right after launch, then `d` did nothing in the preview in 4 of 13 runs, with the Mac in use during some; 0 of 72 with the Mac left alone (F2 screen checks), cause unknown → watch.
 - `measure-macos.mjs startup` times out when the user's `defaultView` is `rich` or `editor` (no preview paint) and leaves its app running: use a temp `HOME` with `"defaultView": "split"`, as `typing` does → `?`.
-- Visual baseline `rich · 90-readme-mdv` fails at times under load (before F2: 2 of 40 runs; after: 9 of 60): captured before parsing ended, code colors and last bullets missing; 22 of 30 at load ~30, 0 of 20 with `--workers=1` once calm → P4.
-- vitest `rich/grid.test.ts` "a picked cell: arrows pick…" failed once in a full run (F2, file untouched), passed 12 / 12 alone; parsing cut short under load? → watch.
 - `Ctrl+PageDown` from a focused preview scrolled it by a page (seen in part 1); not reproduced in 22 with real key events → watch.
 - `settings.json` / `keybindings.json` turned into a symlink (or re-pointed) while pome runs: later changes of the new target are seen only after a restart (watcher resolves the link at launch) → `?`.
-- Remote `<video>` / `<audio>` (and `poster`) load even with `preview.remoteImages: "block"`, which covers images only; the guide and `EDITOR_SPEC.md` §7 / §13.3 say images are the only requests → block them too, P4.
 - Print (WebKit limits): no code block backgrounds, a heading can end a page → accept or revisit after 0.1.
 - Raw HTML can forge `class="code"` / `data-*` (treated as hints only); single-line `$$x$$` renders inline → `?`.
 - Scroll sync maps top-level blocks only (linear inside long lists / tables) → revisit if the owner sees drift.
@@ -120,6 +116,10 @@ One line each, with the step that should handle it (or `?`). Removed when done.
 
 Newest first. Full logs (with each step's manual checks and numbers): `dev/archive/progress-phases-0-2.md`, `dev/archive/progress-phase-3.md`, `dev/archive/progress-phase-4.md`, `dev/archive/progress-phase-5.md`, `dev/archive/progress-phase-6.md`, `dev/archive/progress-phase-7.md`, `dev/archive/progress-phase-8.md`, `dev/archive/progress-phase-8.5.md`, `dev/archive/progress-phase-9.md`, `dev/archive/progress-phase-9.5.md`.
 
+- 2026-12-23 — P4 owner check passed, find highlights included.
+- 2026-12-23 — P4 fix-up (owner check): strips of old find highlights left above / below the words in the Preview: the article is repainted when the marks change.
+- 2026-12-23 — P4 fix-up (owner): flaky `rich/grid` / `rich/decorate` tests: states parsed whole by `parsed()` (`app/src/test-state.ts`), in every suite that reads the syntax tree.
+- 2026-12-23 — **P4**: links never navigate the window (click guard + Rust allowlist), find highlights changed in place (WebKit repaint), remote media held back, hidden file named in full in Search, Rich visual harness waits for the parse. Deviation: the two `rich-90-readme-mdv` baselines replaced (they were captured half parsed), to confirm on CI at the gate.
 - 2026-12-23 — Phase 9.6 (polish → `0.6.0`) scoped with the owner before Phase 10; briefs P4–P7 written, branch `feat/phase-9.6`.
 - 2026-12-22 — README redone around the Rich view (new images in `assets/readme/`), contributor notes moved to `CONTRIBUTING.md`; no version bump.
 - 2026-12-22 — **Review gate 9.5 passed**; history rewritten one commit per step (PR #23, rebase-merged); **`v0.5.0` released** (PR #24, universal `.dmg`; no smoke test, checksum / archs / version checked by Claude).

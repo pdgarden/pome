@@ -62,10 +62,11 @@ export function isRemote(src: string): boolean {
   return /^(https?:)?\/\//i.test(src.trim());
 }
 
-/** Where a blocked image keeps its remote `src` / `srcset` until loaded. */
+/** Where a blocked image or player keeps its remote URLs until loaded. */
 const HELD: [attr: string, held: string][] = [
   ['src', 'data-remote-src'],
   ['srcset', 'data-remote-srcset'],
+  ['poster', 'data-remote-poster'],
 ];
 
 /** The remote URLs of an `srcset`. */
@@ -73,11 +74,19 @@ function remoteInSrcset(srcset: string): boolean {
   return srcset.split(',').some((e) => isRemote(e.trim().split(/\s+/)[0] ?? ''));
 }
 
+function hold(el: Element, attr: string, held: string): void {
+  const v = el.getAttribute(attr);
+  if (v === null) return;
+  el.setAttribute(held, v);
+  el.removeAttribute(attr);
+}
+
 /**
- * Holds back the remote images of `root` (`preview.remoteImages: "block"`):
- * their `src` / `srcset` move to `data-remote-*` and they get the class
- * `remote-blocked` (a placeholder keeping `width` / `height`). Returns how
- * many were blocked. Done before the fragment enters the page: no request.
+ * Holds back the remote images and media of `root` (`preview.remoteImages:
+ * "block"`): their URLs move to `data-remote-*`, and the `img` / `video` /
+ * `audio` gets the class `remote-blocked` (a placeholder keeping `width` /
+ * `height`). Returns how many were blocked. Done before the fragment enters
+ * the page: no request.
  */
 export function blockRemoteImages(root: ParentNode): number {
   let n = 0;
@@ -86,38 +95,47 @@ export function blockRemoteImages(root: ParentNode): number {
     const srcset = el.getAttribute('srcset');
     const remote = (src !== null && isRemote(src)) || (srcset !== null && remoteInSrcset(srcset));
     if (!remote) continue;
-    for (const [attr, held] of HELD) {
-      const v = el.getAttribute(attr);
-      if (v === null) continue;
-      el.setAttribute(held, v);
-      el.removeAttribute(attr);
-    }
+    for (const [attr, held] of HELD) hold(el, attr, held);
     if (el.tagName === 'IMG') {
       el.classList.add('remote-blocked');
       n++;
     }
   }
+  for (const media of root.querySelectorAll<HTMLMediaElement>('video, audio')) {
+    let blocked = false;
+    // One URL at a time: a local file with a remote poster still plays.
+    for (const el of [media, ...media.querySelectorAll('source, track')]) {
+      for (const [attr, held] of HELD) {
+        if (!isRemote(el.getAttribute(attr) ?? '')) continue;
+        hold(el, attr, held);
+        blocked = true;
+      }
+    }
+    if (!blocked) continue;
+    media.classList.add('remote-blocked');
+    n++;
+    // Already in the page (setting changed): stops the download under way.
+    if (media.isConnected) media.load();
+  }
   return n;
 }
 
-/** Loads the images held back by `blockRemoteImages`. */
+/** Loads the images and media held back by `blockRemoteImages`. */
 export function unblockRemoteImages(root: ParentNode): void {
   // `source` first: an `img` re-evaluates its `picture` when its `src` comes back.
-  for (const el of root.querySelectorAll(
-    'source[data-remote-srcset], source[data-remote-src], img.remote-blocked',
-  )) {
-    for (const [attr, held] of HELD) {
-      const v = el.getAttribute(held);
-      if (v === null) continue;
-      el.setAttribute(attr, v);
-      el.removeAttribute(held);
+  for (const sel of ['source, track', 'img, video, audio']) {
+    for (const el of root.querySelectorAll(sel)) {
+      for (const [attr, held] of HELD) hold(el, held, attr);
+      if (!el.classList.contains('remote-blocked')) continue;
+      el.classList.remove('remote-blocked');
+      // A player doesn't look again at its `<source>`s by itself.
+      if (el instanceof HTMLMediaElement) el.load();
     }
-    el.classList.remove('remote-blocked');
   }
 }
 
 export interface RewriteOptions {
-  /** Remote images held back (`preview.remoteImages: "block"`). */
+  /** Remote images and media held back (`preview.remoteImages: "block"`). */
   blockRemote?: boolean;
 }
 

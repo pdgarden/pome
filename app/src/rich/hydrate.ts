@@ -115,20 +115,21 @@ export function drawDiagram(
   });
 }
 
-/** A blocked remote image's placeholder action: "Load remote images" (§7). */
+/** A blocked remote image or player's placeholder action: "Load remote images" (§7). */
 function remotePlaceholders(root: HTMLElement, env: DrawEnv): void {
-  for (const img of root.querySelectorAll('img.remote-blocked')) {
+  for (const el of root.querySelectorAll('.remote-blocked')) {
     const b = document.createElement('button');
     b.type = 'button';
     b.className = 'cm-rich-remote';
     b.textContent = 'Load remote images';
-    b.title = img.getAttribute('data-remote-src') ?? '';
+    const held = el.matches('[data-remote-src]') ? el : el.querySelector('[data-remote-src]');
+    b.title = (held ?? el).getAttribute(held ? 'data-remote-src' : 'data-remote-poster') ?? '';
     b.addEventListener('mousedown', (e) => {
       e.preventDefault();
       e.stopPropagation();
       env.loadRemoteImages();
     });
-    img.after(b);
+    el.after(b);
   }
 }
 

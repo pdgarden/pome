@@ -87,6 +87,7 @@ The query is split at its **last `/`**: the left part is the **folder**, the rig
 - Matches the path of every indexed file (files only, never folders), and shows the 50 best, matched characters highlighted.
 - Spaces split the query; every part must match. Case-insensitive unless the query has an uppercase letter.
 - A letter without an accent matches the accented one, not the reverse. Exception: a file name whose accents are stored as separate characters (common on macOS) is matched without accents.
+- A query that is exactly the path, from the root, of an existing file the rules of §5 hide, or of a type not listed (`ideas.txt`, `tmp/plan.md`), shows that file first, tagged `hidden`, as Path mode does (§4.1). Part of its name finds nothing.
 - A match in the **file name** ranks above a match in its folders. Of a part of a path (`proj/tauri`), what follows the last `/` counts for the name.
 - Ties: most recently opened first, then the shorter path, then alphabetical.
 - Row: the file name in bold, then its folder, muted.

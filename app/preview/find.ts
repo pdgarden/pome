@@ -104,9 +104,9 @@ export function keptIndex(previous: Range | null, previousIndex: number, hits: R
 const EDGE_TOP = 60;
 const EDGE_BOTTOM = 40;
 
-interface HighlightsLike {
-  set(name: string, h: unknown): void;
-  delete(name: string): void;
+interface HighlightLike {
+  add(r: Range): void;
+  clear(): void;
 }
 
 export interface FindOptions {
@@ -125,8 +125,14 @@ export class Find implements Feature {
   private searchTimer: ReturnType<typeof setTimeout> | undefined;
   private refreshTimer: ReturnType<typeof setTimeout> | undefined;
   private observer: MutationObserver | null = null;
-  private highlights: HighlightsLike | null = null;
-  private HighlightCtor: (new (...r: Range[]) => unknown) | null = null;
+  /**
+   * All matches, and the current one; `null` without the Highlight API. Kept
+   * and changed in place: WebKit repaints the ranges cleared from a highlight
+   * (in part: `repaint`), not those of one replaced in, or deleted from, the
+   * registry.
+   */
+  private marks: { hit: HighlightLike; cur: HighlightLike } | null = null;
+  private paints = 0;
   /** `↑` / `↓` through the search history shared with the editor (EDITOR_SPEC §5.5). */
   private history: HistoryCursor | null = null;
 
@@ -136,10 +142,13 @@ export class Find implements Feature {
     this.page = page;
     const doc = page.doc;
     const win = doc.defaultView as (Window & typeof globalThis) | null;
-    const css = win?.CSS as { highlights?: HighlightsLike } | undefined;
-    if (css?.highlights && typeof win?.Highlight === 'function') {
-      this.highlights = css.highlights;
-      this.HighlightCtor = win.Highlight as unknown as new (...r: Range[]) => unknown;
+    const registry = (win?.CSS as { highlights?: HighlightRegistry } | undefined)?.highlights;
+    if (registry && typeof win?.Highlight === 'function') {
+      const [hit, cur] = [new win.Highlight(), new win.Highlight()];
+      // Same priority: the last one registered is drawn over the other.
+      registry.set('mdv-hit', hit);
+      registry.set('mdv-cur', cur);
+      this.marks = { hit, cur };
     }
     this.input = el(doc, 'input', {
       type: 'text',
@@ -280,12 +289,26 @@ export class Find implements Feature {
 
   private setRanges(ranges: Range[]): void {
     this.ranges = ranges;
-    if (this.highlights && this.HighlightCtor) {
-      this.highlights.set('mdv-hit', new this.HighlightCtor(...ranges));
-      this.highlights.delete('mdv-cur');
+    if (this.marks) {
+      this.marks.cur.clear();
+      this.marks.hit.clear();
+      for (const r of ranges) this.marks.hit.add(r);
+      this.repaint();
     }
     this.watch(ranges.length > 0 || (this.isOpen && this.input.value !== ''));
     this.o.changed();
+  }
+
+  /**
+   * Repaints the document. WebKit draws a highlight as high as its line but
+   * repaints only the text's own box when it goes: strips stayed above and
+   * below the words. The position of a background image the article doesn't
+   * have: a style change that draws nothing, without layout.
+   */
+  private repaint(): void {
+    // A new value each time: two calls in one frame must not cancel out.
+    this.paints = (this.paints + 1) % 1000;
+    this.page.article.style.backgroundPosition = `${this.paints}px 0px`;
   }
 
   /**
@@ -314,9 +337,11 @@ export class Find implements Feature {
     const r = this.ranges[this.cur];
     if (!r) return;
     this.count.textContent = `${this.cur + 1}/${this.ranges.length}`;
-    if (this.highlights && this.HighlightCtor)
-      this.highlights.set('mdv-cur', new this.HighlightCtor(r));
-    else if (reveal) {
+    if (this.marks) {
+      this.marks.cur.clear();
+      this.marks.cur.add(r);
+      this.repaint();
+    } else if (reveal) {
       const sel = this.page.doc.getSelection();
       sel?.removeAllRanges();
       sel?.addRange(r);

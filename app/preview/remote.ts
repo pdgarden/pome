@@ -1,6 +1,6 @@
 /**
- * Remote images (EDITOR_SPEC §7, §13.3): with `preview.remoteImages:
- * "block"`, images from the network are held back before they enter the page
+ * Remote images and media (EDITOR_SPEC §7, §13.3): with `preview.remoteImages:
+ * "block"`, those from the network are held back before they enter the page
  * (`blockRemoteImages`, in the resource rewrite) and a banner above the
  * document offers "Load remote images" for this document (the app keeps that
  * choice for the window). A settings change applies at once.
@@ -45,6 +45,6 @@ export class RemoteImages implements Feature {
 
   private update(): void {
     this.banner.hidden =
-      !this.blocked || this.page.article.querySelector('img.remote-blocked') === null;
+      !this.blocked || this.page.article.querySelector('.remote-blocked') === null;
   }
 }

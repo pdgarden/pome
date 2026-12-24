@@ -126,4 +126,45 @@ describe('remote images', () => {
     expect(root.querySelector('img')?.getAttribute('src')).toBe('https://x.org/a.png');
     expect(blockRemoteImages(root)).toBe(1);
   });
+
+  it('blocks remote video, audio, posters, sources and tracks, and loads them back', () => {
+    const root = document.createElement('div');
+    const html =
+      '<video src="https://x.org/a.mp4" poster="https://x.org/a.png" width="320"></video>' +
+      '<video src="b.mp4" poster="//x.org/b.png"></video>' +
+      '<audio><source src="https://x.org/c.ogg"><source src="c.mp3"></audio>' +
+      '<video src="d.mp4"><track src="http://x.org/d.vtt"></video>' +
+      '<audio src="e.mp3"></audio>';
+    const fragment = parse(html);
+    rewriteResources(fragment, { dir: '/d', file: null, url }, { blockRemote: true });
+    root.append(fragment);
+    expect(root.innerHTML).not.toMatch(/ (src|poster)="(https?:)?\/\//);
+    const [a, b, c, d, e] = root.querySelectorAll<HTMLMediaElement>('video, audio');
+    expect(a?.getAttribute('data-remote-poster')).toBe('https://x.org/a.png');
+    expect(a?.getAttribute('width')).toBe('320');
+    // The local parts stay.
+    expect(b?.getAttribute('src')).toBe('pome-file://localhost/d/b.mp4');
+    expect(c?.children[1]?.getAttribute('src')).toBe('pome-file://localhost/d/c.mp3');
+    const blocked = [a, b, c, d, e].map((m) => m?.classList.contains('remote-blocked'));
+    expect(blocked).toEqual([true, true, true, true, false]);
+
+    const loaded: Element[] = [];
+    for (const m of root.querySelectorAll<HTMLMediaElement>('video, audio'))
+      m.load = () => void loaded.push(m);
+    unblockRemoteImages(root);
+    expect(loaded).toEqual([a, b, c, d]);
+    expect(a?.getAttribute('src')).toBe('https://x.org/a.mp4');
+    expect(a?.getAttribute('poster')).toBe('https://x.org/a.png');
+    expect(c?.children[0]?.getAttribute('src')).toBe('https://x.org/c.ogg');
+    expect(d?.children[0]?.getAttribute('src')).toBe('http://x.org/d.vtt');
+    expect(root.querySelector('.remote-blocked')).toBeNull();
+    expect(root.innerHTML).not.toContain('data-remote');
+
+    // The setting changed on a page already shown: downloads are stopped.
+    document.body.append(root);
+    loaded.length = 0;
+    expect(blockRemoteImages(root)).toBe(4);
+    expect(loaded).toEqual([a, b, c, d]);
+    root.remove();
+  });
 });

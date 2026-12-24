@@ -6,6 +6,8 @@
  * nothing to mock but the resource URLs. Built by `vite.rich.config.mjs`,
  * never part of the app's build.
  */
+import { forceParsing, syntaxTreeAvailable } from '@codemirror/language';
+import type { EditorView } from '@codemirror/view';
 import type { Block } from '../src/bridge';
 import { createEditor, DEFAULT_DISPLAY, setEditorMode } from '../src/editor';
 import { createPreviewCaches } from '../src/lru';
@@ -19,11 +21,17 @@ interface Theme {
 
 declare global {
   interface Window {
-    pomeRich?: { load(text: string, blocks: Block[], theme: Theme): void };
+    pomeRich?: {
+      load(text: string, blocks: Block[], theme: Theme): void;
+      /** Parses the rest of the document; false while a fence grammar loads. */
+      parsed(): boolean;
+    };
   }
 }
 
 const pane = document.getElementById('editor-pane') as HTMLElement;
+
+let shown: EditorView | null = null;
 
 window.pomeRich = {
   load(text, blocks, theme) {
@@ -39,6 +47,7 @@ window.pomeRich = {
       dark: theme.appearance === 'dark',
       onUpdate: () => undefined,
     });
+    shown = view;
     // The cursor at the end (a blank line in every corpus document): no
     // marker revealed elsewhere, no focus (no caret).
     view.dispatch({ selection: { anchor: text.length } });
@@ -54,5 +63,11 @@ window.pomeRich = {
     setEditorMode(view, { ...DEFAULT_DISPLAY, rich: true, scrollPastEnd: false }, ext);
     applyRender(view, text, blocks, { dir: null, file: null, url: (path) => path });
     document.body.dataset.ready = '1';
+  },
+  parsed() {
+    if (!shown) return false;
+    // CodeMirror parses in idle time, within a budget a loaded machine uses up.
+    const end = shown.state.doc.length;
+    return forceParsing(shown, end, 1000) && syntaxTreeAvailable(shown.state, end);
   },
 };
