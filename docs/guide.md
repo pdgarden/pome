@@ -62,6 +62,8 @@ The status bar shows the tab's view: click it for the list of views. Every view 
 
 `⌘;` cycles through the views listed in the setting `cycleViews`, Rich and Preview by default: `"cycleViews": ["rich", "split", "preview"]` adds Split.
 
+**Outline** (`⇧⌘E`) shows the document's headings on the left of the Editor and Rich, the section you are in marked; click one to go there, `⌃-` comes back. Drag its right edge to resize it, double-click the edge for the default width. It hides in Zen and in a narrow window.
+
 **Zen** (`⌥⌘K` then `Z`, again to leave) hides everything but the text, over the Editor or Rich: switching between those two keeps it, Split or Preview leaves it, and `Esc` twice exits.
 
 `F6` moves the focus between panes. In the preview, single keys work: `T` contents, `J` / `K` headings, `/` find, `?` all of them. `⌘`-click in the preview jumps to the source line. Type `;;` in the editor to insert a table, a link, a code block…; type `:` and two letters of an emoji's name (`:tad`) to pick an emoji, written as its shortcode (`:tada:`, drawn by the preview and Rich).
@@ -172,6 +174,7 @@ There are two ways to change a setting: pick it from a list, or edit the file `s
 |---|---|---|
 | Scroll Sync | `view.toggleScrollSync` | the editor and the preview scroll together |
 | Word Wrap | `view.toggleWordWrap` | `⌥Z` |
+| Outline | `view.toggleOutline` | `⇧⌘E`, the headings on the left of the Editor and Rich |
 | Line Numbers | `view.toggleLineNumbers` | |
 | Heading Sizes | `view.toggleHeadingSizes` | larger headings in the Editor |
 | Whitespace | `view.toggleWhitespace` | every space and tab drawn, or only those ending a line |

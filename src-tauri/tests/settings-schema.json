@@ -187,6 +187,22 @@
       "section": "editor",
       "x-expected": "true or false"
     },
+    "editor.outline": {
+      "type": "boolean",
+      "default": false,
+      "description": "Show the outline on the left of the Editor and Rich: the document's headings, the current section marked. Hidden in Zen and in a window narrower than 800 px.",
+      "section": "editor",
+      "x-expected": "true or false"
+    },
+    "editor.outlineWidth": {
+      "type": "number",
+      "minimum": 180.0,
+      "maximum": 400.0,
+      "default": 240.0,
+      "description": "Width of the outline, in px; also set by dragging its right edge. Narrower when the window is too small for it.",
+      "section": "editor",
+      "x-expected": "a number from 180 to 400"
+    },
     "editor.rulers": {
       "type": "array",
       "items": {

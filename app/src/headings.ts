@@ -14,6 +14,7 @@ import {
   type TransactionSpec,
 } from '@codemirror/state';
 import { EditorView } from '@codemirror/view';
+import type { Tree } from '@lezer/common';
 import { recordStop } from './nav-history';
 
 export interface SourceHeading {
@@ -54,9 +55,16 @@ export function frontMatterEnd(state: EditorState): number {
   return 0;
 }
 
-/** Every heading, in document order (inside quotes and lists too). */
+/** Every heading, in document order (inside quotes and lists too); may parse for `timeoutMs`. */
 export function sourceHeadings(state: EditorState, timeoutMs = 200): SourceHeading[] {
-  const tree = ensureSyntaxTree(state, state.doc.length, timeoutMs) ?? syntaxTree(state);
+  return headingsIn(
+    state,
+    ensureSyntaxTree(state, state.doc.length, timeoutMs) ?? syntaxTree(state),
+  );
+}
+
+/** The headings of `tree`, a syntax tree of `state`'s text (maybe partial). */
+export function headingsIn(state: EditorState, tree: Tree): SourceHeading[] {
   const skip = frontMatterEnd(state);
   const out: SourceHeading[] = [];
   tree.iterate({

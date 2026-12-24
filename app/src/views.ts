@@ -30,6 +30,8 @@ export interface ViewsOptions {
    * returned function runs after layout (next frame) to apply them (§6).
    */
   switching?: (from: View, to: View) => (() => void) | undefined;
+  /** Width kept free on the left of the panes (the outline panel), at each layout. */
+  left?: (view: View, width: number) => number;
 }
 
 /** Takes the focus out of `el` (the editor, or the preview iframe). */
@@ -136,7 +138,9 @@ export class Views {
 
   layout(): void {
     const { workspace, panes } = this.o;
-    const area = { x: 0, y: 0, w: workspace.clientWidth, h: workspace.clientHeight };
+    const width = workspace.clientWidth;
+    const x = this.o.left?.(this.state.view, width) ?? 0;
+    const area = { x, y: 0, w: width - x, h: workspace.clientHeight };
     const rects = computeRects(layoutTree(this.state), area);
     for (const [id, el] of Object.entries(panes) as [PaneId, HTMLElement][]) {
       const r = rects.panes[id];

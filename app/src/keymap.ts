@@ -58,6 +58,7 @@ export const defaultKeymap: Keybinding[] = [
   // Display (§5.4, §4.1, §13.5).
   { key: 'Alt+Z', command: 'view.toggleWordWrap' },
   { key: 'Mod+Alt+K Z', command: 'view.toggleZen' },
+  { key: 'Mod+Shift+E', command: 'view.toggleOutline' },
   { key: 'Mod+=', command: 'view.zoomIn' },
   { key: 'Mod++', command: 'view.zoomIn' },
   { key: 'Mod+-', command: 'view.zoomOut' },

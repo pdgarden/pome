@@ -75,6 +75,8 @@ import type { Heading } from './bridge';
 import { editorKeymap } from './editor-keys';
 import {
   nextInCycle,
+  clampOutline,
+  outlineBlocked,
   paneOf,
   previewShown,
   VIEWS,
@@ -94,6 +96,7 @@ import { createPreview, LARGE_FILE, renderDocument, type Preview } from './previ
 import type { RecentFolder } from './recent-pick';
 import type { SettingsPickOptions } from './change-setting';
 import type { SettingsSchema } from './settings-editor';
+import type { Outline } from './outline';
 import type { RichRenderHandle } from './tab';
 import { Tab } from './tab';
 import { ClosedTabs, previewsToRelease, TabList } from './tab-list';
@@ -206,6 +209,11 @@ let ctrlHeld = false;
 /** The tab bar, once loaded (shown with a second tab, `tabBar` setting). */
 let tabBar: TabBar | null = null;
 let tabBarLoading = false;
+/** The outline panel (§5.6), once shown a first time. */
+let outline: Outline | null = null;
+let outlineLoading = false;
+/** Its width in the current layout, `0` when hidden. */
+let outlineWidth = 0;
 /** Lazy modules used synchronously once loaded. */
 /** Root folder of this window (§4.1): relative paths, untitled documents' images. */
 let windowRoot = '';
@@ -573,6 +581,7 @@ function refreshMenuChecks(): void {
     'view.preview': v === 'preview',
     ...(settings
       ? {
+          'view.toggleOutline': settings['editor.outline'],
           'view.toggleScrollSync': settings['sync.scroll'],
           'view.toggleWordWrap': displayOn(settings, 'editor.softWrap'),
           'view.toggleLineNumbers': displayOn(settings, 'editor.lineNumbers'),
@@ -650,6 +659,7 @@ function registerCommands(): void {
     const bar = document.getElementById('status-bar');
     if (bar) bar.hidden = !bar.hidden;
   });
+  r('view.toggleOutline', 'View: Toggle Outline', toggleOutline);
   r('view.toggleScrollSync', 'View: Toggle Scroll Sync', toggleScrollSync);
   r('view.toggleWordWrap', 'View: Toggle Word Wrap', () => toggleDisplay('editor.softWrap'));
   r('view.toggleLineNumbers', 'View: Toggle Line Numbers', () =>
@@ -954,6 +964,61 @@ function toggleScrollSync(): void {
   writeSetting('sync.scroll', on, 'scroll sync setting');
 }
 
+/** `Mod+Shift+E` (§5.6): the `editor.outline` setting; says so where the panel can't show. */
+function toggleOutline(): void {
+  if (!settings || !views || !shell) return;
+  const on = !settings['editor.outline'];
+  settings = { ...settings, 'editor.outline': on };
+  layoutOutline();
+  const why = on ? outlineBlocked(views.state.view, zen, shell.workspace.clientWidth) : null;
+  const text = `Outline: ${on ? 'on' : 'off'}${why ? ` (${why})` : ''}`;
+  if (zen)
+    toasts.show(text, { durationMs: 2500 }); // no status bar there
+  else flashHint(text);
+  writeSetting('editor.outline', on, 'outline setting');
+}
+
+/** The panes laid out again after the outline's settings changed, the text kept in place. */
+function layoutOutline(): void {
+  if (!views || !view || !shell) return;
+  const was = shell.editorPane.style.left;
+  const scroll = view.scrollSnapshot();
+  views.layout();
+  if (shell.editorPane.style.left !== was) view.dispatch({ effects: scroll });
+}
+
+/** Shows or hides the outline panel for this layout; the width it takes (`Views`). */
+function placeOutline(v: View, width: number): number {
+  if (!shell) return 0;
+  const root = shell.outlineRoot;
+  const shown = settings?.['editor.outline'] === true && outlineBlocked(v, zen, width) === null;
+  if (root.hidden === shown) {
+    root.hidden = !shown;
+    perfLog(`outline · ${shown ? 'shown' : 'hidden'}`);
+  }
+  outlineWidth = shown ? clampOutline(settings?.['editor.outlineWidth'] ?? 0, width) : 0;
+  if (shown) root.style.width = `${outlineWidth}px`;
+  if (outline) outline.setWidth(outlineWidth);
+  else if (shown) void loadOutline(root);
+  return outlineWidth;
+}
+
+async function loadOutline(root: HTMLElement): Promise<void> {
+  if (outlineLoading || !view) return;
+  outlineLoading = true;
+  const m = await import('./outline');
+  outline = new m.Outline(root, view, {
+    focusEditor: () => views?.focus('editor'),
+    perfLog,
+    resize: (width) => {
+      if (settings) settings = { ...settings, 'editor.outlineWidth': width };
+      layoutOutline();
+    },
+    save: (width) => writeSetting('editor.outlineWidth', width, 'outline width'),
+  });
+  outline.setWidth(outlineWidth);
+}
+
 /** The display toggles (§5.4, §11; word wrap: `Alt+Z`): the setting applied now, then written. */
 function toggleDisplay(key: DisplayToggle): void {
   if (!settings || !views) return;
@@ -1047,6 +1112,7 @@ function setZen(on: boolean, quiet = false): void {
   perfLog(`zen · ${on ? 'on' : 'off'}`);
   zenEscape.reset();
   document.documentElement.classList.toggle('zen', zen);
+  views?.layout(); // the outline leaves, or comes back
   applyDisplay();
   if (settings) for (const p of previews()) p.setPrefs(prefsFor(settings));
   // The status bar is hidden: a toast.
@@ -1432,6 +1498,12 @@ function applySettings(p: SettingsPayload): void {
   const tab = cur();
   if (before && before['rich.enabled'] && !settings['rich.enabled']) leaveRich();
   applyDisplay();
+  if (
+    before &&
+    (before['editor.outline'] !== settings['editor.outline'] ||
+      before['editor.outlineWidth'] !== settings['editor.outlineWidth'])
+  )
+    layoutOutline();
   for (const t of tabs.tabs) applyIndentation(t);
   refreshTabs();
   if (
@@ -1536,6 +1608,7 @@ function focusPane(pane: PaneId): void {
 /** Shell elements, found once at startup. */
 interface Shell {
   workspace: HTMLElement;
+  outlineRoot: HTMLElement;
   editorPane: HTMLElement;
   previewPane: HTMLElement;
   statusRoot: HTMLElement;
@@ -1548,6 +1621,7 @@ let shell: Shell | undefined;
 function editorUpdated(u: ViewUpdate): void {
   const tab = cur();
   if (!tab || u.view !== view) return;
+  outline?.update(u);
   if (u.docChanged) {
     tab.preview?.changed();
     tab.richRender?.changed();
@@ -1778,6 +1852,7 @@ function activate(tab: Tab): void {
     tab.configGen = configGen;
   }
   view.setState(state);
+  outline?.documentChanged();
   const scroll = tab.scroll;
   tab.scroll = null;
   if (scroll) view.dispatch({ effects: scroll });
@@ -2846,12 +2921,21 @@ async function start(): Promise<void> {
   const workspace = document.getElementById('workspace');
   const editorPane = document.getElementById('editor-pane');
   const previewPane = document.getElementById('preview-pane');
+  const outlineRoot = document.getElementById('outline');
   const statusRoot = document.getElementById('status-bar');
   const bannerRoot = document.getElementById('banners');
   const tabBarRoot = document.getElementById('tab-bar');
-  if (!workspace || !editorPane || !previewPane || !statusRoot || !bannerRoot || !tabBarRoot)
+  if (
+    !workspace ||
+    !outlineRoot ||
+    !editorPane ||
+    !previewPane ||
+    !statusRoot ||
+    !bannerRoot ||
+    !tabBarRoot
+  )
     throw new Error('shell markup missing');
-  shell = { workspace, editorPane, previewPane, statusRoot, bannerRoot, tabBarRoot };
+  shell = { workspace, outlineRoot, editorPane, previewPane, statusRoot, bannerRoot, tabBarRoot };
   registerCommands();
   // Before asking for the documents: a request sent meanwhile isn't lost.
   await appWindow.listen<OpenRequestEvent>('open-request', (e) => {
@@ -2902,6 +2986,7 @@ async function start(): Promise<void> {
       initial: { view: first.view, ...savedLayout(req.layout) },
       focusPane,
       switching: (from, to) => switcher?.switching(from, to),
+      left: placeOutline,
       onChange: () => {
         // Zen is over Editor or Rich (§4.1): Split and Preview leave it.
         if (zen && views && !zenAllowed(views.state.view)) setZen(false);

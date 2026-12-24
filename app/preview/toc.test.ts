@@ -2,10 +2,11 @@
 import { describe, expect, it } from 'vitest';
 import type { Block, Heading } from '../src/bridge';
 import { DEFAULT_PREFS, Page } from './page';
-import { activeIndex, Toc, tocSignature, tocTree, type TocNode } from './toc';
+import { tocTree, type TocNode } from '../src/toc-tree';
+import { activeIndex, Toc, tocSignature } from './toc';
 
 const h = (level: number, id: string, line = 1): Heading => ({ level, id, text: id, line });
-const shape = (nodes: TocNode[]): unknown[] =>
+const shape = (nodes: TocNode<Heading>[]): unknown[] =>
   nodes.map((n) => (n.children.length ? [n.heading.id, shape(n.children)] : n.heading.id));
 
 describe('TOC build (RENDERING_SPEC §6)', () => {

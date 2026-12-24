@@ -45,6 +45,14 @@ The Preview's "Contents" sidebar comes to the views where the owner writes: a pa
 - Click around, `⌃-` back; Zen on and off; narrow the window.
 - Each theme: does it look like the Preview's sidebar?
 
+Checked by Claude in the release `.app`: the key, the setting on disk, a restart, Split / Zen hiding it and bringing it back, a new heading in the list (E2E `outline`); screenshots in GitHub light / dark and Solarized dark, the emoji popup, a 790 px window. Left to you, with a real mouse and your documents:
+
+- Click a heading far away, then `⌃-`; click one inside a folded section.
+- In Rich with the panel open: type in a table, open an image or a diagram in the zoom viewer.
+- `⇧⌘E` in the middle of a long document: does the text stay where it was?
+- `⇧⌘E` in Split: the status bar says "Outline: on (in the Editor and Rich)". Clear enough?
+- Two windows open: the panel shows in both. Is that what you want?
+
 ## Notes and pitfalls
 
 - `sourceHeadings` may parse for up to 200 ms on a big document: never on a keystroke; take the tree as it is and refresh once the parser is done.

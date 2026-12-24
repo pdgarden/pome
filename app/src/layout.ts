@@ -58,6 +58,30 @@ export function nextInCycle(view: View, list: readonly View[], richEnabled: bool
   const i = cycle.indexOf(view);
   return cycle[(i + 1) % cycle.length] as View;
 }
+
+/**
+ * The outline panel (EDITOR_SPEC §5.6), in px: its default width and limits
+ * (`editor.outlineWidth`), the narrowest window showing it, and the width
+ * always left to the text.
+ */
+export const OUTLINE_WIDTH = 240;
+const OUTLINE_RANGE = [180, 400] as const;
+export const OUTLINE_MIN_WINDOW = 800;
+const OUTLINE_MIN_TEXT = 480;
+
+/** The panel's width in a window of `total` px, for the `wanted` one. */
+export function clampOutline(wanted: number, total: number): number {
+  const [min, max] = OUTLINE_RANGE;
+  return Math.round(Math.max(min, Math.min(wanted, max, total - OUTLINE_MIN_TEXT)));
+}
+
+/** Why the outline panel can't show here, or `null`: Editor and Rich only, not in Zen, room for it. */
+export function outlineBlocked(view: View, zen: boolean, width: number): string | null {
+  if (view !== 'editor' && view !== 'rich') return 'in the Editor and Rich';
+  if (zen) return 'not in Zen';
+  return width < OUTLINE_MIN_WINDOW ? 'the window is too narrow' : null;
+}
+
 /** Minimum pane size along the split axis (§6: 320 px wide; stacked: see DECISIONS). */
 export const MIN_PANE = { row: 320, column: 160 } as const;
 export const DIVIDER_HIT = 6;

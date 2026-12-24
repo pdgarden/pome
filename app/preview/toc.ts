@@ -5,6 +5,7 @@
  * (EDITOR_SPEC §6). `t` toggles it (the `preview.toc` setting).
  */
 import type { Heading, PreviewPrefs, RenderInfo } from '../src/bridge';
+import { tocHeadings, tocTree, type TocNode } from '../src/toc-tree';
 import { el, type Feature, type Page } from './page';
 
 /** The active link: last heading at most this far from the top (px). */
@@ -13,32 +14,6 @@ export const ACTIVE_TOP = 80;
 const EDGE = 48;
 /** Sidebar breakpoint (RENDERING_SPEC §2). */
 export const SIDEBAR_QUERY = '(min-width: 1300px)';
-
-export interface TocNode {
-  heading: Heading;
-  children: TocNode[];
-}
-
-/** The headings the TOC lists. */
-export function tocHeadings(headings: Heading[]): Heading[] {
-  return headings.filter((h) => h.level >= 1 && h.level <= 3);
-}
-
-/**
- * Nests h1–h3 by level (a skipped level nests one step, as pandoc does);
- * h4–h6 are ignored.
- */
-export function tocTree(headings: Heading[]): TocNode[] {
-  const roots: TocNode[] = [];
-  const stack: TocNode[] = [];
-  for (const heading of tocHeadings(headings)) {
-    const node: TocNode = { heading, children: [] };
-    while (stack.length && (stack.at(-1)?.heading.level ?? 0) >= heading.level) stack.pop();
-    (stack.at(-1)?.children ?? roots).push(node);
-    stack.push(node);
-  }
-  return roots;
-}
 
 /** Equal signatures = same TOC (lines don't matter). */
 export function tocSignature(headings: Heading[]): string {
@@ -165,7 +140,7 @@ export class Toc implements Feature {
       });
   }
 
-  private build(tree: TocNode[]): void {
+  private build(tree: TocNode<Heading>[]): void {
     this.builds++;
     this.links = [];
     this.ids = [];
@@ -176,7 +151,7 @@ export class Toc implements Feature {
     this.nav.hidden = !this.list;
   }
 
-  private ul(nodes: TocNode[]): HTMLUListElement {
+  private ul(nodes: TocNode<Heading>[]): HTMLUListElement {
     const ul = this.doc.createElement('ul');
     for (const n of nodes) {
       const a = el(this.doc, 'a', { href: `#${n.heading.id}`, textContent: n.heading.text });
