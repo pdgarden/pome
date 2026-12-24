@@ -500,8 +500,10 @@ export class FileSession {
       text: this.host.state.doc.toString(),
       ...this.format,
     };
-    this.queueBackup(() => invoke('write_backup', { backup }));
-    perfLog(`crash backup written (${backup.text.length} chars)`);
+    this.queueBackup(async () => {
+      await invoke('write_backup', { backup });
+      perfLog(`crash backup written (${backup.text.length} chars)`);
+    });
   }
 
   private removeBackup(key: string): void {
